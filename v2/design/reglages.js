@@ -116,7 +116,11 @@ export const REGLAGES = {
   },
   // La page d'essai du clavier (Sylvain, 28/11/2026, docs/v2-format-S-clavier-etude.md) : « Terminer » en coche
   // pleine et ronde, comme dans la maquette retenue.
-  essaiClavier: { terminer: { variant: 'filled', radius: 'xl' } },
+  essaiClavier: {
+    terminer: { variant: 'filled', radius: 'xl' },
+    // Le choix de la position de la barre, pour comparer : sur toute la largeur, petit, en colonne (trois libellés longs).
+    choix: { fullWidth: true, size: 'xs', orientation: 'vertical' },
+  },
   // La fiche d'un modèle de mise en page (Sylvain, 27/11/2026 : « On reprend tout le design […] le plus simple et
   // le plus lisible » ; « 4 on essaie » pour la variante de l'accordéon ; docs/v2-grille-plan.md, § 10).
   fiche: {

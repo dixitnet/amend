@@ -12,8 +12,11 @@ const paragraphe = (contenu) => ({ type: 'paragraph', content: [texte(contenu)] 
 
 export function EssaiClavier() {
   const [enEcriture, setEnEcriture] = useState(false)
-  // Comme dans un document : la barre se cache pendant le défilement.
-  useDefilementEnCours(true)
+  // Où et quand la barre se montre (Sylvain, 28/11/2026 : « il faudrait que la barre s'affiche en continu »), à
+  // comparer : cachée pendant le défilement, comme dans un document ; toujours affichée, replacée par BlockNote ;
+  // ou posée dans le bandeau, sans replacement.
+  const [position, setPosition] = useState('continue')
+  useDefilementEnCours(position === 'cachee')
   const surEcriture = useCallback((v) => setEnEcriture(v), [])
   // Les blocs de départ et les textes de la barre : les mêmes d'un rendu à l'autre (la barre garde son panneau ouvert).
   const contenu = useMemo(() => {
@@ -52,7 +55,20 @@ export function EssaiClavier() {
       libelles={{ terminer: t('telephone.terminer') }}
       enEcriture={enEcriture}
       surTerminer={() => document.activeElement?.blur?.()}
-      editeur={<EditeurDEssaiClavier contenu={contenu} surEcriture={surEcriture} textes={textes} />}
+      dansLeBandeau={position === 'bandeau'}
+      choix={{
+        libelle: t('essai.clavier.position.libelle'),
+        valeur: position,
+        surChange: setPosition,
+        options: [
+          { value: 'cachee', label: t('essai.clavier.position.cachee') },
+          { value: 'continue', label: t('essai.clavier.position.continue') },
+          { value: 'bandeau', label: t('essai.clavier.position.bandeau') },
+        ],
+      }}
+      editeur={(emplacement) => (
+        <EditeurDEssaiClavier contenu={contenu} surEcriture={surEcriture} textes={textes} emplacement={emplacement} />
+      )}
     />
   )
 }

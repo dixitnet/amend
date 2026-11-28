@@ -737,7 +737,13 @@
       "texte2": "Par où commencer, à l’échelle d’un quartier\u202F? Par les copropriétés qui vont bien, les bâtiments soumis aux nouvelles obligations, les friches que personne ne regarde.",
       "texte3": "Un prototype de mille mètres carrés a des vertus pédagogiques\u00A0: on y discute sur pièces, à la permanence, avec celles et ceux qui habitent là.",
       "point1": "Regarder ce qui existe avant de dessiner.",
-      "point2": "Compter ce que l’on garde, et non ce que l’on ajoute."
+      "point2": "Compter ce que l’on garde, et non ce que l’on ajoute.",
+      "position": {
+        "libelle": "Position de la barre",
+        "cachee": "Cachée pendant le défilement (comme aujourd’hui)",
+        "continue": "Toujours affichée, clavier ouvert",
+        "bandeau": "Dans le bandeau, en permanence"
+      }
     }
   }
 }
