@@ -1,6 +1,6 @@
 # amend.ink v2 : écrire sur téléphone, étude d'après Craft
 
-Statut : **étude et maquette, rien n'est développé** (Sylvain, 28/11/2026 : « étudie et fais des maquettes, pas de dev »). Point de départ : deux captures de Craft sur iPhone envoyées par Sylvain, et la documentation de Craft. Maquette : https://claude.ai/artifact/ChctoMjjZZ6rmwvutwX4Qc (dans la session de Claude, hors du dépôt).
+Statut : **étude, maquette, puis page d'essai en ligne (`#/essai/clavier`, 28/11/2026) ; l'éditeur des documents n'est pas touché** (Sylvain, 28/11/2026 : « étudie et fais des maquettes, pas de dev »). Point de départ : deux captures de Craft sur iPhone envoyées par Sylvain, et la documentation de Craft. Maquette : https://claude.ai/artifact/ChctoMjjZZ6rmwvutwX4Qc (dans la session de Claude, hors du dépôt).
 
 ## Ce que fait Craft
 
@@ -40,3 +40,15 @@ Craft est une application native : elle n'a pas la barre de Safari entre elle et
 ## Non vérifié
 
 Rien n'a été essayé sur un vrai téléphone : le clavier et la barre de Safari de la maquette sont dessinés. Les pictos de Craft sans libellé sont interprétés d'après les captures.
+
+## La page d'essai (28/11/2026)
+
+Sylvain : « lance une maquette en ligne selon tes préconisations pour que je la teste sur l'iPhone », « en prod sur le VPS mais sur une page isolée de test ».
+
+- Adresse : `https://app.amend.ink/#/essai/clavier` (il faut être connecté). Aucun lien n'y mène ; rien n'est enregistré.
+- Un éditeur BlockNote seul, sans document ni collaboration (`v2/adaptateurs/blocknote/essaiClavier.jsx`), avec la barre du téléphone de BlockNote, placée sous le bandeau comme dans un document.
+- La barre : « Aa », gras, italique, surligner, lien, et à droite le bouton qui ferme le clavier. « Aa » déplie deux rangs : les styles de paragraphe (texte, titres 1 à 3, citation, liste, liste numérotée), puis souligné, barré, exposant et les retraits.
+- « Terminer » est une coche, visible tant que le texte a le focus.
+- Absents de l'essai, parce qu'ils demandent un document : la note de bas de page et le commentaire.
+
+**Vérifié** dans Chromium (test de pile `contrats/pile/essai-clavier.test.js`) : la page, la coche, les six boutons, le panneau, le changement de style. **Non vérifié** : tout ce qui tient au vrai clavier d'un iPhone (la barre fixe, la tenue du clavier quand on touche un bouton ou le panneau, sa fermeture), que seul l'essai de Sylvain peut dire.
