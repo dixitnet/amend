@@ -52,3 +52,5 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 - Absents de l'essai, parce qu'ils demandent un document : la note de bas de page et le commentaire.
 
 **Vérifié** dans Chromium (test de pile `contrats/pile/essai-clavier.test.js`) : la page, la coche, les six boutons, le panneau, le changement de style. **Non vérifié** : tout ce qui tient au vrai clavier d'un iPhone (la barre fixe, la tenue du clavier quand on touche un bouton ou le panneau, sa fermeture), que seul l'essai de Sylvain peut dire.
+
+**Provisoire.** Cette page et son code (`essaiClavier.jsx`, `PageEssaiClavier.jsx`, `EssaiClavier.jsx`, la feuille `essai-clavier.css`, les réglages `essaiClavier.*`) sont à retirer une fois l'essai jugé : soit la barre courte passe dans l'éditeur des documents, soit elle est abandonnée.

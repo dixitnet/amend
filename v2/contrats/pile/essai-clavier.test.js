@@ -55,6 +55,10 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
     await panneau.getByRole('button', { name: style, exact: true }).waitFor()
   await panneau.getByRole('button', { name: 'Titre 1', exact: true }).click()
   await editeur.locator('h1', { hasText: 'Une ville ne se fabrique plus' }).waitFor()
+  // Et retour : « Texte » en refait un paragraphe (audit partiel du 28/11/2026).
+  await panneau.getByRole('button', { name: 'Texte', exact: true }).click()
+  await editeur.locator('h1', { hasText: 'Une ville ne se fabrique plus' }).waitFor({ state: 'detached' })
+  await editeur.locator('p', { hasText: 'Une ville ne se fabrique plus' }).first().waitFor()
   // La page tient dans la largeur d'un téléphone.
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté')
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE })
