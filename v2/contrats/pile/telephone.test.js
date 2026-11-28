@@ -75,6 +75,15 @@ test('format S : le correcteur s’ouvre en Corriger sans clavier ; un appui l�
   const boite = await c.locator('.bn-inline-content').first().boundingBox()
   await c.mouse.click(boite.x + boite.width - 2, boite.y + boite.height / 2)
   assert.equal(await modifiable(c), true, 'un appui ouvre le clavier')
+  // En Corriger, la barre du bandeau n'offre pas la mise en forme : ni « Aa », ni gras, ni choix du style ;
+  // elle tient dans la largeur (audit partiel du 28/11/2026).
+  const barreC = c.locator('.amend-bandeau [data-amend-barre-courte]')
+  await barreC.waitFor()
+  await barreC.getByRole('button', { name: 'Note de bas de page' }).waitFor()
+  for (const absent of ['Mise en forme', 'Gras'])
+    assert.equal(await barreC.getByRole('button', { name: absent }).count(), 0, `pas de « ${absent} » en Corriger`)
+  assert.equal(await barreC.locator('[data-amend-panneau-forme]').count(), 0)
+  assert.ok(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté')
   await c.keyboard.press('End')
   await attendre(300)
   await c.keyboard.type(' Ajout')

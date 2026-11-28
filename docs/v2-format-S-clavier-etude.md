@@ -77,4 +77,4 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 - **Retiré** : la barre flottante du téléphone de BlockNote au format S, son calage sous le bandeau (`css.telephone.palette`), son masquage pendant le défilement (`useDefilementEnCours`, `paletteMobile.reapparitionMs`) et le contrat sur ses noms non documentés (`contrats/statiques/blocknote-mobile.test.js`). La page d'essai (`#/essai/clavier`) et son code.
 - **Conséquence à juger sur l'iPhone** : pendant qu'on écrit, le menu « … », le plan et le bouton de la relecture (avec sa pastille, animée quand Margo travaille) ne sont plus à l'écran ; « Terminer » les ramène.
 - **Non vérifié ici** (pas d'iPhone) : l'ouverture du clavier dans un vrai document, l'inertie du défilement du texte dans sa zone, le champ d'adresse d'un lien, la saisie d'un commentaire.
-
+- **À juger aussi** : une image seule sélectionnée n'a pas de barre (décision du 16/11/2026) ; le bandeau montre alors la coche « Terminer » seule.

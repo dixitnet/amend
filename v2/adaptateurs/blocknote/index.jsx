@@ -253,8 +253,11 @@ function StylesDeParagraphe({ types }) {
   if (!Components) return null
   const appliquer = (x) => {
     editeur.focus()
+    // Le même appel que le choix déroulant de BlockNote (`BlockTypeSelect`) : en une seule transaction.
     const blocs = editeur.getSelection()?.blocks ?? [editeur.getTextCursorPosition().block]
-    for (const b of blocs) editeur.updateBlock(b, { type: x.type, props: x.props ?? {} })
+    editeur.transact(() => {
+      for (const b of blocs) editeur.updateBlock(b, { type: x.type, props: x.props })
+    })
   }
   return (
     <FormattingToolbar>
@@ -280,7 +283,8 @@ function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote
   // Une image n'a pas de menu : ni légende, ni remplacer, renommer, télécharger, aperçu, supprimer
   // (Sylvain, 16/11/2026 ; « légende n'est qu'un style », un paragraphe sous l'image).
   if (choisis.length > 0 && choisis.every((b) => b.type === 'image')) return null
-  const tous = getFormattingToolbarItems(typesDeBloc(editeur, titres))
+  const types = typesDeBloc(editeur, titres)
+  const tous = getFormattingToolbarItems(types)
   const boutons = suggerer
     ? boutonsGardesEnSuggestion(tous)
     : boutonsGardes(tous, [
@@ -293,7 +297,6 @@ function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote
   // Corriger, il ne reste que peu de boutons : tous dans la barre, sans panneau.
   if (courte && Components) {
     const { barre, panneau, choixDuStyle } = partagerLaBarre(boutons)
-    const types = typesDeBloc(editeur, titres)
     return (
       <div data-amend-barre-courte="">
         <FormattingToolbar>
