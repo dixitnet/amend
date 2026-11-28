@@ -250,7 +250,6 @@ export const REGLAGES = {
       noteDePage: 16,
       noteDePageMenu: 18,
       formeDuTexte: 16,
-      fermerClavier: 16,
     },
   },
   // Le back-office (Sylvain, 12/11/2026 : « une brique graphique minimaliste
