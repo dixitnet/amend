@@ -69,14 +69,17 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   // défaut, toujours affichée. « Dans le bandeau » : elle y est en permanence, sans sélection ni clavier.
   const positions = page.getByRole('radiogroup', { name: 'Position de la barre' })
   assert.equal(await positions.getByRole('radio', { name: 'Toujours affichée, clavier ouvert' }).isChecked(), true)
+  // Sur une sélection, la barre flottante peut recouvrir ce choix (Firefox, WebKit) : on coche le bouton radio
+  // lui-même, sans viser un point de l'écran.
+  const choisir = (nom) => positions.getByRole('radio', { name: nom }).evaluate((el) => el.click())
   assert.equal(await page.locator('html[data-amend-defile]').count(), 0)
   // « Cachée pendant le défilement » : la page porte l'attribut tant qu'on défile, comme dans un document.
-  await positions.getByText('Cachée pendant le défilement (comme aujourd’hui)').click()
+  await choisir('Cachée pendant le défilement (comme aujourd’hui)')
   await page.mouse.wheel(0, 300)
   await page.locator('html[data-amend-defile]').waitFor({ state: 'attached' })
   await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
   await page.mouse.wheel(0, -300)
-  await positions.getByText('Dans le bandeau, en permanence').click()
+  await choisir('Dans le bandeau, en permanence')
   const dansLeBandeau = page.locator('.amend-bandeau [data-amend-barre-courte]')
   await dansLeBandeau.getByRole('button', { name: 'Mise en forme' }).waitFor()
   await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).waitFor()
