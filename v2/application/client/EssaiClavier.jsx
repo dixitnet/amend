@@ -14,8 +14,9 @@ export function EssaiClavier() {
   const [enEcriture, setEnEcriture] = useState(false)
   // Où et quand la barre se montre (Sylvain, 28/11/2026 : « il faudrait que la barre s'affiche en continu »), à
   // comparer : cachée pendant le défilement, comme dans un document ; toujours affichée, replacée par BlockNote ;
-  // ou posée dans le bandeau, sans replacement.
-  const [position, setPosition] = useState('continue')
+  // ou posée dans le bandeau, sans replacement, seulement pendant qu'on écrit (Sylvain, 28/11/2026, après essai
+  // sur l'iPhone : « mettre simplement la barre dans le bandeau uniquement quand le clavier est ouvert »).
+  const [position, setPosition] = useState('bandeau')
   useDefilementEnCours(position === 'cachee')
   const surEcriture = useCallback((v) => setEnEcriture(v), [])
   // Les blocs de départ et les textes de la barre : les mêmes d'un rendu à l'autre (la barre garde son panneau ouvert).
@@ -55,7 +56,7 @@ export function EssaiClavier() {
       libelles={{ terminer: t('telephone.terminer') }}
       enEcriture={enEcriture}
       surTerminer={() => document.activeElement?.blur?.()}
-      dansLeBandeau={position === 'bandeau'}
+      barreDansLeBandeau={position === 'bandeau' && enEcriture}
       choix={{
         libelle: t('essai.clavier.position.libelle'),
         valeur: position,
@@ -67,7 +68,13 @@ export function EssaiClavier() {
         ],
       }}
       editeur={(emplacement) => (
-        <EditeurDEssaiClavier contenu={contenu} surEcriture={surEcriture} textes={textes} emplacement={emplacement} />
+        <EditeurDEssaiClavier
+          contenu={contenu}
+          surEcriture={surEcriture}
+          textes={textes}
+          dansLeBandeau={position === 'bandeau'}
+          emplacement={emplacement}
+        />
       )}
     />
   )

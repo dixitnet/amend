@@ -742,7 +742,7 @@
         "libelle": "Position of the bar",
         "cachee": "Hidden while scrolling (as today)",
         "continue": "Always shown, keyboard open",
-        "bandeau": "In the header, permanently"
+        "bandeau": "In the header, keyboard open"
       }
     }
   }

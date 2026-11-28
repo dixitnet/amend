@@ -89,7 +89,7 @@ function BarreCourte({ textes }) {
           label={textes.fermer.libelle}
           mainTooltip={textes.fermer.libelle}
           icon={textes.fermer.picto}
-          onClick={() => editeur.domElement?.blur()}
+          onClick={() => (editeur.domElement?.blur(), document.activeElement?.blur?.())}
         />
       </FormattingToolbar>
       {ouvert ? (
@@ -126,22 +126,31 @@ function BarreCourte({ textes }) {
  *   textes: { forme: { libelle: string, picto: any }, fermer: { libelle: string, picto: any },
  *     surligne: { libelle: string, picto: any }, exposant: { libelle: string, picto: any }, styles: Record<string, string> },
  *   surEcriture?: (enCours: boolean) => void,  le texte a pris ou perdu le focus (le clavier s'ouvre, se ferme)
- *   emplacement?: Element | null,  où poser la barre dans la page (le bandeau) ; sans lui, BlockNote la fait
- *     flotter et la replace lui-même
+ *   dansLeBandeau?: boolean,  la barre se pose dans la page (le bandeau) au lieu de flotter
+ *   emplacement?: Element | null,  où la poser, quand le bandeau lui fait une place (pendant qu'on écrit)
  * }} props
  */
-export function EditeurDEssaiClavier({ contenu, textes, surEcriture, emplacement = null }) {
+export function EditeurDEssaiClavier({ contenu, textes, surEcriture, dansLeBandeau = false, emplacement = null }) {
   const editeur = useCreateBlockNote({ schema: schemaLivre, initialContent: contenu })
   useEffect(() => {
     const el = editeur.domElement
     if (!el || !surEcriture) return undefined
     const pris = () => surEcriture(true)
-    const perdu = () => surEcriture(false)
+    // Le focus passé à un bouton de la barre (à la souris ; au doigt, BlockNote le laisse au texte) n'est pas la
+    // fin de l'écriture : la barre du bandeau, montrée seulement pendant qu'on écrit, disparaîtrait sous le clic.
+    const perdu = () =>
+      setTimeout(() => {
+        const actif = document.activeElement
+        if (actif !== el && !actif?.closest?.('[data-amend-barre-courte]')) surEcriture(false)
+      }, 0)
     el.addEventListener('focus', pris)
     el.addEventListener('blur', perdu)
+    // Un bouton de la barre qui perd le focus à son tour (« Fermer le clavier ») : même question.
+    document.addEventListener('focusout', perdu)
     return () => {
       el.removeEventListener('focus', pris)
       el.removeEventListener('blur', perdu)
+      document.removeEventListener('focusout', perdu)
     }
   }, [editeur, editeur.domElement, surEcriture])
   // Le même composant d'un rendu à l'autre : sinon la barre serait remontée, et son panneau refermé, à chaque
@@ -150,15 +159,17 @@ export function EditeurDEssaiClavier({ contenu, textes, surEcriture, emplacement
   const barre = useCallback(() => <BarreCourte textes={textes} />, [textes])
   return (
     <BlockNoteView editor={editeur} formattingToolbar={false} sideMenu={false} slashMenu={false} emojiPicker={false}>
-      {emplacement ? (
-        // Dans la page : la barre fait partie du bandeau, toujours là, sans replacement. Le mode « téléphone » de
-        // BlockNote vaut pour ses boutons (ils ne prennent pas le focus au texte).
-        createPortal(
-          <UIModeContext.Provider value="mobile">
-            <BarreCourte textes={textes} />
-          </UIModeContext.Provider>,
-          emplacement,
-        )
+      {dansLeBandeau ? (
+        // Dans la page : la barre fait partie du bandeau, sans replacement ; rien tant que le bandeau ne lui fait pas
+        // de place. Le mode « téléphone » de BlockNote vaut pour ses boutons (ils ne prennent pas le focus au texte).
+        emplacement ? (
+          createPortal(
+            <UIModeContext.Provider value="mobile">
+              <BarreCourte textes={textes} />
+            </UIModeContext.Provider>,
+            emplacement,
+          )
+        ) : null
       ) : (
         <FormattingToolbarController formattingToolbar={barre} />
       )}
