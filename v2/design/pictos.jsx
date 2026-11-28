@@ -46,6 +46,8 @@ import {
   IconLetterL,
   IconTextSize,
   IconCheck,
+  IconLetterCase,
+  IconKeyboardHide,
 } from '@tabler/icons-react'
 import { REGLAGES } from './reglages.js'
 
@@ -102,6 +104,9 @@ const PICTOS = {
   paragraphe: IconLetterP,
   zoom: IconTextSize,
   choisi: IconCheck,
+  // Page d'essai du clavier (28/11/2026) : « Aa », la mise en forme, et la fermeture du clavier.
+  formeDuTexte: IconLetterCase,
+  fermerClavier: IconKeyboardHide,
 }
 
 /** Le picto d'un rôle, ou rien si le rôle est inconnu. */

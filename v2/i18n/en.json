@@ -720,5 +720,24 @@
     "texte": "Footnote text",
     "enregistrer": "Save",
     "retirer": "Delete the footnote"
+  },
+  "essai": {
+    "clavier": {
+      "titre": "Keyboard trial",
+      "aide": "Trial page: nothing is saved. Tap the text to write. The formatting bar is short; “Aa” opens the rest, and the last button closes the keyboard.",
+      "forme": "Formatting",
+      "fermer": "Close the keyboard",
+      "styles": {
+        "texte": "Text",
+        "liste": "List",
+        "listeNumerotee": "Numbered list"
+      },
+      "intertitre": "Rebuilding the city on itself",
+      "texte1": "A city is no longer made only by spreading out. It is remade on itself, plot after plot, and that is a trade we know little about.",
+      "texte2": "Where to start, at the scale of a neighbourhood? With the buildings that are doing well, those under new obligations, the wastelands nobody looks at.",
+      "texte3": "A thousand square metre prototype teaches a lot: people discuss it on site, with those who live there.",
+      "point1": "Look at what exists before drawing.",
+      "point2": "Count what is kept, not what is added."
+    }
   }
 }

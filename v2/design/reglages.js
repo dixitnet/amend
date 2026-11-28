@@ -114,6 +114,9 @@ export const REGLAGES = {
   modeles: {
     nombre: { decimalSeparator: ',' },
   },
+  // La page d'essai du clavier (Sylvain, 28/11/2026, docs/v2-format-S-clavier-etude.md) : « Terminer » en coche
+  // pleine et ronde, comme dans la maquette retenue.
+  essaiClavier: { terminer: { variant: 'filled', radius: 'xl' } },
   // La fiche d'un modèle de mise en page (Sylvain, 27/11/2026 : « On reprend tout le design […] le plus simple et
   // le plus lisible » ; « 4 on essaie » pour la variante de l'accordéon ; docs/v2-grille-plan.md, § 10).
   fiche: {
@@ -244,6 +247,8 @@ export const REGLAGES = {
       date: 18,
       noteDePage: 16,
       noteDePageMenu: 18,
+      formeDuTexte: 16,
+      fermerClavier: 16,
     },
   },
   // Le back-office (Sylvain, 12/11/2026 : « une brique graphique minimaliste
