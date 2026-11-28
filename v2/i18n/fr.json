@@ -720,5 +720,24 @@
     "texte": "Texte de la note",
     "enregistrer": "Enregistrer",
     "retirer": "Supprimer la note"
+  },
+  "essai": {
+    "clavier": {
+      "titre": "Essai du clavier",
+      "aide": "Page d’essai\u00A0: rien n’est enregistré. Touchez le texte pour écrire. La barre de mise en forme est courte\u202F; «\u00A0Aa\u00A0» ouvre le reste, et le dernier bouton ferme le clavier.",
+      "forme": "Mise en forme",
+      "fermer": "Fermer le clavier",
+      "styles": {
+        "texte": "Texte",
+        "liste": "Liste",
+        "listeNumerotee": "Liste numérotée"
+      },
+      "intertitre": "Refaire la ville sur elle-même",
+      "texte1": "Une ville ne se fabrique plus seulement en s’étendant. Elle se refait sur elle-même, parcelle après parcelle, et c’est un métier que l’on connaît mal.",
+      "texte2": "Par où commencer, à l’échelle d’un quartier\u202F? Par les copropriétés qui vont bien, les bâtiments soumis aux nouvelles obligations, les friches que personne ne regarde.",
+      "texte3": "Un prototype de mille mètres carrés a des vertus pédagogiques\u00A0: on y discute sur pièces, à la permanence, avec celles et ceux qui habitent là.",
+      "point1": "Regarder ce qui existe avant de dessiner.",
+      "point2": "Compter ce que l’on garde, et non ce que l’on ajoute."
+    }
   }
 }

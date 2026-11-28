@@ -12,6 +12,7 @@ import { Accueil } from './Accueil.jsx'
 import { Administration } from './Administration.jsx'
 import { Document } from './Document.jsx'
 import { PageModele } from './Modeles.jsx'
+import { EssaiClavier } from './EssaiClavier.jsx'
 
 /** Ce que vise l'adresse : `#` vide, mes documents ; `#/dossiers/id`, l'un
  * de mes dossiers ; `#/partages`, Partagé avec moi ; `#/equipes/id` et
@@ -35,6 +36,8 @@ function viseeDansAdresse() {
   const am = h.match(/^\/admin\/modeles\/([^/]+)$/)
   if (am) return { pageModele: { equipe: null, modele: am[1] } }
   if (h === '/compte') return { compte: true }
+  // Une page d'essai, isolée (28/11/2026) : la barre de mise en forme courte du téléphone.
+  if (h === '/essai/clavier') return { essaiClavier: true }
   const c = h.match(/^\/connexion\/([A-Za-z0-9_-]+)$/)
   if (c) return { connexion: c[1] }
   if (h.startsWith('/dossiers/')) return { liste: 'mes', dossier: h.slice('/dossiers/'.length) }
@@ -135,6 +138,7 @@ export function App({ surApparence }) {
   if (visee.pageModele) return <PageModele equipe={visee.pageModele.equipe} modele={visee.pageModele.modele} />
   if (visee.admin) return <Administration surApparence={surApparence} rubrique={visee.rubrique} />
   if (visee.compte) return <SupprimerCompte />
+  if (visee.essaiClavier) return <EssaiClavier />
   if (visee.liste) return <Accueil config={etat.config} personne={etat.personne} />
   // Une adresse illisible a le même message qu'un nom refusé, sans dépendre du domaine.
   const doc = identifiantDocument(visee.document)
