@@ -737,7 +737,13 @@
       "texte2": "Where to start, at the scale of a neighbourhood? With the buildings that are doing well, those under new obligations, the wastelands nobody looks at.",
       "texte3": "A thousand square metre prototype teaches a lot: people discuss it on site, with those who live there.",
       "point1": "Look at what exists before drawing.",
-      "point2": "Count what is kept, not what is added."
+      "point2": "Count what is kept, not what is added.",
+      "position": {
+        "libelle": "Position of the bar",
+        "cachee": "Hidden while scrolling (as today)",
+        "continue": "Always shown, keyboard open",
+        "bandeau": "In the header, permanently"
+      }
     }
   }
 }

@@ -26,3 +26,15 @@ html[data-amend-essai='clavier'] [data-amend-barre-courte] > .bn-toolbar > :last
 html[data-amend-essai='clavier'] [data-amend-panneau-forme] .bn-toolbar {
   flex-wrap: wrap;
 }
+
+/* réglage : css.essaiClavier.bandeau */
+/* La barre dans le bandeau (une des trois positions comparées) : une seconde ligne, sur toute sa largeur. */
+html[data-amend-essai='clavier'] .amend-bandeau {
+  flex-wrap: wrap;
+}
+html[data-amend-essai='clavier'] .amend-bandeau-barre {
+  flex: 0 0 100%;
+}
+html[data-amend-essai='clavier'] .amend-bandeau-barre [data-amend-barre-courte] .bn-toolbar {
+  padding: 0;
+}

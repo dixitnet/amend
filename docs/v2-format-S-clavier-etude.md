@@ -53,4 +53,10 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 
 **Vérifié** dans Chromium (test de pile `contrats/pile/essai-clavier.test.js`) : la page, la coche, les six boutons, le panneau, le changement de style. **Non vérifié** : tout ce qui tient au vrai clavier d'un iPhone (la barre fixe, la tenue du clavier quand on touche un bouton ou le panneau, sa fermeture), que seul l'essai de Sylvain peut dire.
 
+**Premier retour de Sylvain sur l'iPhone (28/11/2026)** : « il faudrait que la barre s'affiche en continu » ; précisé : elle disparaît pendant le défilement (le masquage du 13/11, repris sur la page). La page propose donc trois positions à comparer, par un choix sous le texte d'explication :
+
+1. **Cachée pendant le défilement**, comme dans un document aujourd'hui.
+2. **Toujours affichée, clavier ouvert** (par défaut) : la barre de BlockNote, sans masquage ; BlockNote la replace d'après la zone visible, ce qui donnait des à-coups dans Safari le 13/11.
+3. **Dans le bandeau, en permanence** : la barre est une seconde ligne du bandeau, sans aucun replacement ; elle est là même clavier fermé. À voir sur l'iPhone : le bandeau lui-même peut sortir de l'écran quand Safari fait remonter la page à l'ouverture du clavier.
+
 **Provisoire.** Cette page et son code (`essaiClavier.jsx`, `PageEssaiClavier.jsx`, `EssaiClavier.jsx`, la feuille `essai-clavier.css`, les réglages `essaiClavier.*`) sont à retirer une fois l'essai jugé : soit la barre courte passe dans l'éditeur des documents, soit elle est abandonnée.

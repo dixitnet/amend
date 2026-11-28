@@ -7,6 +7,7 @@
 // clavier. « Aa » déplie sous elle les styles de paragraphe et les caractères moins courants. Ce sont des boutons
 // de BlockNote : ils gardent le focus au texte, donc le clavier ouvert.
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   BasicTextStyleButton,
   CreateLinkButton,
@@ -18,6 +19,7 @@ import {
   useComponentsContext,
   useCreateBlockNote,
   useEditorState,
+  UIModeContext,
 } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/mantine'
 import { schemaLivre } from './schema.js'
@@ -124,9 +126,11 @@ function BarreCourte({ textes }) {
  *   textes: { forme: { libelle: string, picto: any }, fermer: { libelle: string, picto: any },
  *     surligne: { libelle: string, picto: any }, exposant: { libelle: string, picto: any }, styles: Record<string, string> },
  *   surEcriture?: (enCours: boolean) => void,  le texte a pris ou perdu le focus (le clavier s'ouvre, se ferme)
+ *   emplacement?: Element | null,  où poser la barre dans la page (le bandeau) ; sans lui, BlockNote la fait
+ *     flotter et la replace lui-même
  * }} props
  */
-export function EditeurDEssaiClavier({ contenu, textes, surEcriture }) {
+export function EditeurDEssaiClavier({ contenu, textes, surEcriture, emplacement = null }) {
   const editeur = useCreateBlockNote({ schema: schemaLivre, initialContent: contenu })
   useEffect(() => {
     const el = editeur.domElement
@@ -145,7 +149,18 @@ export function EditeurDEssaiClavier({ contenu, textes, surEcriture }) {
   const barre = useCallback(() => <BarreCourte textes={textes} />, [textes])
   return (
     <BlockNoteView editor={editeur} formattingToolbar={false} sideMenu={false} slashMenu={false} emojiPicker={false}>
-      <FormattingToolbarController formattingToolbar={barre} />
+      {emplacement ? (
+        // Dans la page : la barre fait partie du bandeau, toujours là, sans replacement. Le mode « téléphone » de
+        // BlockNote vaut pour ses boutons (ils ne prennent pas le focus au texte).
+        createPortal(
+          <UIModeContext.Provider value="mobile">
+            <BarreCourte textes={textes} />
+          </UIModeContext.Provider>,
+          emplacement,
+        )
+      ) : (
+        <FormattingToolbarController formattingToolbar={barre} />
+      )}
     </BlockNoteView>
   )
 }

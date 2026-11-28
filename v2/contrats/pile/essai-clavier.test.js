@@ -65,6 +65,28 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   // « Fermer le clavier » rend le focus : la coche disparaît.
   await barre.getByRole('button', { name: 'Fermer le clavier' }).click()
   await page.getByRole('button', { name: 'Terminer' }).waitFor({ state: 'detached' })
+  // Trois positions à comparer (Sylvain, 28/11/2026 : « il faudrait que la barre s'affiche en continu ») ; par
+  // défaut, toujours affichée. « Dans le bandeau » : elle y est en permanence, sans sélection ni clavier.
+  const positions = page.getByRole('radiogroup', { name: 'Position de la barre' })
+  assert.equal(await positions.getByRole('radio', { name: 'Toujours affichée, clavier ouvert' }).isChecked(), true)
+  assert.equal(await page.locator('html[data-amend-defile]').count(), 0)
+  await positions.getByText('Dans le bandeau, en permanence').click()
+  const dansLeBandeau = page.locator('.amend-bandeau [data-amend-barre-courte]')
+  await dansLeBandeau.getByRole('button', { name: 'Mise en forme' }).waitFor()
+  await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).waitFor()
+  // Elle agit sur le paragraphe où est le curseur.
+  await editeur
+    .getByText(/^Par où commencer/)
+    .first()
+    .click()
+  await dansLeBandeau.getByRole('button', { name: 'Mise en forme' }).click()
+  await dansLeBandeau.getByRole('button', { name: 'Citation', exact: true }).click()
+  await editeur.locator('blockquote', { hasText: 'Par où commencer' }).waitFor()
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'toujours sans défilement de côté',
+  )
+  if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE.replace('.png', '-bandeau.png') })
   assert.deepEqual(erreurs, [])
   await ctx.close()
 })

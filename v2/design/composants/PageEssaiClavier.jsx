@@ -2,16 +2,21 @@
 // un bandeau réduit (le titre, et « Terminer » en coche quand on écrit), une ligne d'explication, l'éditeur.
 // Présentation seule. Le bandeau dit sa hauteur à la feuille du téléphone, comme celui de la page d'édition :
 // la barre de mise en forme se cale dessous (css.telephone.palette). Étude : docs/v2-format-S-clavier-etude.md.
-import { ActionIcon, Alert, Text } from '@mantine/core'
-import { useEffect, useRef } from 'react'
+import { ActionIcon, Alert, SegmentedControl, Stack, Text } from '@mantine/core'
+import { useEffect, useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
 
 /**
  * @param {{ titre: string, aide: string, libelles: { terminer: string }, enEcriture: boolean,
- *   surTerminer: () => void, editeur: any }} p
+ *   surTerminer: () => void,
+ *   choix: { libelle: string, valeur: string, options: Array<{ value: string, label: string }>, surChange: (v: string) => void },
+ *   dansLeBandeau: boolean,  la barre de mise en forme se pose dans le bandeau
+ *   editeur: (emplacement: Element | null) => any }} p
+ *   `editeur` reçoit l'emplacement de la barre dans le bandeau (ou rien, si elle flotte)
  */
-export function PageEssaiClavier({ titre, aide, libelles, enEcriture, surTerminer, editeur }) {
+export function PageEssaiClavier({ titre, aide, libelles, enEcriture, surTerminer, choix, dansLeBandeau, editeur }) {
+  const [emplacement, setEmplacement] = useState(null)
   const bandeau = useRef(null)
   useEffect(() => {
     const el = bandeau.current
@@ -44,10 +49,22 @@ export function PageEssaiClavier({ titre, aide, libelles, enEcriture, surTermine
             <PictoDe role="choisi" />
           </ActionIcon>
         ) : null}
+        {dansLeBandeau ? <div className="amend-bandeau-barre" ref={setEmplacement} /> : null}
       </header>
       <main>
-        <Alert>{aide}</Alert>
-        {editeur}
+        <Alert>
+          <Stack>
+            <Text>{aide}</Text>
+            <SegmentedControl
+              aria-label={choix.libelle}
+              data={choix.options}
+              value={choix.valeur}
+              onChange={choix.surChange}
+              {...REGLAGES.essaiClavier.choix}
+            />
+          </Stack>
+        </Alert>
+        {editeur(dansLeBandeau ? emplacement : null)}
       </main>
     </>
   )
