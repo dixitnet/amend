@@ -38,3 +38,10 @@ html[data-amend-essai='clavier'] .amend-bandeau-barre {
 html[data-amend-essai='clavier'] .amend-bandeau-barre [data-amend-barre-courte] .bn-toolbar {
   padding: 0;
 }
+
+/* réglage : css.essaiClavier.bandeauVisible */
+/* Le bandeau qui porte la barre reste à l'écran quand la zone visible glisse, clavier ouvert (Sylvain,
+   28/11/2026) : il suit son haut, tenu à jour par PageEssaiClavier (--amend-zone-haut). */
+html[data-amend-essai='clavier'] .amend-bandeau {
+  transform: translateY(var(--amend-zone-haut, 0px));
+}

@@ -88,6 +88,18 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
     'toujours sans défilement de côté',
   )
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE.replace('.png', '-bandeau.png') })
+  // Clavier ouvert, la zone visible glisse dans la page : le bandeau la suit (Sylvain, 28/11/2026). On joue ce
+  // glissement en donnant un décalage à la zone visible, puis en le signalant.
+  const decalage = await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'offsetTop', { get: () => 120, configurable: true })
+    window.visualViewport.dispatchEvent(new Event('scroll'))
+    const haut = () => new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.amend-bandeau')).transform).m42
+    const suivi = haut()
+    delete window.visualViewport.offsetTop
+    window.visualViewport.dispatchEvent(new Event('scroll'))
+    return [suivi, haut()]
+  })
+  assert.deepEqual(decalage, [120, 0], 'le bandeau suit le haut de la zone visible, puis revient')
   // « Fermer le clavier » : la barre et la coche s'en vont.
   await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).click()
   await dansLeBandeau.waitFor({ state: 'detached' })
