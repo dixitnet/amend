@@ -1,32 +1,24 @@
 // Page d'essai du clavier (Sylvain, 28/11/2026 : « une maquette en ligne […] sur une page isolée de test ») :
-// un bandeau réduit (le titre, et « Terminer » en coche quand on écrit), une ligne d'explication, l'éditeur.
+// le bandeau d'un document clavier fermé, la barre de mise en forme à sa place quand on écrit, une mention, l'éditeur.
 // Présentation seule. Le bandeau dit sa hauteur à la feuille du téléphone, comme celui de la page d'édition :
 // la barre de mise en forme se cale dessous (css.telephone.palette). Étude : docs/v2-format-S-clavier-etude.md.
-import { ActionIcon, Alert, SegmentedControl, Stack, Text } from '@mantine/core'
+import { ActionIcon, Text } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
+import { EtatConnexion } from './Coquille.jsx'
 
 /**
- * @param {{ titre: string, aide: string, libelles: { terminer: string }, enEcriture: boolean,
- *   surTerminer: () => void,
- *   choix: { libelle: string, valeur: string, options: Array<{ value: string, label: string }>, surChange: (v: string) => void },
- *   barreDansLeBandeau: boolean,  le bandeau fait une place à la barre de mise en forme (une seconde ligne)
- *   zoneFixe: boolean,  la page tient dans la zone visible, le texte défile sous le bandeau (position « bandeau »)
+ * Clavier fermé, le bandeau est celui d'un document (volet gauche, état, titre, « … », volet droit ; ici sans
+ * effet) ; pendant qu'on écrit, la barre de mise en forme prend sa place, avec « Terminer » en coche (Sylvain,
+ * 28/11/2026 : « bandeau titre clavier fermé / bandeau style clavier ouvert »).
+ * @param {{ titre: string, mention: string,
+ *   libelles: { terminer: string, gauche: string, droite: string, actions: string, etat: string },
+ *   enEcriture: boolean, surTerminer: () => void,
  *   editeur: (emplacement: Element | null) => any }} p
- *   `editeur` reçoit cette place (ou rien)
+ *   `editeur` reçoit la place de la barre dans le bandeau (ou rien)
  */
-export function PageEssaiClavier({
-  titre,
-  aide,
-  libelles,
-  enEcriture,
-  surTerminer,
-  choix,
-  barreDansLeBandeau,
-  zoneFixe,
-  editeur,
-}) {
+export function PageEssaiClavier({ titre, mention, libelles, enEcriture, surTerminer, editeur }) {
   const [emplacement, setEmplacement] = useState(null)
   const bandeau = useRef(null)
   useEffect(() => {
@@ -58,7 +50,7 @@ export function PageEssaiClavier({
   useEffect(() => {
     const el = cadre.current
     const zone = window.visualViewport
-    if (!el || !zone || !zoneFixe) return undefined
+    if (!el || !zone) return undefined
     const suivre = () => {
       el.style.setProperty('--amend-zone-haut', `${zone.offsetTop}px`)
       el.style.setProperty('--amend-zone-hauteur', `${zone.height}px`)
@@ -72,34 +64,38 @@ export function PageEssaiClavier({
       el.style.removeProperty('--amend-zone-haut')
       el.style.removeProperty('--amend-zone-hauteur')
     }
-  }, [zoneFixe])
+  }, [])
   return (
-    <div data-amend-cadre-fixe={zoneFixe ? '' : undefined} ref={cadre}>
-      <header className="amend-bandeau" ref={bandeau}>
-        <div className="amend-bandeau-titre">
-          <Text {...REGLAGES.titreTelephone}>{titre}</Text>
-        </div>
+    <div data-amend-cadre-fixe="" ref={cadre}>
+      <header className="amend-bandeau" data-amend-ecriture={enEcriture ? '' : undefined} ref={bandeau}>
         {enEcriture ? (
-          <ActionIcon aria-label={libelles.terminer} onClick={surTerminer} {...REGLAGES.essaiClavier.terminer}>
-            <PictoDe role="choisi" />
-          </ActionIcon>
-        ) : null}
-        {barreDansLeBandeau ? <div className="amend-bandeau-barre" ref={setEmplacement} /> : null}
+          <>
+            <div className="amend-bandeau-barre" ref={setEmplacement} />
+            <ActionIcon aria-label={libelles.terminer} onClick={surTerminer} {...REGLAGES.essaiClavier.terminer}>
+              <PictoDe role="choisi" />
+            </ActionIcon>
+          </>
+        ) : (
+          <>
+            <ActionIcon aria-label={libelles.gauche}>
+              <PictoDe role="plan" />
+            </ActionIcon>
+            <EtatConnexion libelle={libelles.etat} connexion="connecte" />
+            <div className="amend-bandeau-titre">
+              <Text {...REGLAGES.titreTelephone}>{titre}</Text>
+            </div>
+            <ActionIcon aria-label={libelles.actions}>
+              <PictoDe role="autres" />
+            </ActionIcon>
+            <ActionIcon aria-label={libelles.droite}>
+              <PictoDe role="modifications" />
+            </ActionIcon>
+          </>
+        )}
       </header>
       <main>
-        <Alert>
-          <Stack>
-            <Text>{aide}</Text>
-            <SegmentedControl
-              aria-label={choix.libelle}
-              data={choix.options}
-              value={choix.valeur}
-              onChange={choix.surChange}
-              {...REGLAGES.essaiClavier.choix}
-            />
-          </Stack>
-        </Alert>
-        {editeur(barreDansLeBandeau ? emplacement : null)}
+        <Text>{mention}</Text>
+        {editeur(enEcriture ? emplacement : null)}
       </main>
     </div>
   )

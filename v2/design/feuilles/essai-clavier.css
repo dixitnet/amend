@@ -1,8 +1,7 @@
 /* Feuille de la page d'essai du clavier (Sylvain, 28/11/2026 : « une maquette en ligne […] sur une page
    isolée de test », d'après l'étude docs/v2-format-S-clavier-etude.md ; ADR 0008). Elle ne vaut que sur cette
    page (la racine porte data-amend-essai='clavier') : la barre de mise en forme du téléphone y est courte, sur
-   toute la largeur, son dernier bouton (fermer le clavier) poussé à droite, et le panneau « Aa » se déplie
-   dessous sur deux rangs. Les boutons et leurs couleurs restent ceux de BlockNote. */
+   toute la largeur, et le panneau « Aa » se déplie dessous sur deux rangs. Les boutons et leurs couleurs restent ceux de BlockNote. */
 
 /* réglage : css.essaiClavier.barre */
 html[data-amend-essai='clavier'] [data-amend-barre-courte] {
@@ -18,9 +17,6 @@ html[data-amend-essai='clavier'] [data-amend-barre-courte] .bn-toolbar {
   border-radius: 0;
   border-width: 0 0 1px;
 }
-html[data-amend-essai='clavier'] [data-amend-barre-courte] > .bn-toolbar > :last-child {
-  margin-left: auto;
-}
 
 /* réglage : css.essaiClavier.panneau */
 html[data-amend-essai='clavier'] [data-amend-panneau-forme] .bn-toolbar {
@@ -28,19 +24,22 @@ html[data-amend-essai='clavier'] [data-amend-panneau-forme] .bn-toolbar {
 }
 
 /* réglage : css.essaiClavier.bandeau */
-/* La barre dans le bandeau (une des trois positions comparées) : une seconde ligne, sur toute sa largeur. */
-html[data-amend-essai='clavier'] .amend-bandeau {
-  flex-wrap: wrap;
+/* Pendant qu'on écrit, la barre prend la place du titre dans le bandeau, la coche « Terminer » à droite, en haut
+   (le panneau « Aa » se déplie sous la barre) ; Sylvain, 28/11/2026. */
+html[data-amend-essai='clavier'] .amend-bandeau[data-amend-ecriture] {
+  align-items: flex-start;
 }
 html[data-amend-essai='clavier'] .amend-bandeau-barre {
-  flex: 0 0 100%;
+  flex: 1;
+  min-width: 0;
 }
 html[data-amend-essai='clavier'] .amend-bandeau-barre [data-amend-barre-courte] .bn-toolbar {
   padding: 0;
+  border-width: 0;
 }
 
 /* réglage : css.essaiClavier.cadre */
-/* Position « dans le bandeau » : la page tient dans la zone visible (sa hauteur et son haut, tenus à jour par
+/* La page tient dans la zone visible (sa hauteur et son haut, tenus à jour par
    PageEssaiClavier, ne changent qu'avec le clavier) et le texte défile sous le bandeau, qui ne bouge donc plus
    (Sylvain, 28/11/2026 : « il y a des à-coups clavier ouvert »). Montage de Docs (MainLayout). */
 html[data-amend-essai='clavier'] [data-amend-cadre-fixe] {

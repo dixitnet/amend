@@ -62,3 +62,11 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 **Second retour de Sylvain (28/11/2026)**, après essai des trois positions : « possible de mettre simplement la barre dans le bandeau (option 3) uniquement quand le clavier est ouvert ? ». La troisième position devient donc : **dans le bandeau, clavier ouvert**, et c'est le choix par défaut de la page. La barre est une seconde ligne du bandeau tant que le texte a le focus ; elle disparaît avec la coche quand on termine. Elle n'est jamais replacée par un calcul, donc sans à-coup au défilement. Les deux autres positions restent pour comparer.
 
 **Provisoire.** Cette page et son code (`essaiClavier.jsx`, `PageEssaiClavier.jsx`, `EssaiClavier.jsx`, la feuille `essai-clavier.css`, les réglages `essaiClavier.*`) sont à retirer une fois l'essai jugé : soit la barre courte passe dans l'éditeur des documents, soit elle est abandonnée.
+
+### Essais du 28/11/2026 sur l'iPhone, suite
+
+- La barre dans le bandeau, seulement pendant qu'on écrit : retenue par Sylvain (« la 3e option marche bien ») ; les deux autres positions sont retirées de la page d'essai.
+- Le bandeau doit rester à l'écran, clavier ouvert, sans à-coups : la page tient dans la zone visible et le texte défile sous le bandeau (montage de Docs, `MainLayout`) ; « ça fonctionne » (Sylvain).
+- « Bandeau titre clavier fermé / bandeau style clavier ouvert et se rapprochant plus de la vraie interface » : clavier fermé, le bandeau est celui d'un document (volet gauche, état, titre, « … », volet droit ; sans effet sur la page d'essai) ; pendant qu'on écrit, la barre de mise en forme prend sa place, avec « Terminer » en coche.
+- À revoir si ce montage passe dans la page d'édition : le panneau « Aa » se referme quand le texte perd le focus ; le bouton du lien n'apparaît que sur une sélection (BlockNote).
+

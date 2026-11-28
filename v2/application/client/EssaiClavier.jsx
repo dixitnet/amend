@@ -5,19 +5,13 @@ import { useCallback, useMemo, useState } from 'react'
 import { PageEssaiClavier, PictoDe } from '../../design/index.js'
 import { EditeurDEssaiClavier } from '../../adaptateurs/blocknote/essaiClavier.jsx'
 import { t } from './commun.js'
-import { TEXTES_EDITEUR, useDefilementEnCours } from './aidesEdition.jsx'
+import { TEXTES_EDITEUR } from './aidesEdition.jsx'
 
 const texte = (cle) => ({ type: 'text', text: cle, styles: {} })
 const paragraphe = (contenu) => ({ type: 'paragraph', content: [texte(contenu)] })
 
 export function EssaiClavier() {
   const [enEcriture, setEnEcriture] = useState(false)
-  // Où et quand la barre se montre (Sylvain, 28/11/2026 : « il faudrait que la barre s'affiche en continu »), à
-  // comparer : cachée pendant le défilement, comme dans un document ; toujours affichée, replacée par BlockNote ;
-  // ou posée dans le bandeau, sans replacement, seulement pendant qu'on écrit (Sylvain, 28/11/2026, après essai
-  // sur l'iPhone : « mettre simplement la barre dans le bandeau uniquement quand le clavier est ouvert »).
-  const [position, setPosition] = useState('bandeau')
-  useDefilementEnCours(position === 'cachee')
   const surEcriture = useCallback((v) => setEnEcriture(v), [])
   // Les blocs de départ et les textes de la barre : les mêmes d'un rendu à l'autre (la barre garde son panneau ouvert).
   const contenu = useMemo(() => {
@@ -34,7 +28,6 @@ export function EssaiClavier() {
   const textes = useMemo(
     () => ({
       forme: { libelle: t('essai.clavier.forme'), picto: <PictoDe role="formeDuTexte" /> },
-      fermer: { libelle: t('essai.clavier.fermer'), picto: <PictoDe role="fermerClavier" /> },
       surligne: TEXTES_EDITEUR.surligne,
       exposant: TEXTES_EDITEUR.exposant,
       styles: {
@@ -52,30 +45,18 @@ export function EssaiClavier() {
   return (
     <PageEssaiClavier
       titre={t('essai.clavier.titre')}
-      aide={t('essai.clavier.aide')}
-      libelles={{ terminer: t('telephone.terminer') }}
+      mention={t('essai.clavier.aide')}
+      libelles={{
+        terminer: t('telephone.terminer'),
+        gauche: t('telephone.planEtDocuments'),
+        droite: t('telephone.relecture'),
+        actions: t('telephone.autresActions'),
+        etat: t('document.etat', { etat: 'connecte' }),
+      }}
       enEcriture={enEcriture}
       surTerminer={() => document.activeElement?.blur?.()}
-      barreDansLeBandeau={position === 'bandeau' && enEcriture}
-      zoneFixe={position === 'bandeau'}
-      choix={{
-        libelle: t('essai.clavier.position.libelle'),
-        valeur: position,
-        surChange: setPosition,
-        options: [
-          { value: 'cachee', label: t('essai.clavier.position.cachee') },
-          { value: 'continue', label: t('essai.clavier.position.continue') },
-          { value: 'bandeau', label: t('essai.clavier.position.bandeau') },
-        ],
-      }}
       editeur={(emplacement) => (
-        <EditeurDEssaiClavier
-          contenu={contenu}
-          surEcriture={surEcriture}
-          textes={textes}
-          dansLeBandeau={position === 'bandeau'}
-          emplacement={emplacement}
-        />
+        <EditeurDEssaiClavier contenu={contenu} surEcriture={surEcriture} textes={textes} emplacement={emplacement} />
       )}
     />
   )
