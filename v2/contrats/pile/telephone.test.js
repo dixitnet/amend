@@ -13,7 +13,6 @@ import {
   attendre,
   panneau,
   defilerJusquEnBas,
-  NAVIGATEUR,
 } from './outils.mjs'
 
 let pile, nav
@@ -238,40 +237,66 @@ test('format S : un serveur qui ne répond pas, au-delà de 10 secondes, est ann
   await p.getByRole('status', { name: 'Synchronisé' }).waitFor({ timeout: 60000 })
 })
 
-test('format S : la palette flottante est cachée pendant le défilement et réapparaît à son arrêt', async () => {
-  const doc = docTest('s-palette-defile')
+test('format S : pendant qu’on écrit, la barre de mise en forme prend la place du titre dans le bandeau ; « Aa » déplie les styles ; la page tient dans la zone visible (28/11/2026)', async () => {
+  const doc = docTest('s-barre-bandeau')
   const p = await ouvrir('Paule', doc)
-  await p.getByRole('status', { name: 'Synchronisé' }).waitFor()
-  // BlockNote ne monte sa barre mobile que clavier ouvert (iOS) : on en pose une
-  // de même classe pour vérifier la règle de la feuille et l'attribut de la page.
-  await p.evaluate(() => {
-    const barre = document.createElement('div')
-    barre.className = 'bn-mobile-formatting-toolbar'
-    // Comme celle de BlockNote : une rangée de boutons plus large que l'écran, qui glisse de côté.
-    const rangee = document.createElement('div')
-    rangee.id = 'rangee-de-la-barre'
-    rangee.style.cssText = 'overflow-x: auto; white-space: nowrap'
-    rangee.textContent = 'bouton '.repeat(200)
-    barre.append(rangee)
-    document.body.append(barre)
+  const bandeau = p.locator('.amend-bandeau')
+  const barre = bandeau.locator('[data-amend-barre-courte]')
+  // Sans écrire : le bandeau du document, sans barre.
+  await bandeau.getByRole('button', { name: 'Plan et documents' }).waitFor()
+  assert.equal(await barre.count(), 0, 'pas de barre tant qu’on n’écrit pas')
+  // On écrit : la barre à la place du titre, la coche « Terminer » ; plus de palette flottante.
+  await p.click('.bn-editor')
+  await p.keyboard.type('Une ville se refait sur elle-même.')
+  await barre.waitFor()
+  await bandeau.getByRole('button', { name: 'Terminer' }).waitFor()
+  assert.equal(
+    await bandeau.getByRole('button', { name: 'Plan et documents' }).count(),
+    0,
+    'le titre a laissé sa place',
+  )
+  for (const bouton of ['Mise en forme', 'Surligner', 'Note de bas de page'])
+    await barre.getByRole('button', { name: bouton }).waitFor()
+  assert.equal(await p.locator('.bn-mobile-formatting-toolbar').count(), 0, 'pas de barre flottante')
+  if (process.env.CAPTURE) await p.screenshot({ path: process.env.CAPTURE })
+  // « Aa » déplie les styles de paragraphe et le reste ; « Titre 1 » change le bloc du curseur, la barre reste.
+  await barre.getByRole('button', { name: 'Mise en forme' }).click()
+  const panneau = bandeau.locator('[data-amend-panneau-forme]')
+  for (const style of ['Paragraphe', 'Titre 1', 'Citation'])
+    await panneau.getByRole('button', { name: style, exact: true }).waitFor()
+  await panneau.getByRole('button', { name: 'Exposant' }).waitFor()
+  if (process.env.CAPTURE) await p.screenshot({ path: process.env.CAPTURE.replace('.png', '-panneau.png') })
+  await panneau.getByRole('button', { name: 'Titre 1', exact: true }).click()
+  await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor()
+  await panneau.getByRole('button', { name: 'Paragraphe', exact: true }).click()
+  await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor({ state: 'detached' })
+  // La page tient dans la zone visible : elle ne défile pas, et le cadre suit le clavier (zone visible simulée).
+  const cadres = await p.evaluate(() => {
+    const zone = window.visualViewport
+    const cadre = document.querySelector('.amend-cadre-s')
+    const lire = () => {
+      const r = cadre.getBoundingClientRect()
+      return [Math.round(r.top), Math.round(r.height)]
+    }
+    const pageFixe = document.documentElement.scrollHeight <= innerHeight
+    Object.defineProperty(zone, 'offsetTop', { get: () => 120, configurable: true })
+    Object.defineProperty(zone, 'height', { get: () => 400, configurable: true })
+    zone.dispatchEvent(new Event('scroll'))
+    const ouvert = lire()
+    delete zone.offsetTop
+    delete zone.height
+    zone.dispatchEvent(new Event('scroll'))
+    return { pageFixe, ouvert, ferme: lire(), ecran: innerHeight }
   })
-  const palette = p.locator('.bn-mobile-formatting-toolbar')
-  assert.equal(await palette.evaluate((e) => getComputedStyle(e).visibility), 'visible')
-  // Faire glisser la barre vers un bouton hors de l'écran ne la cache pas (22/11/2026 : elle clignotait).
-  const glisse = await p.evaluate(async () => {
-    const rangee = document.getElementById('rangee-de-la-barre')
-    rangee.scrollLeft = 300
-    await new Promise((r) => setTimeout(r, 200))
-    return { position: rangee.scrollLeft, cachee: document.documentElement.hasAttribute('data-amend-defile') }
-  })
-  assert.ok(glisse.position > 0, 'la barre a glissé')
-  assert.equal(glisse.cachee, false, 'le glissement de la barre ne la cache pas')
-  assert.equal(await palette.evaluate((e) => getComputedStyle(e).visibility), 'visible')
-  await p.evaluate(() => document.dispatchEvent(new Event('scroll')))
-  assert.equal(await p.evaluate(() => document.documentElement.hasAttribute('data-amend-defile')), true)
-  assert.equal(await palette.evaluate((e) => getComputedStyle(e).visibility), 'hidden', 'cachée pendant le défilement')
-  await p.waitForFunction(() => !document.documentElement.hasAttribute('data-amend-defile'), null, { timeout: 2000 })
-  assert.equal(await palette.evaluate((e) => getComputedStyle(e).visibility), 'visible', 'revenue à l’arrêt')
+  assert.equal(cadres.pageFixe, true, 'la page ne défile pas')
+  assert.deepEqual(cadres.ouvert, [120, 400], 'le cadre prend la zone visible, clavier ouvert')
+  assert.deepEqual(cadres.ferme, [0, cadres.ecran], 'puis tout l’écran')
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté')
+  // « Terminer » : le bandeau du document revient.
+  await bandeau.getByRole('button', { name: 'Terminer' }).click()
+  await barre.waitFor({ state: 'detached' })
+  await bandeau.getByRole('button', { name: 'Plan et documents' }).waitFor()
+  await p.context().close()
 })
 
 test('format S : en Lire (choix du menu « … »), le texte seul : un appui n’ouvre pas le clavier, pas de volet de droite ; les corrections reviennent en Éditer', async () => {
@@ -382,61 +407,55 @@ test('format S : la pastille de nombre du volet droit n’est pas rognée par so
  * virtuel ouvert (`useVirtualKeyboard`) : Chromium en émulation tactile le simule, WebKit et Firefox
  * non (essai de réduire la fenêtre : la barre reste introuvable, CI du 18/11/2026). Contrôle réel :
  * iPhone (veille, 13/11/2026) et campagne WebKit. */
-const SANS_BARRE_MOBILE = NAVIGATEUR !== 'chromium' && 'barre mobile liée au clavier virtuel, non simulé hors Chromium'
 
-test(
-  'format S : « Corriger » une sélection n’ouvre aucun volet et la portée reste « sur la sélection » (Sylvain, 14/11/2026)',
-  { skip: SANS_BARRE_MOBILE },
-  async () => {
-    const doc = docTest('s-corriger')
-    const p = await ouvrir('Paule', doc)
-    await p.click('.bn-editor')
-    await p.keyboard.type('Les enfant jouent dans la cour.')
-    await attendre(500)
-    await p.click('.bn-editor .bn-inline-content', { clickCount: 3 })
-    await p.locator('button', { hasText: 'Corriger' }).first().click()
-    await p.getByText('Margo corrige la sélection').waitFor()
-    assert.equal(await p.getByRole('dialog').count(), 0, 'aucun tiroir ouvert')
-    // La palette recouvre le bandeau tant que le texte est sélectionné : le
-    // tiroir s'ouvre par un clic programmatique, qui prend le focus à l'éditeur.
-    await p.getByRole('button', { name: 'Relecture' }).evaluate((b) => b.click())
-    await p.getByRole('tab', { name: 'Margo (IA)' }).click()
-    await p.getByText('Sur la sélection').waitFor()
-    assert.equal(await p.getByText('Sur tout le texte').count(), 0, 'la portée n’est pas « tout le texte »')
-    await p.context().close()
-  },
-)
+test('format S : « Corriger » une sélection n’ouvre aucun volet et la portée reste « sur la sélection » (Sylvain, 14/11/2026)', async () => {
+  const doc = docTest('s-corriger')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Les enfant jouent dans la cour.')
+  await attendre(500)
+  await p.click('.bn-editor .bn-inline-content', { clickCount: 3 })
+  await p.locator('button', { hasText: 'Corriger' }).first().click()
+  await p.getByText('Margo corrige la sélection').waitFor()
+  assert.equal(await p.getByRole('dialog').count(), 0, 'aucun tiroir ouvert')
+  // Pendant qu'on écrit, le bandeau porte la barre de mise en forme (28/11/2026) : « Terminer » rend le
+  // bandeau du document, avec le bouton de la relecture.
+  await p.getByRole('button', { name: 'Terminer' }).click()
+  await p.getByRole('button', { name: 'Relecture' }).click()
+  await p.getByRole('tab', { name: 'Margo (IA)' }).click()
+  await p.getByText('Sur la sélection').waitFor()
+  assert.equal(await p.getByText('Sur tout le texte').count(), 0, 'la portée n’est pas « tout le texte »')
+  await p.context().close()
+})
 
-test(
-  'format S : la pastille du volet droit s’anime pendant que Margo travaille, volet fermé (Sylvain, 14/11/2026)',
-  { skip: SANS_BARRE_MOBILE },
-  async () => {
-    const doc = docTest('s-margo-occupe')
-    const p = await ouvrir('Paule', doc)
-    // Une réponse de Margo retardée : le temps de voir l'animation.
-    await p.route('**/margo', async (route) => {
-      await attendre(2500)
-      await route.fulfill({ status: 503, contentType: 'application/json', body: '{"code":"margo-indisponible"}' })
-    })
-    await p.click('.bn-editor')
-    await p.keyboard.type('Les enfant jouent dans la cour.')
-    await attendre(500)
-    await p.click('.bn-editor .bn-inline-content', { clickCount: 3 })
-    await p.locator('button', { hasText: 'Corriger' }).first().click()
-    const pastille = p.locator('.amend-bandeau-volet-droit .mantine-Indicator-indicator')
-    await pastille.waitFor()
-    assert.equal(await p.getByRole('dialog').count(), 0, 'volet fermé')
-    assert.ok(
-      await pastille.evaluate(
-        (el) => el.hasAttribute('data-processing') || getComputedStyle(el).animationName !== 'none',
-      ),
-      'la pastille est animée',
-    )
-    await pastille.waitFor({ state: 'detached', timeout: 10000 })
-    await p.getByRole('alert').filter({ hasText: 'Margo est indisponible' }).waitFor()
-    await p.context().close()
-  },
-)
+test('format S : la pastille du volet droit s’anime pendant que Margo travaille, volet fermé (Sylvain, 14/11/2026)', async () => {
+  const doc = docTest('s-margo-occupe')
+  const p = await ouvrir('Paule', doc)
+  // Une réponse de Margo retardée : le temps de voir l'animation.
+  await p.route('**/margo', async (route) => {
+    await attendre(2500)
+    await route.fulfill({ status: 503, contentType: 'application/json', body: '{"code":"margo-indisponible"}' })
+  })
+  await p.click('.bn-editor')
+  await p.keyboard.type('Les enfant jouent dans la cour.')
+  await attendre(500)
+  await p.click('.bn-editor .bn-inline-content', { clickCount: 3 })
+  await p.locator('button', { hasText: 'Corriger' }).first().click()
+  // La pastille est sur le bandeau du document, que « Terminer » ramène (28/11/2026).
+  await p.getByRole('button', { name: 'Terminer' }).click()
+  const pastille = p.locator('.amend-bandeau-volet-droit .mantine-Indicator-indicator')
+  await pastille.waitFor()
+  assert.equal(await p.getByRole('dialog').count(), 0, 'volet fermé')
+  assert.ok(
+    await pastille.evaluate(
+      (el) => el.hasAttribute('data-processing') || getComputedStyle(el).animationName !== 'none',
+    ),
+    'la pastille est animée',
+  )
+  await pastille.waitFor({ state: 'detached', timeout: 10000 })
+  await p.getByRole('alert').filter({ hasText: 'Margo est indisponible' }).waitFor()
+  await p.context().close()
+})
 
 test('format S : « Tout accepter » et « Tout refuser » restent sous l’en-tête du tiroir quand la liste défile (Sylvain, 15/11/2026)', async () => {
   const doc = docTest('s-suggestions-collees')

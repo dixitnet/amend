@@ -48,7 +48,6 @@ import {
   noterZoom,
   palierLePlusProche,
   useEnLigne,
-  useDefilementEnCours,
   useEtatAffiche,
   TEXTES_EDITEUR,
   FiletDeLEditeur,
@@ -112,7 +111,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   )
   const { etroit, tactile } = useFormat()
   const formatS = useFormatS()
-  useDefilementEnCours(formatS)
   // Le mode du moment : celui choisi s'il est permis (les droits peuvent
   // changer en cours de route), sinon celui de l'ouverture.
   const mode = modesPermis.includes(modeChoisi) ? modeChoisi : modesPermis[0]
@@ -149,6 +147,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [enModification, setEnModification] = useState(false)
   // « Terminer » ou le clavier fermé finit la modification, sans changer de mode (13/11/2026).
   const surModification = useCallback((enCours) => setEnModification(enCours), [])
+  // Format S : la place que le bandeau fait à la barre de mise en forme pendant qu'on écrit ; l'éditeur l'y pose.
+  const [emplacementBarre, setEmplacementBarre] = useState(null)
   const controle = useRef(null)
   const [noms, setNoms] = useState({})
   // Margo (étape 8) : l'onglet du volet droit et le bouton « Corriger ».
@@ -582,6 +582,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             })
           }
           lectureAuDepart={formatS || tactile}
+          barreDansLaPage={formatS}
+          emplacementBarre={formatS ? emplacementBarre : null}
           controle={controle}
           surModification={surModification}
           surPlan={setPlan}
@@ -650,6 +652,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         mention={mention}
         enModification={enModification}
         surTerminer={() => controle.current?.terminer()}
+        surEmplacementBarre={setEmplacementBarre}
         menu={[
           // Les favoris dans le menu, plus devant le titre (13/11/2026).
           {

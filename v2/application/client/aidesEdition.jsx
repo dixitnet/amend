@@ -1,5 +1,4 @@
 // Les aides de l'écran d'édition : zoom mémorisé, textes des ajouts et filet de sécurité.
-import { dansLaBarreMobile } from '../../adaptateurs/blocknote/palette.js'
 import { Component, useEffect, useState } from 'react'
 import { PictoDe } from '../../design/index.js'
 import { REGLAGES } from '../../design/reglages.js'
@@ -56,36 +55,6 @@ export function useEtatAffiche(etat, enLigne) {
   return !enLigne || (etat !== 'connecte' && trop) ? 'deconnecte' : etat
 }
 
-/**
- * Au format S, la palette flottante est cachée pendant le défilement (attribut
- * `data-amend-defile` sur la page, que la feuille du téléphone lit) et revient
- * quand il s'arrête (13/11/2026). Le glissement de la barre elle-même ne compte pas.
- */
-export function useDefilementEnCours(actif) {
-  useEffect(() => {
-    if (!actif) return undefined
-    const racine = document.documentElement
-    let attente
-    const defile = (e) => {
-      // Le glissement de la barre elle-même, pour atteindre un bouton hors de l'écran, n'est pas un
-      // défilement de la page : la cacher alors la faisait clignoter et l'empêchait de glisser (22/11/2026).
-      if (dansLaBarreMobile(e?.target)) return
-      racine.setAttribute('data-amend-defile', '')
-      clearTimeout(attente)
-      attente = setTimeout(() => racine.removeAttribute('data-amend-defile'), REGLAGES.paletteMobile.reapparitionMs)
-    }
-    // En capture : le texte défile dans sa zone ou dans l'écran ; la zone visible de Safari aussi.
-    document.addEventListener('scroll', defile, { passive: true, capture: true })
-    window.visualViewport?.addEventListener('scroll', defile)
-    return () => {
-      clearTimeout(attente)
-      racine.removeAttribute('data-amend-defile')
-      document.removeEventListener('scroll', defile, { capture: true })
-      window.visualViewport?.removeEventListener('scroll', defile)
-    }
-  }, [actif])
-}
-
 /** Le palier proposé (d'une liste) le plus proche d'un zoom mémorisé : 50 % devient 100 % au format S.
  * À égale distance, le premier de la liste (les paliers vont du plus petit au plus grand). */
 export const palierLePlusProche = (z, paliers) =>
@@ -101,6 +70,8 @@ export function noterZoom(z) {
 /** Les libellés et pictos des ajouts de l'éditeur (exposant, table des matières, titre et sous-titre). */
 export const TEXTES_EDITEUR = {
   exposant: { libelle: t('document.exposant'), picto: <PictoDe role="exposant" /> },
+  // Format S : le bouton « Aa » de la barre du bandeau, qui déplie le reste de la mise en forme.
+  forme: { libelle: t('telephone.miseEnForme'), picto: <PictoDe role="formeDuTexte" /> },
   surligne: { libelle: t('document.surligner'), raccourci: 'Mod+Shift+H', picto: <PictoDe role="surligne" /> },
   // La note de bas de page (12/11/2026) : bouton de la palette et menu « / ».
   note: {
