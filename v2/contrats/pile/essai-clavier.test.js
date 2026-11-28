@@ -46,6 +46,8 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   await barre.waitFor()
   for (const bouton of ['Mise en forme', 'Surligner', 'Fermer le clavier'])
     await barre.getByRole('button', { name: bouton }).waitFor()
+  // Les boutons arrivent l'un après l'autre (celui du lien attend la sélection) : on attend le sixième, pas de septième.
+  await barre.locator('> .bn-toolbar button').nth(5).waitFor()
   assert.equal(await barre.locator('> .bn-toolbar button').count(), 6, 'six boutons dans la barre')
   assert.equal(await page.locator('[data-amend-panneau-forme]').count(), 0, 'le panneau est fermé')
   // « Aa » déplie les styles de paragraphe ; « Titre 1 » change le bloc sans fermer la barre.
@@ -95,18 +97,19 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   const choisir = (nom) => positions.getByRole('radio', { name: nom }).evaluate((el) => el.click())
   // « Cachée pendant le défilement » : la page porte l'attribut tant qu'on défile, comme dans un document.
   await choisir('Cachée pendant le défilement (comme aujourd’hui)')
-  await page.mouse.wheel(0, 300)
-  await page.locator('html[data-amend-defile]').waitFor({ state: 'attached' })
+  // Un défilement, signalé à la page plutôt que joué à la molette (WebKit ne la suit pas toujours) : l'écouteur
+  // pose l'attribut dans l'instant, puis le retire.
+  const signalerUnDefilement = () =>
+    page.evaluate(() => {
+      document.dispatchEvent(new Event('scroll'))
+      return document.documentElement.hasAttribute('data-amend-defile')
+    })
+  assert.equal(await signalerUnDefilement(), true, 'la barre se cache pendant le défilement')
   await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
   // « Toujours affichée » : plus d'attribut pendant le défilement.
   await choisir('Toujours affichée, clavier ouvert')
   await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
-  // Un défilement, signalé à la page : l'écouteur, s'il était encore là, poserait l'attribut dans l'instant.
-  const pose = await page.evaluate(() => {
-    document.dispatchEvent(new Event('scroll'))
-    return document.documentElement.hasAttribute('data-amend-defile')
-  })
-  assert.equal(pose, false, 'la barre ne se cache plus pendant le défilement')
+  assert.equal(await signalerUnDefilement(), false, 'la barre ne se cache plus pendant le défilement')
   assert.deepEqual(erreurs, [])
   await ctx.close()
 })
