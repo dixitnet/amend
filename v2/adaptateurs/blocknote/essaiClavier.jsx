@@ -89,7 +89,11 @@ function BarreCourte({ textes }) {
           label={textes.fermer.libelle}
           mainTooltip={textes.fermer.libelle}
           icon={textes.fermer.picto}
-          onClick={() => (editeur.domElement?.blur(), document.activeElement?.blur?.())}
+          onClick={() => {
+            // Le texte rend le focus : le clavier se ferme. Puis le bouton, s'il l'a pris (à la souris).
+            editeur.domElement?.blur()
+            document.activeElement?.blur?.()
+          }}
         />
       </FormattingToolbar>
       {ouvert ? (
@@ -138,18 +142,21 @@ export function EditeurDEssaiClavier({ contenu, textes, surEcriture, dansLeBande
     const pris = () => surEcriture(true)
     // Le focus passé à un bouton de la barre (à la souris ; au doigt, BlockNote le laisse au texte) n'est pas la
     // fin de l'écriture : la barre du bandeau, montrée seulement pendant qu'on écrit, disparaîtrait sous le clic.
-    const perdu = () =>
-      setTimeout(() => {
+    // Une seule vérification à la fois, annulée au démontage (audit partiel du 28/11/2026).
+    let attente
+    const perdu = () => {
+      clearTimeout(attente)
+      attente = setTimeout(() => {
         const actif = document.activeElement
         if (actif !== el && !actif?.closest?.('[data-amend-barre-courte]')) surEcriture(false)
       }, 0)
+    }
     el.addEventListener('focus', pris)
-    el.addEventListener('blur', perdu)
-    // Un bouton de la barre qui perd le focus à son tour (« Fermer le clavier ») : même question.
+    // Sur la page entière : le texte qui perd le focus, ou un bouton de la barre à son tour (« Fermer le clavier »).
     document.addEventListener('focusout', perdu)
     return () => {
+      clearTimeout(attente)
       el.removeEventListener('focus', pris)
-      el.removeEventListener('blur', perdu)
       document.removeEventListener('focusout', perdu)
     }
   }, [editeur, editeur.domElement, surEcriture])

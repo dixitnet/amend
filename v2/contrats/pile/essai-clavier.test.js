@@ -100,8 +100,10 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
   // « Toujours affichée » : plus d'attribut pendant le défilement.
   await choisir('Toujours affichée, clavier ouvert')
+  await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
   await page.mouse.wheel(0, -300)
-  await page.waitForTimeout(100)
+  // Le défilement a bien eu lieu, et l'attribut n'est pas revenu.
+  await page.waitForFunction(() => window.scrollY === 0 || document.scrollingElement.scrollTop === 0)
   assert.equal(await page.locator('html[data-amend-defile]').count(), 0)
   assert.deepEqual(erreurs, [])
   await ctx.close()
