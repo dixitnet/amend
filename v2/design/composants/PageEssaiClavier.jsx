@@ -11,11 +11,20 @@ import { PictoDe } from '../pictos.jsx'
  * @param {{ titre: string, aide: string, libelles: { terminer: string }, enEcriture: boolean,
  *   surTerminer: () => void,
  *   choix: { libelle: string, valeur: string, options: Array<{ value: string, label: string }>, surChange: (v: string) => void },
- *   dansLeBandeau: boolean,  la barre de mise en forme se pose dans le bandeau
+ *   barreDansLeBandeau: boolean,  le bandeau fait une place à la barre de mise en forme (une seconde ligne)
  *   editeur: (emplacement: Element | null) => any }} p
- *   `editeur` reçoit l'emplacement de la barre dans le bandeau (ou rien, si elle flotte)
+ *   `editeur` reçoit cette place (ou rien)
  */
-export function PageEssaiClavier({ titre, aide, libelles, enEcriture, surTerminer, choix, dansLeBandeau, editeur }) {
+export function PageEssaiClavier({
+  titre,
+  aide,
+  libelles,
+  enEcriture,
+  surTerminer,
+  choix,
+  barreDansLeBandeau,
+  editeur,
+}) {
   const [emplacement, setEmplacement] = useState(null)
   const bandeau = useRef(null)
   useEffect(() => {
@@ -49,7 +58,7 @@ export function PageEssaiClavier({ titre, aide, libelles, enEcriture, surTermine
             <PictoDe role="choisi" />
           </ActionIcon>
         ) : null}
-        {dansLeBandeau ? <div className="amend-bandeau-barre" ref={setEmplacement} /> : null}
+        {barreDansLeBandeau ? <div className="amend-bandeau-barre" ref={setEmplacement} /> : null}
       </header>
       <main>
         <Alert>
@@ -64,7 +73,7 @@ export function PageEssaiClavier({ titre, aide, libelles, enEcriture, surTermine
             />
           </Stack>
         </Alert>
-        {editeur(dansLeBandeau ? emplacement : null)}
+        {editeur(barreDansLeBandeau ? emplacement : null)}
       </main>
     </>
   )

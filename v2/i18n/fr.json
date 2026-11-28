@@ -742,7 +742,7 @@
         "libelle": "Position de la barre",
         "cachee": "Cachée pendant le défilement (comme aujourd’hui)",
         "continue": "Toujours affichée, clavier ouvert",
-        "bandeau": "Dans le bandeau, en permanence"
+        "bandeau": "Dans le bandeau, clavier ouvert"
       }
     }
   }

@@ -46,6 +46,8 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   await barre.waitFor()
   for (const bouton of ['Mise en forme', 'Surligner', 'Fermer le clavier'])
     await barre.getByRole('button', { name: bouton }).waitFor()
+  // Les boutons arrivent l'un après l'autre (celui du lien attend la sélection) : on attend le sixième, pas de septième.
+  await barre.locator('> .bn-toolbar button').nth(5).waitFor()
   assert.equal(await barre.locator('> .bn-toolbar button').count(), 6, 'six boutons dans la barre')
   assert.equal(await page.locator('[data-amend-panneau-forme]').count(), 0, 'le panneau est fermé')
   // « Aa » déplie les styles de paragraphe ; « Titre 1 » change le bloc sans fermer la barre.
@@ -65,25 +67,13 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   // « Fermer le clavier » rend le focus : la coche disparaît.
   await barre.getByRole('button', { name: 'Fermer le clavier' }).click()
   await page.getByRole('button', { name: 'Terminer' }).waitFor({ state: 'detached' })
-  // Trois positions à comparer (Sylvain, 28/11/2026 : « il faudrait que la barre s'affiche en continu ») ; par
-  // défaut, toujours affichée. « Dans le bandeau » : elle y est en permanence, sans sélection ni clavier.
+  // Trois positions à comparer. Par défaut, depuis l'essai de Sylvain sur l'iPhone (28/11/2026) : dans le bandeau,
+  // seulement pendant qu'on écrit. Ici le texte n'a plus le focus : pas de barre.
   const positions = page.getByRole('radiogroup', { name: 'Position de la barre' })
-  assert.equal(await positions.getByRole('radio', { name: 'Toujours affichée, clavier ouvert' }).isChecked(), true)
-  // Sur une sélection, la barre flottante peut recouvrir ce choix (Firefox, WebKit) : on coche le bouton radio
-  // lui-même, sans viser un point de l'écran.
-  const choisir = (nom) => positions.getByRole('radio', { name: nom }).evaluate((el) => el.click())
-  assert.equal(await page.locator('html[data-amend-defile]').count(), 0)
-  // « Cachée pendant le défilement » : la page porte l'attribut tant qu'on défile, comme dans un document.
-  await choisir('Cachée pendant le défilement (comme aujourd’hui)')
-  await page.mouse.wheel(0, 300)
-  await page.locator('html[data-amend-defile]').waitFor({ state: 'attached' })
-  await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
-  await page.mouse.wheel(0, -300)
-  await choisir('Dans le bandeau, en permanence')
+  assert.equal(await positions.getByRole('radio', { name: 'Dans le bandeau, clavier ouvert' }).isChecked(), true)
   const dansLeBandeau = page.locator('.amend-bandeau [data-amend-barre-courte]')
-  await dansLeBandeau.getByRole('button', { name: 'Mise en forme' }).waitFor()
-  await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).waitFor()
-  // Elle agit sur le paragraphe où est le curseur.
+  assert.equal(await dansLeBandeau.count(), 0, 'pas de barre tant qu’on n’écrit pas')
+  // On écrit : la barre est dans le bandeau, sans sélection ; elle agit sur le paragraphe du curseur, et reste là.
   await editeur
     .getByText(/^Par où commencer/)
     .first()
@@ -91,11 +81,35 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   await dansLeBandeau.getByRole('button', { name: 'Mise en forme' }).click()
   await dansLeBandeau.getByRole('button', { name: 'Citation', exact: true }).click()
   await editeur.locator('blockquote', { hasText: 'Par où commencer' }).waitFor()
+  await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).waitFor()
+  await page.getByRole('button', { name: 'Terminer' }).waitFor()
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'toujours sans défilement de côté',
   )
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE.replace('.png', '-bandeau.png') })
+  // « Fermer le clavier » : la barre et la coche s'en vont.
+  await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).click()
+  await dansLeBandeau.waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'Terminer' }).waitFor({ state: 'detached' })
+  // Sur une sélection, la barre flottante peut recouvrir ce choix (Firefox, WebKit) : on coche le bouton radio
+  // lui-même, sans viser un point de l'écran.
+  const choisir = (nom) => positions.getByRole('radio', { name: nom }).evaluate((el) => el.click())
+  // « Cachée pendant le défilement » : la page porte l'attribut tant qu'on défile, comme dans un document.
+  await choisir('Cachée pendant le défilement (comme aujourd’hui)')
+  // Un défilement, signalé à la page plutôt que joué à la molette (WebKit ne la suit pas toujours) : l'écouteur
+  // pose l'attribut dans l'instant, puis le retire.
+  const signalerUnDefilement = () =>
+    page.evaluate(() => {
+      document.dispatchEvent(new Event('scroll'))
+      return document.documentElement.hasAttribute('data-amend-defile')
+    })
+  assert.equal(await signalerUnDefilement(), true, 'la barre se cache pendant le défilement')
+  await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
+  // « Toujours affichée » : plus d'attribut pendant le défilement.
+  await choisir('Toujours affichée, clavier ouvert')
+  await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
+  assert.equal(await signalerUnDefilement(), false, 'la barre ne se cache plus pendant le défilement')
   assert.deepEqual(erreurs, [])
   await ctx.close()
 })

@@ -59,4 +59,6 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 2. **Toujours affichée, clavier ouvert** (par défaut) : la barre de BlockNote, sans masquage ; BlockNote la replace d'après la zone visible, ce qui donnait des à-coups dans Safari le 13/11.
 3. **Dans le bandeau, en permanence** : la barre est une seconde ligne du bandeau, sans aucun replacement ; elle est là même clavier fermé. À voir sur l'iPhone : le bandeau lui-même peut sortir de l'écran quand Safari fait remonter la page à l'ouverture du clavier.
 
+**Second retour de Sylvain (28/11/2026)**, après essai des trois positions : « possible de mettre simplement la barre dans le bandeau (option 3) uniquement quand le clavier est ouvert ? ». La troisième position devient donc : **dans le bandeau, clavier ouvert**, et c'est le choix par défaut de la page. La barre est une seconde ligne du bandeau tant que le texte a le focus ; elle disparaît avec la coche quand on termine. Elle n'est jamais replacée par un calcul, donc sans à-coup au défilement. Les deux autres positions restent pour comparer.
+
 **Provisoire.** Cette page et son code (`essaiClavier.jsx`, `PageEssaiClavier.jsx`, `EssaiClavier.jsx`, la feuille `essai-clavier.css`, les réglages `essaiClavier.*`) sont à retirer une fois l'essai jugé : soit la barre courte passe dans l'éditeur des documents, soit elle est abandonnée.
