@@ -39,9 +39,23 @@ html[data-amend-essai='clavier'] .amend-bandeau-barre [data-amend-barre-courte] 
   padding: 0;
 }
 
-/* réglage : css.essaiClavier.bandeauVisible */
-/* Le bandeau qui porte la barre reste à l'écran quand la zone visible glisse, clavier ouvert (Sylvain,
-   28/11/2026) : il suit son haut, tenu à jour par PageEssaiClavier (--amend-zone-haut). */
-html[data-amend-essai='clavier'] .amend-bandeau {
+/* réglage : css.essaiClavier.cadre */
+/* Position « dans le bandeau » : la page tient dans la zone visible (sa hauteur et son haut, tenus à jour par
+   PageEssaiClavier, ne changent qu'avec le clavier) et le texte défile sous le bandeau, qui ne bouge donc plus
+   (Sylvain, 28/11/2026 : « il y a des à-coups clavier ouvert »). Montage de Docs (MainLayout). */
+html[data-amend-essai='clavier'] [data-amend-cadre-fixe] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: var(--amend-zone-hauteur, 100dvh);
   transform: translateY(var(--amend-zone-haut, 0px));
+}
+html[data-amend-essai='clavier'] [data-amend-cadre-fixe] > main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
