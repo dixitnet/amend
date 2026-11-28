@@ -57,6 +57,7 @@ export function EssaiClavier() {
       enEcriture={enEcriture}
       surTerminer={() => document.activeElement?.blur?.()}
       barreDansLeBandeau={position === 'bandeau' && enEcriture}
+      zoneFixe={position === 'bandeau'}
       choix={{
         libelle: t('essai.clavier.position.libelle'),
         valeur: position,

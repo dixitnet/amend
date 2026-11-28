@@ -88,18 +88,40 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
     'toujours sans défilement de côté',
   )
   if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE.replace('.png', '-bandeau.png') })
-  // Clavier ouvert, la zone visible glisse dans la page : le bandeau la suit (Sylvain, 28/11/2026). On joue ce
-  // glissement en donnant un décalage à la zone visible, puis en le signalant.
-  const decalage = await page.evaluate(() => {
-    Object.defineProperty(window.visualViewport, 'offsetTop', { get: () => 120, configurable: true })
-    window.visualViewport.dispatchEvent(new Event('scroll'))
-    const haut = () => new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.amend-bandeau')).transform).m42
-    const suivi = haut()
-    delete window.visualViewport.offsetTop
-    window.visualViewport.dispatchEvent(new Event('scroll'))
-    return [suivi, haut()]
+  // Dans cette position, la page tient dans la zone visible et le texte défile sous le bandeau, qui ne bouge
+  // donc pas (Sylvain, 28/11/2026 : des à-coups, clavier ouvert, quand le bandeau suivait le défilement).
+  const montage = await page.evaluate(() => {
+    const cadre = document.querySelector('[data-amend-cadre-fixe]')
+    const texte = cadre.querySelector('main')
+    const haut = () => document.querySelector('.amend-bandeau').getBoundingClientRect().top
+    const avant = haut()
+    texte.scrollTop = 200
+    return {
+      pageFixe: document.documentElement.scrollHeight <= innerHeight,
+      texteDefile: texte.scrollTop > 0,
+      bandeauImmobile: haut() === avant,
+    }
   })
-  assert.deepEqual(decalage, [120, 0], 'le bandeau suit le haut de la zone visible, puis revient')
+  assert.deepEqual(montage, { pageFixe: true, texteDefile: true, bandeauImmobile: true })
+  // Le clavier s'ouvre : la zone visible rétrécit et se décale ; le cadre la suit, puis revient.
+  const cadres = await page.evaluate(() => {
+    const zone = window.visualViewport
+    const cadre = document.querySelector('[data-amend-cadre-fixe]')
+    const lire = () => {
+      const r = cadre.getBoundingClientRect()
+      return [Math.round(r.top), Math.round(r.height)]
+    }
+    Object.defineProperty(zone, 'offsetTop', { get: () => 120, configurable: true })
+    Object.defineProperty(zone, 'height', { get: () => 400, configurable: true })
+    zone.dispatchEvent(new Event('resize'))
+    const ouvert = lire()
+    delete zone.offsetTop
+    delete zone.height
+    zone.dispatchEvent(new Event('resize'))
+    return [ouvert, lire(), innerHeight]
+  })
+  assert.deepEqual(cadres[0], [120, 400], 'le cadre prend la zone visible, clavier ouvert')
+  assert.deepEqual(cadres[1], [0, cadres[2]], 'puis tout l’écran, clavier fermé')
   // « Fermer le clavier » : la barre et la coche s'en vont.
   await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).click()
   await dansLeBandeau.waitFor({ state: 'detached' })
@@ -109,6 +131,7 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   const choisir = (nom) => positions.getByRole('radio', { name: nom }).evaluate((el) => el.click())
   // « Cachée pendant le défilement » : la page porte l'attribut tant qu'on défile, comme dans un document.
   await choisir('Cachée pendant le défilement (comme aujourd’hui)')
+  assert.equal(await page.locator('[data-amend-cadre-fixe]').count(), 0, 'ailleurs, la page défile comme avant')
   // Un défilement, signalé à la page plutôt que joué à la molette (WebKit ne la suit pas toujours) : l'écouteur
   // pose l'attribut dans l'instant, puis le retire.
   const signalerUnDefilement = () =>

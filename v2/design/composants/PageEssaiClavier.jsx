@@ -12,6 +12,7 @@ import { PictoDe } from '../pictos.jsx'
  *   surTerminer: () => void,
  *   choix: { libelle: string, valeur: string, options: Array<{ value: string, label: string }>, surChange: (v: string) => void },
  *   barreDansLeBandeau: boolean,  le bandeau fait une place à la barre de mise en forme (une seconde ligne)
+ *   zoneFixe: boolean,  la page tient dans la zone visible, le texte défile sous le bandeau (position « bandeau »)
  *   editeur: (emplacement: Element | null) => any }} p
  *   `editeur` reçoit cette place (ou rien)
  */
@@ -23,6 +24,7 @@ export function PageEssaiClavier({
   surTerminer,
   choix,
   barreDansLeBandeau,
+  zoneFixe,
   editeur,
 }) {
   const [emplacement, setEmplacement] = useState(null)
@@ -48,13 +50,19 @@ export function PageEssaiClavier({
     }
   }, [])
   // Clavier ouvert, Safari fait glisser la zone visible dans la page : un bandeau collé en haut de la page sort
-  // alors de l'écran (Sylvain, 28/11/2026 : « quand on scroll tout le bandeau disparaît »). Tant qu'il porte la
-  // barre, il suit le haut de la zone visible, comme la barre de BlockNote suit ses variables --bn-vv-*.
+  // alors de l'écran (Sylvain, 28/11/2026 : « quand on scroll tout le bandeau disparaît »), et le faire suivre
+  // la zone visible se voit (« il y a des à-coups clavier ouvert »). Montage de Docs (MainLayout : un cadre de la
+  // hauteur de l'écran, le contenu défile dedans) : le cadre prend la hauteur de la zone visible, qui ne change
+  // qu'à l'ouverture et à la fermeture du clavier ; la page ne défile plus, seul le texte défile, sous le bandeau.
+  const cadre = useRef(null)
   useEffect(() => {
-    const el = bandeau.current
+    const el = cadre.current
     const zone = window.visualViewport
-    if (!el || !zone || !barreDansLeBandeau) return undefined
-    const suivre = () => el.style.setProperty('--amend-zone-haut', `${zone.offsetTop}px`)
+    if (!el || !zone || !zoneFixe) return undefined
+    const suivre = () => {
+      el.style.setProperty('--amend-zone-haut', `${zone.offsetTop}px`)
+      el.style.setProperty('--amend-zone-hauteur', `${zone.height}px`)
+    }
     zone.addEventListener('scroll', suivre)
     zone.addEventListener('resize', suivre)
     suivre()
@@ -62,10 +70,11 @@ export function PageEssaiClavier({
       zone.removeEventListener('scroll', suivre)
       zone.removeEventListener('resize', suivre)
       el.style.removeProperty('--amend-zone-haut')
+      el.style.removeProperty('--amend-zone-hauteur')
     }
-  }, [barreDansLeBandeau])
+  }, [zoneFixe])
   return (
-    <>
+    <div data-amend-cadre-fixe={zoneFixe ? '' : undefined} ref={cadre}>
       <header className="amend-bandeau" ref={bandeau}>
         <div className="amend-bandeau-titre">
           <Text {...REGLAGES.titreTelephone}>{titre}</Text>
@@ -92,6 +101,6 @@ export function PageEssaiClavier({
         </Alert>
         {editeur(barreDansLeBandeau ? emplacement : null)}
       </main>
-    </>
+    </div>
   )
 }
