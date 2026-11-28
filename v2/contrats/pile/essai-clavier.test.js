@@ -101,10 +101,12 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   // « Toujours affichée » : plus d'attribut pendant le défilement.
   await choisir('Toujours affichée, clavier ouvert')
   await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
-  await page.mouse.wheel(0, -300)
-  // Le défilement a bien eu lieu, et l'attribut n'est pas revenu.
-  await page.waitForFunction(() => window.scrollY === 0 || document.scrollingElement.scrollTop === 0)
-  assert.equal(await page.locator('html[data-amend-defile]').count(), 0)
+  // Un défilement, signalé à la page : l'écouteur, s'il était encore là, poserait l'attribut dans l'instant.
+  const pose = await page.evaluate(() => {
+    document.dispatchEvent(new Event('scroll'))
+    return document.documentElement.hasAttribute('data-amend-defile')
+  })
+  assert.equal(pose, false, 'la barre ne se cache plus pendant le défilement')
   assert.deepEqual(erreurs, [])
   await ctx.close()
 })
