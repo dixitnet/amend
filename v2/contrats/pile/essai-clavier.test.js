@@ -93,12 +93,13 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   const decalage = await page.evaluate(() => {
     Object.defineProperty(window.visualViewport, 'offsetTop', { get: () => 120, configurable: true })
     window.visualViewport.dispatchEvent(new Event('scroll'))
-    const m = new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.amend-bandeau')).transform)
+    const haut = () => new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.amend-bandeau')).transform).m42
+    const suivi = haut()
     delete window.visualViewport.offsetTop
     window.visualViewport.dispatchEvent(new Event('scroll'))
-    return m.m42
+    return [suivi, haut()]
   })
-  assert.equal(decalage, 120, 'le bandeau suit le haut de la zone visible')
+  assert.deepEqual(decalage, [120, 0], 'le bandeau suit le haut de la zone visible, puis revient')
   // « Fermer le clavier » : la barre et la coche s'en vont.
   await dansLeBandeau.getByRole('button', { name: 'Fermer le clavier' }).click()
   await dansLeBandeau.waitFor({ state: 'detached' })
