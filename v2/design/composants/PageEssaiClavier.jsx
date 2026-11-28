@@ -47,6 +47,23 @@ export function PageEssaiClavier({
       racine.removeAttribute('data-amend-essai')
     }
   }, [])
+  // Clavier ouvert, Safari fait glisser la zone visible dans la page : un bandeau collé en haut de la page sort
+  // alors de l'écran (Sylvain, 28/11/2026 : « quand on scroll tout le bandeau disparaît »). Tant qu'il porte la
+  // barre, il suit le haut de la zone visible, comme la barre de BlockNote suit ses variables --bn-vv-*.
+  useEffect(() => {
+    const el = bandeau.current
+    const zone = window.visualViewport
+    if (!el || !zone || !barreDansLeBandeau) return undefined
+    const suivre = () => el.style.setProperty('--amend-zone-haut', `${zone.offsetTop}px`)
+    zone.addEventListener('scroll', suivre)
+    zone.addEventListener('resize', suivre)
+    suivre()
+    return () => {
+      zone.removeEventListener('scroll', suivre)
+      zone.removeEventListener('resize', suivre)
+      el.style.removeProperty('--amend-zone-haut')
+    }
+  }, [barreDansLeBandeau])
   return (
     <>
       <header className="amend-bandeau" ref={bandeau}>
