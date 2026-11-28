@@ -1,0 +1,28 @@
+/* Feuille de la page d'essai du clavier (Sylvain, 28/11/2026 : « une maquette en ligne […] sur une page
+   isolée de test », d'après l'étude docs/v2-format-S-clavier-etude.md ; ADR 0008). Elle ne vaut que sur cette
+   page (la racine porte data-amend-essai='clavier') : la barre de mise en forme du téléphone y est courte, sur
+   toute la largeur, son dernier bouton (fermer le clavier) poussé à droite, et le panneau « Aa » se déplie
+   dessous sur deux rangs. Les boutons et leurs couleurs restent ceux de BlockNote. */
+
+/* réglage : css.essaiClavier.barre */
+html[data-amend-essai='clavier'] [data-amend-barre-courte] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--mantine-color-body);
+}
+html[data-amend-essai='clavier'] [data-amend-barre-courte] .bn-toolbar {
+  width: 100%;
+  max-width: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-width: 0 0 1px;
+}
+html[data-amend-essai='clavier'] [data-amend-barre-courte] > .bn-toolbar > :last-child {
+  margin-left: auto;
+}
+
+/* réglage : css.essaiClavier.panneau */
+html[data-amend-essai='clavier'] [data-amend-panneau-forme] .bn-toolbar {
+  flex-wrap: wrap;
+}
