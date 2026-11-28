@@ -27,6 +27,59 @@
   overflow: visible;
 }
 
+/* réglage : css.telephone.cadre */
+/* La page d'un document tient dans la zone visible (sa hauteur et son haut, tenus à jour par PageEditionS, ne
+   changent qu'avec le clavier) et le texte défile sous le bandeau, qui ne bouge donc pas, clavier ouvert compris
+   (Sylvain, 28/11/2026 : « quand on scroll tout le bandeau disparaît », « des à-coups clavier ouvert »).
+   Montage de Docs (MainLayout). */
+.amend-cadre-s {
+  position: fixed;
+  top: var(--amend-zone-haut, 0px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: var(--amend-zone-hauteur, 100dvh);
+}
+.amend-cadre-s > main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* réglage : css.telephone.ecriture */
+/* Pendant qu'on écrit, la barre de mise en forme prend la place du titre dans le bandeau, la coche « Terminer »
+   à droite, en haut (le panneau « Aa » se déplie sous la barre) ; Sylvain, 28/11/2026. */
+.amend-bandeau[data-amend-ecriture] {
+  align-items: flex-start;
+}
+.amend-bandeau-barre {
+  flex: 1;
+  min-width: 0;
+}
+
+/* réglage : css.telephone.barre */
+/* La barre dans le bandeau : sur toute sa largeur, sans ombre, arrondi ni cadre ; les boutons et leurs couleurs
+   restent ceux de BlockNote. Les rangs du panneau « Aa » passent à la ligne au lieu de défiler. */
+.amend-bandeau-barre [data-amend-barre-courte] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--mantine-color-body);
+}
+.amend-bandeau-barre [data-amend-barre-courte] .bn-toolbar {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 0;
+  border-width: 0;
+}
+.amend-bandeau-barre [data-amend-panneau-forme] .bn-toolbar {
+  flex-wrap: wrap;
+}
+
 /* réglage : css.telephone.synchro */
 .amend-synchro {
   display: inline-flex;
@@ -71,32 +124,6 @@
   }
   .bn-container [data-content-type='heading'][data-level='5'] {
     --level: 1rem;
-  }
-}
-
-/* réglage : css.telephone.palette */
-/* La barre de mise en forme du téléphone (celle de BlockNote) en haut de la
-   zone visible, et non au-dessus du clavier, où Safari (iOS 26) empile sa
-   pastille d'adresse et sa barre de saisie (Sylvain, 12/11/2026). La position
-   vient des variables que BlockNote tient à jour (--bn-vv-*). */
-@media (width < 48em) {
-  /* La barre est rendue dans body, hors de .bn-root. */
-  .bn-mobile-formatting-toolbar {
-    /* Sous le bandeau quand il est à l'écran (page en haut), sinon tout en
-       haut de la zone visible ; --amend-bandeau-hauteur : PageEditionS. */
-    transform: translate(var(--bn-vv-left, 0px), max(var(--bn-vv-top, 0px), var(--amend-bandeau-hauteur, 0px)))
-      scale(calc(1 / var(--bn-vv-scale, 1)));
-    transform-origin: 0 0;
-    /* La marge de BlockNote sous la barre (zone de l'indicateur d'accueil)
-       n'a plus lieu d'être en haut. */
-    padding-bottom: 0;
-  }
-  /* Cachée pendant le défilement, sans transition : Safari ne signale la zone
-     visible qu'avec retard, la barre se replaçait par à-coups (13/11/2026).
-     L'attribut est posé par application/client/aidesEdition.jsx. */
-  html[data-amend-defile] .bn-mobile-formatting-toolbar {
-    visibility: hidden;
-    transition: none;
   }
 }
 

@@ -50,6 +50,8 @@ function Volet({ volet, position, ouvert, surFermer }) {
  *   libelles: { gauche: string, droite: string, actions: string, terminer: string, titre: string },
  *   etat: string, connexion?: string, mention?: string | null,
  *   enModification: boolean, surTerminer: () => void,
+ *   surEmplacementBarre?: (el: Element | null) => void,  la place de la barre de mise en forme dans le bandeau,
+ *     pendant qu'on écrit (l'éditeur l'y pose)
  *   menu: Array<{ cle: string, libelle: string, icone?: string, titre?: boolean, coche?: boolean, surClic?: () => void }>,
  *   piedMenu?: string, surOuvrirMenu?: () => void,
  *   voletGauche: { titre: string, onglets: Array<{ cle: string, libelle: string, icone: string, contenu: any }> },
@@ -68,6 +70,7 @@ export function PageEditionS({
   mention,
   enModification,
   surTerminer,
+  surEmplacementBarre,
   menu,
   piedMenu,
   surOuvrirMenu,
@@ -78,69 +81,83 @@ export function PageEditionS({
   panneau,
   editeur,
 }) {
-  // La hauteur du bandeau, pour la barre de mise en forme du téléphone, qui se
-  // cale sous lui quand il est à l'écran (design/feuilles/telephone.css,
-  // css.telephone.palette ; Sylvain, 12/11/2026).
-  const bandeau = useRef(null)
+  // Clavier ouvert, Safari fait glisser la zone visible dans la page : un bandeau collé en haut de la page sortait
+  // de l'écran, et le faire suivre se voyait (à-coups ; essais de Sylvain sur l'iPhone, 28/11/2026). Montage de
+  // Docs (MainLayout) : un cadre de la hauteur de la zone visible, qui ne change qu'à l'ouverture et à la
+  // fermeture du clavier ; la page ne défile plus, seul le texte défile, sous le bandeau.
+  const cadre = useRef(null)
   useEffect(() => {
-    const el = bandeau.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
-    const racine = document.documentElement
-    const noter = () =>
-      racine.style.setProperty(
-        '--amend-bandeau-hauteur',
-        // Sa place sous le haut de la page (marge de sécurité comprise), sans
-        // dépendre du défilement au moment de la mesure.
-        `${el.offsetHeight + (parseFloat(getComputedStyle(el).top) || 0)}px`,
-      )
-    const suivi = new ResizeObserver(noter)
-    suivi.observe(el)
-    noter()
+    const el = cadre.current
+    const zone = window.visualViewport
+    if (!el || !zone) return undefined
+    const suivre = () => {
+      el.style.setProperty('--amend-zone-haut', `${zone.offsetTop}px`)
+      el.style.setProperty('--amend-zone-hauteur', `${zone.height}px`)
+    }
+    zone.addEventListener('scroll', suivre)
+    zone.addEventListener('resize', suivre)
+    suivre()
     return () => {
-      suivi.disconnect()
-      racine.style.removeProperty('--amend-bandeau-hauteur')
+      zone.removeEventListener('scroll', suivre)
+      zone.removeEventListener('resize', suivre)
     }
   }, [])
   const fermer = () => surVolet(null)
+  // Pendant qu'on écrit, la barre de mise en forme prend la place du titre, avec « Terminer » en coche (Sylvain,
+  // 28/11/2026 : « bandeau titre clavier fermé / bandeau style clavier ouvert »).
+  const enEcriture = enModification && Boolean(surEmplacementBarre)
   return (
-    <>
-      <header className="amend-bandeau" data-connexion={connexion} ref={bandeau}>
-        <ActionIcon aria-label={libelles.gauche} aria-expanded={volet === 'gauche'} onClick={() => surVolet('gauche')}>
-          <PictoDe role="plan" />
-        </ActionIcon>
-        {/* L'état de la synchronisation (13/11/2026), entre le volet gauche et le titre, où était l'étoile. */}
-        <EtatConnexion libelle={etat} connexion={connexion} />
-        <div className="amend-bandeau-titre">
-          {surTitre ? (
-            <UnstyledButton onClick={surTitre} aria-label={libelles.titre}>
-              <Text {...REGLAGES.titreTelephone}>{titre}</Text>
-            </UnstyledButton>
-          ) : (
-            <Text {...REGLAGES.titreTelephone}>{titre}</Text>
-          )}
-        </div>
-        {enModification ? <Button onClick={surTerminer}>{libelles.terminer}</Button> : null}
-        <Menu onOpen={surOuvrirMenu}>
-          <Menu.Target>
-            <ActionIcon aria-label={libelles.actions}>
-              <PictoDe role="autres" />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <ElementsDeMenu elements={menu} pied={piedMenu} champPicto="icone" />
-          </Menu.Dropdown>
-        </Menu>
-        {voletDroit ? (
-          <ActionIcon
-            className="amend-bandeau-volet-droit"
-            aria-label={libelles.droite}
-            aria-expanded={volet === 'droite'}
-            onClick={() => surVolet('droite')}
-          >
-            <PictoCompte role="modifications" nombre={voletDroit.nombre} occupe={voletDroit.occupe} />
+    <div className="amend-cadre-s" ref={cadre}>
+      {enEcriture ? (
+        <header className="amend-bandeau" data-connexion={connexion} data-amend-ecriture="">
+          <div className="amend-bandeau-barre" ref={surEmplacementBarre} />
+          <ActionIcon aria-label={libelles.terminer} onClick={surTerminer} {...REGLAGES.terminerTelephone}>
+            <PictoDe role="choisi" />
           </ActionIcon>
-        ) : null}
-      </header>
+        </header>
+      ) : (
+        <header className="amend-bandeau" data-connexion={connexion}>
+          <ActionIcon
+            aria-label={libelles.gauche}
+            aria-expanded={volet === 'gauche'}
+            onClick={() => surVolet('gauche')}
+          >
+            <PictoDe role="plan" />
+          </ActionIcon>
+          {/* L'état de la synchronisation (13/11/2026), entre le volet gauche et le titre, où était l'étoile. */}
+          <EtatConnexion libelle={etat} connexion={connexion} />
+          <div className="amend-bandeau-titre">
+            {surTitre ? (
+              <UnstyledButton onClick={surTitre} aria-label={libelles.titre}>
+                <Text {...REGLAGES.titreTelephone}>{titre}</Text>
+              </UnstyledButton>
+            ) : (
+              <Text {...REGLAGES.titreTelephone}>{titre}</Text>
+            )}
+          </div>
+          {enModification ? <Button onClick={surTerminer}>{libelles.terminer}</Button> : null}
+          <Menu onOpen={surOuvrirMenu}>
+            <Menu.Target>
+              <ActionIcon aria-label={libelles.actions}>
+                <PictoDe role="autres" />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <ElementsDeMenu elements={menu} pied={piedMenu} champPicto="icone" />
+            </Menu.Dropdown>
+          </Menu>
+          {voletDroit ? (
+            <ActionIcon
+              className="amend-bandeau-volet-droit"
+              aria-label={libelles.droite}
+              aria-expanded={volet === 'droite'}
+              onClick={() => surVolet('droite')}
+            >
+              <PictoCompte role="modifications" nombre={voletDroit.nombre} occupe={voletDroit.occupe} />
+            </ActionIcon>
+          ) : null}
+        </header>
+      )}
       <main>
         {mention ? <Text>{mention}</Text> : null}
         {editeur}
@@ -152,7 +169,7 @@ export function PageEditionS({
           {panneau.contenu}
         </Modal>
       ) : null}
-    </>
+    </div>
   )
 }
 

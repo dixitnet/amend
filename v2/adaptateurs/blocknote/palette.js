@@ -38,12 +38,24 @@ export function boutonsGardesEnSuggestion(boutons) {
   return boutonsGardes(boutons).filter((bouton) => !BOUTONS_DE_FORME.includes(bouton.key))
 }
 
-// Au format S (téléphone), la barre garde le choix du style (titre, citation, liste…),
-// comme Docs : elle défile en largeur (Sylvain, 17/11/2026 ; retiré le 12/11, rétabli).
+// Au format S, la barre se pose dans le bandeau pendant qu'on écrit (Sylvain, 28/11/2026, après l'essai sur
+// l'iPhone : « bandeau titre clavier fermé / bandeau style clavier ouvert », puis « Ok dev sur la prod ») : elle
+// est courte, et « Aa » déplie le reste dessous. Les boutons qui restent dans la barre, par leur clé :
+export const BOUTONS_DE_LA_BARRE_COURTE = [
+  'boldStyleButton',
+  'italicStyleButton',
+  'surligneStyleButton',
+  'createLinkButton',
+  'addCommentButton',
+]
 
-/**
- * Une cible d'événement est-elle dans la barre de mise en forme du téléphone (celle de BlockNote, rendue
- * hors de l'éditeur) ? La barre défile en largeur pour atteindre ses boutons : ce glissement n'est pas un
- * défilement de la page (22/11/2026).
- */
-export const dansLaBarreMobile = (cible) => Boolean(cible?.closest?.('.bn-mobile-formatting-toolbar'))
+/** Les boutons gardés, partagés entre la barre courte et son panneau « Aa » (le choix du style de paragraphe
+ * n'y est pas : le panneau le montre en boutons). */
+export function partagerLaBarre(boutons) {
+  const sansChoix = boutons.filter((b) => b.key !== 'blockTypeSelect')
+  return {
+    barre: BOUTONS_DE_LA_BARRE_COURTE.map((cle) => sansChoix.find((b) => b.key === cle)).filter(Boolean),
+    panneau: sansChoix.filter((b) => !BOUTONS_DE_LA_BARRE_COURTE.includes(b.key)),
+    choixDuStyle: boutons.some((b) => b.key === 'blockTypeSelect'),
+  }
+}

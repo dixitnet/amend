@@ -18,6 +18,7 @@
 // Aucune apparence ici : feuilles de style et thème relèvent de la couche
 // design, dont le fournisseur Mantine entoure l'application.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   useCreateBlockNote,
   FormattingToolbar,
@@ -45,6 +46,7 @@ import {
   RenderInPortalElement,
   ThreadsSidebar,
   FloatingComposerController,
+  UIModeContext,
 } from '@blocknote/react'
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu, formatKeyboardShortcut } from '@blocknote/core'
 import { BlockNoteView } from '@blocknote/mantine'
@@ -62,7 +64,7 @@ import { withCollaboration } from '@blocknote/core/y'
 import { CommentsExtension } from '@blocknote/core/comments'
 import { dictionnaire } from './dictionnaire.js'
 import { schemaLivre } from './schema.js'
-import { boutonsGardes, boutonsGardesEnSuggestion } from './palette.js'
+import { boutonsGardes, boutonsGardesEnSuggestion, partagerLaBarre } from './palette.js'
 import { MagasinFils } from './commentaires.js'
 import {
   creerAfficheur,
@@ -235,24 +237,96 @@ function typesDeBloc(editeur, textes) {
   return [...leurs, ...nos]
 }
 
-function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote, titres }) {
+/** Le style de paragraphe d'un bloc est-il celui d'une entrée du choix (son type, et ses propriétés) ? */
+const estCeType = (bloc, x) =>
+  bloc?.type === x.type && Object.entries(x.props ?? {}).every(([cle, v]) => bloc.props?.[cle] === v)
+
+/** Les styles de paragraphe en boutons, pour le panneau « Aa » de la barre courte : les mêmes entrées que le
+ * choix déroulant de la palette. */
+function StylesDeParagraphe({ types }) {
   const editeur = useBlockNoteEditor()
+  const Components = useComponentsContext()
+  const courant = useEditorState({
+    editor: editeur,
+    selector: ({ editor }) => types.findIndex((x) => estCeType(editor.getTextCursorPosition().block, x)),
+  })
+  if (!Components) return null
+  const appliquer = (x) => {
+    editeur.focus()
+    // Le même appel que le choix déroulant de BlockNote (`BlockTypeSelect`) : en une seule transaction.
+    const blocs = editeur.getSelection()?.blocks ?? [editeur.getTextCursorPosition().block]
+    editeur.transact(() => {
+      for (const b of blocs) editeur.updateBlock(b, { type: x.type, props: x.props })
+    })
+  }
+  return (
+    <FormattingToolbar>
+      {types.map((x, i) => (
+        <Components.FormattingToolbar.Button
+          key={x.name}
+          mainTooltip={x.name}
+          isSelected={courant === i}
+          onClick={() => appliquer(x)}
+        >
+          {x.name}
+        </Components.FormattingToolbar.Button>
+      ))}
+    </FormattingToolbar>
+  )
+}
+
+function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote, titres, courte = null }) {
+  const editeur = useBlockNoteEditor()
+  const Components = useComponentsContext()
+  const [ouvert, setOuvert] = useState(false)
   const choisis = useSelectedBlocks(editeur)
   // Une image n'a pas de menu : ni légende, ni remplacer, renommer, télécharger, aperçu, supprimer
   // (Sylvain, 16/11/2026 ; « légende n'est qu'un style », un paragraphe sous l'image).
   if (choisis.length > 0 && choisis.every((b) => b.type === 'image')) return null
-  const tous = getFormattingToolbarItems(typesDeBloc(editeur, titres))
+  const types = typesDeBloc(editeur, titres)
+  const tous = getFormattingToolbarItems(types)
   const boutons = suggerer
     ? boutonsGardesEnSuggestion(tous)
     : boutonsGardes(tous, [
         exposant ? <BoutonDeStyle key="exposantStyleButton" nom="exposant" textes={exposant} /> : null,
         surligne ? <BoutonDeStyle key="surligneStyleButton" nom={STYLE_SURLIGNE} textes={surligne} /> : null,
       ])
+  const boutonNote = note && surNouvelleNote ? <BoutonNote note={note} surNouvelleNote={surNouvelleNote} /> : null
+  const boutonCorriger = corriger ? <BoutonCorriger corriger={corriger} /> : null
+  // La barre courte du format S (dans le bandeau) : l'essentiel, et « Aa » qui déplie le reste dessous. En
+  // Corriger, il ne reste que peu de boutons : tous dans la barre, sans panneau.
+  if (courte && Components) {
+    const { barre, panneau, choixDuStyle } = partagerLaBarre(boutons)
+    return (
+      <div data-amend-barre-courte="">
+        <FormattingToolbar>
+          {suggerer ? null : (
+            <Components.FormattingToolbar.Button
+              label={courte.libelle}
+              mainTooltip={courte.libelle}
+              icon={courte.picto}
+              isSelected={ouvert}
+              onClick={() => setOuvert((v) => !v)}
+            />
+          )}
+          {suggerer ? boutons : barre}
+          {boutonNote}
+          {boutonCorriger}
+        </FormattingToolbar>
+        {ouvert && !suggerer ? (
+          <div data-amend-panneau-forme="">
+            {choixDuStyle ? <StylesDeParagraphe types={types} /> : null}
+            <FormattingToolbar>{panneau}</FormattingToolbar>
+          </div>
+        ) : null}
+      </div>
+    )
+  }
   return (
     <FormattingToolbar>
       {boutons}
-      {note && surNouvelleNote ? <BoutonNote note={note} surNouvelleNote={surNouvelleNote} /> : null}
-      {corriger ? <BoutonCorriger corriger={corriger} /> : null}
+      {boutonNote}
+      {boutonCorriger}
     </FormattingToolbar>
   )
 }
@@ -385,6 +459,9 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {(compte: { total: { signes: number, mots: number }, selection: { signes: number, mots: number } | null }) => void} [p.surCompte]
  *   les signes (espaces compris) et les mots du texte de base, et de la
  *   sélection quand il y en a une (bandeau, 12/11/2026) ; doit être stable
+ * @param {boolean} [p.barreDansLaPage]  format S : pas de palette flottante ; la barre de mise en forme, courte,
+ *   se pose dans la page, à l'endroit donné (le bandeau lui fait une place pendant qu'on écrit)
+ * @param {Element | null} [p.emplacementBarre]  cet endroit, ou rien
  * @param {(fichier: File) => Promise<string>} [p.televerser] envoie une image et rend son
  *   adresse (\`uploadFile\` de BlockNote, comme Docs) ; absent : pas d'envoi de fichier
  */
@@ -415,6 +492,8 @@ export function EditeurCollaboratif({
   corriger = null,
   surSelection,
   textes = {},
+  barreDansLaPage = false,
+  emplacementBarre = null,
   televerser,
   surNote,
   surCompte,
@@ -945,6 +1024,26 @@ export function EditeurCollaboratif({
     ),
     [corriger, mode, textes, surNote, nouvelleNote],
   )
+  // La même, courte, pour le bandeau du format S. Le mode « téléphone » de BlockNote vaut pour ses boutons (ils
+  // ne prennent pas le focus au texte : le clavier reste ouvert).
+  const barreCourte =
+    barreDansLaPage && emplacementBarre
+      ? createPortal(
+          <UIModeContext.Provider value="mobile">
+            <Palette
+              corriger={corriger}
+              suggerer={mode === 'corriger'}
+              exposant={textes.exposant}
+              surligne={textes.surligne}
+              note={textes.note}
+              surNouvelleNote={surNote ? nouvelleNote : null}
+              titres={textes}
+              courte={textes.forme}
+            />
+          </UIModeContext.Provider>,
+          emplacementBarre,
+        )
+      : null
   const menu = useCallback(
     async (requete) =>
       filterSuggestionItems(
@@ -1014,7 +1113,7 @@ export function EditeurCollaboratif({
       comments={false}
     >
       {magasin && mode !== 'lire' ? <FloatingComposerController /> : null}
-      <FormattingToolbarController formattingToolbar={palette} />
+      {barreDansLaPage ? barreCourte : <FormattingToolbarController formattingToolbar={palette} />}
       <SideMenuController sideMenu={Poignee} />
       {mode === 'corriger' ? <LinkToolbarController linkToolbar={BarreDuLienEnSuggestion} /> : null}
       {mode !== 'corriger' ? <SuggestionMenuController triggerCharacter="/" getItems={menu} /> : null}

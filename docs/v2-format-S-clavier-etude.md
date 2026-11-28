@@ -61,7 +61,7 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 
 **Second retour de Sylvain (28/11/2026)**, après essai des trois positions : « possible de mettre simplement la barre dans le bandeau (option 3) uniquement quand le clavier est ouvert ? ». La troisième position devient donc : **dans le bandeau, clavier ouvert**, et c'est le choix par défaut de la page. La barre est une seconde ligne du bandeau tant que le texte a le focus ; elle disparaît avec la coche quand on termine. Elle n'est jamais replacée par un calcul, donc sans à-coup au défilement. Les deux autres positions restent pour comparer.
 
-**Provisoire.** Cette page et son code (`essaiClavier.jsx`, `PageEssaiClavier.jsx`, `EssaiClavier.jsx`, la feuille `essai-clavier.css`, les réglages `essaiClavier.*`) sont à retirer une fois l'essai jugé : soit la barre courte passe dans l'éditeur des documents, soit elle est abandonnée.
+**Provisoire, retiré le 28/11/2026.** La page d'essai et son code ont été retirés quand la barre courte est passée dans l'éditeur des documents (voir plus bas).
 
 ### Essais du 28/11/2026 sur l'iPhone, suite
 
@@ -70,3 +70,11 @@ Sylvain : « lance une maquette en ligne selon tes préconisations pour que je l
 - « Bandeau titre clavier fermé / bandeau style clavier ouvert et se rapprochant plus de la vraie interface » : clavier fermé, le bandeau est celui d'un document (volet gauche, état, titre, « … », volet droit ; sans effet sur la page d'essai) ; pendant qu'on écrit, la barre de mise en forme prend sa place, avec « Terminer » en coche.
 - À revoir si ce montage passe dans la page d'édition : le panneau « Aa » se referme quand le texte perd le focus ; le bouton du lien n'apparaît que sur une sélection (BlockNote).
 
+### Portage dans les documents (28/11/2026, « Ok dev sur la prod »)
+
+- **Format S, page d'un document** (`PageEditionS`) : la page tient dans la zone visible et le texte défile sous le bandeau (`css.telephone.cadre`). Clavier fermé, le bandeau est inchangé. Pendant qu'on écrit, la barre de mise en forme prend la place du titre, « Terminer » en coche à droite (`css.telephone.ecriture`, `terminerTelephone`).
+- **La barre** (`Palette`, variante courte, `adaptateurs/blocknote`) : « Aa », gras, italique, surligner, lien (sur une sélection), commentaire, note de bas de page, « Corriger » (Margo). « Aa » déplie dessous les styles de paragraphe en boutons (les mêmes entrées que le choix déroulant de la palette) et le reste : souligné, barré, exposant, retraits. En Corriger, où la mise en forme n'est pas offerte, les boutons restants sont tous dans la barre, sans « Aa ».
+- **Retiré** : la barre flottante du téléphone de BlockNote au format S, son calage sous le bandeau (`css.telephone.palette`), son masquage pendant le défilement (`useDefilementEnCours`, `paletteMobile.reapparitionMs`) et le contrat sur ses noms non documentés (`contrats/statiques/blocknote-mobile.test.js`). La page d'essai (`#/essai/clavier`) et son code.
+- **Conséquence à juger sur l'iPhone** : pendant qu'on écrit, le menu « … », le plan et le bouton de la relecture (avec sa pastille, animée quand Margo travaille) ne sont plus à l'écran ; « Terminer » les ramène.
+- **Non vérifié ici** (pas d'iPhone) : l'ouverture du clavier dans un vrai document, l'inertie du défilement du texte dans sa zone, le champ d'adresse d'un lien, la saisie d'un commentaire.
+- **À juger aussi** : une image seule sélectionnée n'a pas de barre (décision du 16/11/2026) ; le bandeau montre alors la coche « Terminer » seule.
