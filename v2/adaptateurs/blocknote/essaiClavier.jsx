@@ -146,6 +146,7 @@ export function EditeurDEssaiClavier({ contenu, textes, surEcriture, emplacement
   }, [editeur, editeur.domElement, surEcriture])
   // Le même composant d'un rendu à l'autre : sinon la barre serait remontée, et son panneau refermé, à chaque
   // changement d'état de la page (le focus du texte, par exemple).
+  // (Changer de position la remonte une fois, et referme son panneau : c'est attendu.)
   const barre = useCallback(() => <BarreCourte textes={textes} />, [textes])
   return (
     <BlockNoteView editor={editeur} formattingToolbar={false} sideMenu={false} slashMenu={false} emojiPicker={false}>

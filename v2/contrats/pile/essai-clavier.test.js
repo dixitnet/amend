@@ -70,6 +70,12 @@ test('page d’essai du clavier : un éditeur seul, « Terminer » en coche, la 
   const positions = page.getByRole('radiogroup', { name: 'Position de la barre' })
   assert.equal(await positions.getByRole('radio', { name: 'Toujours affichée, clavier ouvert' }).isChecked(), true)
   assert.equal(await page.locator('html[data-amend-defile]').count(), 0)
+  // « Cachée pendant le défilement » : la page porte l'attribut tant qu'on défile, comme dans un document.
+  await positions.getByText('Cachée pendant le défilement (comme aujourd’hui)').click()
+  await page.mouse.wheel(0, 300)
+  await page.locator('html[data-amend-defile]').waitFor({ state: 'attached' })
+  await page.locator('html[data-amend-defile]').waitFor({ state: 'detached' })
+  await page.mouse.wheel(0, -300)
   await positions.getByText('Dans le bandeau, en permanence').click()
   const dansLeBandeau = page.locator('.amend-bandeau [data-amend-barre-courte]')
   await dansLeBandeau.getByRole('button', { name: 'Mise en forme' }).waitFor()
