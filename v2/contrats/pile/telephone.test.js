@@ -306,6 +306,11 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   await p.context().setOffline(true)
   await bandeau.getByRole('status', { name: 'Hors ligne' }).waitFor()
   await barre.waitFor()
+  const [etat, coche] = await Promise.all([
+    bandeau.getByRole('status', { name: 'Hors ligne' }).boundingBox(),
+    bandeau.getByRole('button', { name: 'Terminer' }).boundingBox(),
+  ])
+  assert.ok(etat.x < coche.x && etat.x + etat.width <= coche.x + 1, 'l’état, juste avant la coche')
   await p.context().setOffline(false)
   await bandeau.getByRole('status').waitFor({ state: 'detached', timeout: 30000 })
   // « Terminer » : le bandeau du document revient.
