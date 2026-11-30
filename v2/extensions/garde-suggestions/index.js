@@ -121,7 +121,7 @@ function memeForme(tranche, $pos) {
  * @param {import('prosemirror-model').Node} doc  le document d'avant l'étape
  * @param {boolean} frappeReparee  la frappe simple au contact est réparée ailleurs
  */
-export function abimeUneCorrection(etape, doc, frappeReparee = false) {
+function abimeUneCorrection(etape, doc, frappeReparee = false) {
   // Mise en forme, commentaire, attribut d'un bloc : sans dommage.
   if (etape.mark || typeof etape.from !== 'number' || typeof etape.to !== 'number') return false
   const { from: de, to: a, slice: tranche } = etape
@@ -169,7 +169,7 @@ function blocsDeTexte(doc) {
  * vide : étape par étape, la correction semble déplacée ; au bout du compte rien n'a bougé, et la
  * liaison avec Yjs ne retire que le bloc vide (mesuré le 24/11/2026).
  */
-export function retireSeulementUnBlocVide(tr) {
+function retireSeulementUnBlocVide(tr) {
   const avant = blocsDeTexte(tr.before)
   const apres = blocsDeTexte(tr.doc)
   if (apres.length !== avant.length - 1) return false
