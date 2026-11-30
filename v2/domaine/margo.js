@@ -39,7 +39,7 @@ export const signes = (texte) => [...nfc(String(texte ?? ''))].length
 export const ATOME = '\uFFFC'
 
 /** L'appel de la note numéro `k`, tel qu'il est montré à Margo et à Claude dans le texte. */
-export const appelDeNote = (k) => `\u27E6${k}\u27E7`
+const appelDeNote = (k) => `\u27E6${k}\u27E7`
 const APPELS = /\u27E6\d+\u27E7/g
 
 /** Le texte d'un bloc sans ses appels de note : ce qui se compte. */

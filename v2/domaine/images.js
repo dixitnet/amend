@@ -37,7 +37,7 @@ const TYPES = [
 
 /**
  * Le type d'une image d'après ses premiers octets (jamais d'après ce que
- * déclare le navigateur), ou `null` si ce n'est ni un PNG ni un JPEG.
+ * déclare le navigateur), ou `null` si ce n'est ni un PNG, ni un JPEG, ni un GIF.
  * @param {Uint8Array} octets
  * @returns {{ type: string, extension: string } | null}
  */

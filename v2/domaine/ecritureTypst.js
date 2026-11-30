@@ -10,8 +10,7 @@ const nombre = (x) => String(Math.round(x * 1000) / 1000)
 // elles s'écrivent par ces fonctions, jamais en dur (règle 17).
 export const pt = (x) => `${nombre(x)}pt`
 export const mm = (x) => `${nombre(x)}mm`
-export const em = (x) => `${nombre(x)}em`
-export const pourcent = (x) => `${nombre(x)}%`
+const pourcent = (x) => `${nombre(x)}%`
 export const ZERO = pt(0)
 export const PLEINE_LARGEUR = pourcent(100)
 /** Le noir du texte : 100 % de noir, sans les trois autres encres (« Typst

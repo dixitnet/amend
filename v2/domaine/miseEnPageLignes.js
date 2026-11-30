@@ -339,6 +339,5 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
   return lignes.join('\n') + '\n'
 }
 
-/** Les noms des styles mesurés et des styles en briques (pour le formulaire et les tests). */
+/** Les noms des styles mesurés (pour le formulaire et les tests). */
 export const STYLES_MESURES = TITRES
-export const STYLES_EN_BRIQUES = BRIQUES

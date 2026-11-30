@@ -59,7 +59,6 @@ export {
   peutChoisirModele,
 } from './miseEnPage.js'
 export {
-  REGLE_EN_LIGNES,
   estEnLignes,
   lignesOccupees,
   demiLigneAjoutee,
@@ -68,7 +67,6 @@ export {
   grilleEnLignes,
   gabaritEnLignes,
   STYLES_MESURES,
-  STYLES_EN_BRIQUES,
 } from './miseEnPageLignes.js'
 export {
   AUTEUR_MARGO,
@@ -85,7 +83,6 @@ export {
   situerRemplacement,
   suiviDesRefus,
   ATOME,
-  appelDeNote,
   sansAtomes,
   sansAppels,
   porteUnAppel,
