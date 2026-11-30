@@ -228,3 +228,12 @@ Sylvain : « on abandonne les 3, ajouter le choix de police pour les différents
 - Le renoncement n° 30 est corrigé d'autant.
 
 **Conséquence de la conversion déjà faite en production.** Les modèles enregistrés ont été convertis au démarrage du serveur le 27/11/2026 avec la première version de la conversion, qui ne gardait pas la police des styles. **Un modèle qui avait une police propre à un style l'a perdue** : ses styles sont revenus à la police du texte. Les cinq modèles livrés n'étaient pas concernés (tous leurs styles sont dans la police du texte) ; les modèles réglés à la main (« A4 note », « A5 Etat », « Thèse ») ont pu l'être. Deux voies : régler de nouveau la police dans la fiche, ou relire les anciennes valeurs dans la sauvegarde de la nuit précédente (`data/v2/amendv2.dump`, table `amend.modeles`).
+
+## Notes de bas de page hors grille (30/11/2026)
+
+Sylvain (« comment éviter les interlignes très larges des notes de bas de page dans les exports pdf ? », puis « Lance l'option 1 ») : retour à la règle du § 1, point 7. **Les notes de bas de page sont hors grille**, calées en bas de page, à une ligne du texte, et **à leur propre interligne : la composition ordinaire de Typst** (hauteur de capitale, interligne de 0,65 em, écart sous le filet et entre deux notes par défaut). Aucune valeur de design nouvelle.
+
+- Mesure (modèle d'essai, pas de 14 pt) : deux lignes d'une même note étaient écartées de 18,7 pt en briques, plus qu'un pas ; elles le sont de 12,2 pt.
+- Le texte courant reste sur la grille, y compris sur les pages qui portent des notes (contrat `grille-en-lignes.test.js`) ; sur une telle page, il peut rester un blanc de moins d'une ligne entre le texte et le filet.
+- Un réglage de l'interligne des notes dans la fiche du modèle (option 2) reste possible plus tard, sur décision.
+

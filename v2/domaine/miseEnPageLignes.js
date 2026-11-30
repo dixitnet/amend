@@ -5,7 +5,8 @@
 //
 // 1. Le texte est fait de briques : chaque ligne occupe exactement un pas
 //    (l'interligne du texte), quel que soit son corps. Une citation, une
-//    bibliographie, une légende, une note, plus petites, gardent ce pas.
+//    bibliographie, une légende, plus petites, gardent ce pas. Les notes de bas
+//    de page, elles, sont hors grille, à leur propre interligne (30/11/2026).
 // 2. Un blanc se compte en demi-lignes. Si le blanc avant et le blanc après
 //    d'un bloc ne font pas un nombre entier de lignes, une demi-ligne est
 //    ajoutée avant.
@@ -30,7 +31,11 @@ import {
   chaineTypst,
   couleurTypst,
   SIGNES_DE_SEPARATEUR,
+  em,
 } from './ecritureTypst.js'
+
+/** L'interligne par défaut de Typst (`par.leading`), rendu aux notes de bas de page. */
+const INTERLIGNE_TYPST = 0.65
 
 /** Un modèle compté en lignes le dit : `regle: 'lignes'`. */
 export const REGLE_EN_LIGNES = 'lignes'
@@ -296,8 +301,13 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#set block(spacing: ${ZERO})`,
     `#set list(spacing: ${ZERO})`,
     `#set enum(spacing: ${ZERO})`,
-    // Les notes de bas de page : en briques elles aussi, à une ligne du texte.
-    `#set footnote.entry(gap: ${ZERO}, clearance: amend-pas)`,
+    // Les notes de bas de page : hors grille, calées en bas de page, à une ligne du texte, et à leur propre
+    // interligne : la composition ordinaire de Typst (hauteur de capitale, interligne de 0,65 em, écart
+    // entre deux notes et sous le filet : ses valeurs par défaut). En briques, chaque ligne de note prenait le pas du texte, bien trop large pour
+    // leur petit corps (Sylvain, 30/11/2026 : « option 1 » ; règle de départ du plan, § 1, point 7).
+    `#set footnote.entry(clearance: amend-pas)`,
+    `#show footnote.entry: set text(top-edge: "cap-height", bottom-edge: "baseline")`,
+    `#show footnote.entry: set par(leading: ${em(INTERLIGNE_TYPST)})`,
     `#set image(width: ${modele.image?.largeur ?? 100}%)`,
     // Un bloc en briques : ses blancs, la demi-ligne gardée dedans.
     `#let amend-brique(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, inset: (top: dedans), corps)`,
