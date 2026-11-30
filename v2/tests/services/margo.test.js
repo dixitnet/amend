@@ -248,7 +248,7 @@ t3(
     assert.match(requetes[0].consigne, /Le document fait 3 blocs et 76 signes\./)
     assert.deepEqual(
       requetes[0].outils.map((o) => o.nom),
-      ['plan', 'lire', 'chercher', 'compter', 'proposer', 'ajouter_note', 'supprimer', 'commenter'],
+      ['plan', 'lire', 'chercher', 'compter', 'proposer', 'ajouter', 'ajouter_note', 'supprimer', 'commenter'],
     )
     assert.equal(recus[0], '3 blocs, 76 signes, 14 mots. Titres, avec leur numéro de bloc :\n[1] Chapitre premier')
     assert.equal(recus[1], 'blocs 2 à 3 : 60 signes (espaces compris), 12 mots')
@@ -365,6 +365,60 @@ t3(
     )
   },
 )
+
+t3('ajouter des blocs entiers (30/11/2026) : en suggestions, à leur place et avec leur type ; des refus', async () => {
+  const tx = (text) => ({ type: 'text', text, styles: {} })
+  const doc = await nouveauDocument([
+    { id: 'p1', type: 'paragraph', content: [tx('Premier paragraphe.')] },
+    { id: 'p2', type: 'paragraph', content: [tx('Second paragraphe.')] },
+  ])
+  const recus = []
+  scenario = [
+    () => ({
+      appels: [
+        {
+          id: 'a1',
+          nom: 'ajouter',
+          entree: {
+            ajouts: [
+              { apres: 1, type: 'titre2', texte: 'Un intertitre' },
+              { apres: 1, type: 'paragraphe', texte: 'Ligne une.\nLigne deux : la suite' },
+              { apres: 0, type: 'citation', texte: 'En exergue.' },
+              { apres: 9, type: 'paragraphe', texte: 'Nulle part.' },
+              { apres: 1, type: 'tableau', texte: 'X' },
+              { apres: 2, type: 'liste', texte: '  ' },
+              { apres: 2, type: 'paragraphe', texte: 'Voir ⟦1⟧.' },
+            ],
+          },
+        },
+      ],
+    }),
+    (e) => (recus.push(...e.resultats.map((r) => r.contenu)), { texte: 'Fait.' }),
+  ]
+  const r = await demander(doc, 'Paule', { demande: 'Ajoute un intertitre' })
+  assert.match(
+    recus[0],
+    /^1\. posée\n2\. posée\n3\. posée\n4\. refusé : ce numéro de bloc n’existe pas\n5\. refusé : ce type de bloc ne s’ajoute pas[^\n]*\n6\. refusé : le texte à ajouter est vide\n7\. refusé : le texte proposé contient un repère de note/,
+  )
+  assert.equal(fin(r.evenements).corrections, 3)
+  // Le texte principal ne change pas ; avec les suggestions, les blocs à leur place, dans l'ordre demandé, typographiés.
+  assert.deepEqual(
+    blocsATexteDe(await interne.lireTexte(doc)).map((b) => b.texte),
+    ['Premier paragraphe.', 'Second paragraphe.'],
+  )
+  const propose = blocsATexteDe(await interne.lireTexte(doc), await interne.lireSuggestions(doc))
+  assert.deepEqual(
+    propose.map((b) => [b.type, b.niveau, b.texte]),
+    [
+      ['quote', null, 'En exergue.'],
+      ['paragraph', null, 'Premier paragraphe.'],
+      ['heading', 2, 'Un intertitre'],
+      ['paragraph', null, 'Ligne une.'],
+      ['paragraph', null, 'Ligne deux\u00a0: la suite'],
+      ['paragraph', null, 'Second paragraphe.'],
+    ],
+  )
+})
 
 t3('une correction devient une suggestion signée margo ; le texte principal ne change pas', async () => {
   const doc = await nouveauDocument(LIVRE)
