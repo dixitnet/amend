@@ -117,6 +117,14 @@ function styleDe(modele, nom) {
  *   et la descente du numéro de page sous la zone de texte (mm : un pas). Un modèle impossible lève une erreur
  *   de code `modele-impossible` (raisons : `valeur`, `interligne`, `lignes`, `folio`, `enTete`).
  */
+/**
+ * La marge de pied (mm, arrondie à 0,1 mm vers le bas) qui laisse exactement `lignes` lignes à la page d'un
+ * modèle en briques : pour reprendre un modèle enregistré avec un nombre de lignes par page (avant le 30/11/2026).
+ */
+export function margeBasPourLignesEnBriques({ page, marges, grille: g }, lignes) {
+  return Math.floor((page.hauteur - marges.haut - (lignes * g.interligne) / PT_PAR_MM) * 10) / 10
+}
+
 export function grilleEnLignes(modele) {
   const { page, marges, grille: g } = modele
   // Une valeur non numérique (NaN, chaîne, absente) ferait passer du NaN dans le gabarit (audit partiel du 27/11/2026 :
@@ -127,17 +135,23 @@ export function grilleEnLignes(modele) {
     marges?.haut,
     marges?.interieure,
     marges?.exterieure,
+    // La marge de pied est le réglage depuis le 30/11/2026 ; un modèle encore écrit en lignes par page y est lu.
+    Number.isFinite(marges?.bas) ? marges.bas : g?.lignes,
     g?.corps,
     g?.interligne,
-    g?.lignes,
     g?.hauteurTitre,
   ]
   if (!mesures.every(Number.isFinite)) throw impossible('valeur')
   const pas = g.interligne
   // Une brique loge une ligne du texte, et une ligne de chaque style en briques.
   if (!(pas >= g.corps) || BRIQUES.some((nom) => !(styleDe(modele, nom).corps <= pas))) throw impossible('interligne')
-  if (!(Number.isInteger(g.lignes) && g.lignes >= 1 && g.hauteurTitre > 0)) throw impossible('lignes')
-  const hauteurTexte = g.lignes * pas
+  // Le nombre de lignes se déduit de la marge de pied réglée (Sylvain, 30/11/2026) : autant de lignes entières qu'il
+  // en tient, le reste (moins d'une ligne) s'ajoute au pied.
+  const lignes = Number.isFinite(marges.bas)
+    ? Math.floor(((page.hauteur - marges.haut - marges.bas) * PT_PAR_MM) / pas + TOLERANCE)
+    : g.lignes
+  if (!(Number.isInteger(lignes) && lignes >= 1 && g.hauteurTitre > 0)) throw impossible('lignes')
+  const hauteurTexte = lignes * pas
   const margeBas = page.hauteur - marges.haut - hauteurTexte / PT_PAR_MM
   if (margeBas <= 0) throw impossible('lignes')
   // Le numéro de page en bas est sur la deuxième ligne sous le texte : il lui faut deux pas de marge.
@@ -149,7 +163,7 @@ export function grilleEnLignes(modele) {
   const e = modele.enTete ?? {}
   const enHaut = position === 'haut-exterieur' || (e.gauche ?? 'rien') !== 'rien' || (e.droite ?? 'rien') !== 'rien'
   if (enHaut && marges.haut * PT_PAR_MM < 2 * pas) throw impossible('enTete')
-  return { pas, lignes: g.lignes, hauteurTexte, margeBas, descenteFolio: pas / PT_PAR_MM }
+  return { pas, lignes, hauteurTexte, margeBas, descenteFolio: pas / PT_PAR_MM }
 }
 
 /** Le jeu laissé sous la dernière ligne, en pt : les arrondis de Typst ne doivent pas refuser la ligne n ;

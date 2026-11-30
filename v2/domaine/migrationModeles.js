@@ -4,7 +4,7 @@
 // quand plus aucun modèle n'est enregistré à l'ancienne façon.
 
 import { poser, margeBasPourLignes, stylesEnPoints, lignesQuiTiennent, completerModele } from './miseEnPage.js'
-import { REGLE_EN_LIGNES, estEnLignes, lignesOccupees } from './miseEnPageLignes.js'
+import { REGLE_EN_LIGNES, estEnLignes, lignesOccupees, margeBasPourLignesEnBriques } from './miseEnPageLignes.js'
 import { PT_PAR_MM } from './ecritureTypst.js'
 
 /** « A4 simple » tel que le code le livrait jusqu'au 13/11/2026. */
@@ -343,7 +343,8 @@ const demiLignes = (x) => Math.max(0, Math.round(x * 2) / 2)
  * Un modèle complet en points, devenu un modèle compté en lignes.
  * - La première ligne de base ne bouge pas : la marge de tête se compte désormais jusqu'au haut de la première
  *   brique (un pas au-dessus de la ligne de base), non plus jusqu'au haut des lettres.
- * - Le nombre de lignes par page est celui que la marge basse laissait.
+ * - Le nombre de lignes par page est celui que la marge basse laissait ; il est tenu par la marge de pied, le
+ *   réglage depuis le 30/11/2026.
  * - Un blanc en points devient des demi-lignes : ce qu'il ajoutait à l'espace ordinaire entre deux paragraphes.
  * - Un titre qui avait ses lignes d'ouverture garde la ligne de son titre et celle où le texte reprend.
  * - Ce que la grille stricte ne règle plus est abandonné (plan, § 7) : alinéa et retraits par style,
@@ -397,15 +398,18 @@ export function versModeleEnLignes(ancien, hauteurTitre) {
   const texte = ancien.styles?.texte ?? {}
   const f = ancien.folio ?? {}
   const e = ancien.enTete ?? {}
+  // Le nombre de lignes par page d'alors, tenu par la marge de pied, le réglage depuis le 30/11/2026.
+  const haut = Math.max(0, Math.round((ancien.marges.haut + (0.8 * g.corps - pas) / PT_PAR_MM) * 10) / 10)
+  const page = { largeur: ancien.page.largeur, hauteur: ancien.page.hauteur }
+  const bas = margeBasPourLignesEnBriques(
+    { page, marges: { haut }, grille: { interligne: pas } },
+    lignesQuiTiennent(ancien),
+  )
   return {
     regle: REGLE_EN_LIGNES,
-    page: { largeur: ancien.page.largeur, hauteur: ancien.page.hauteur },
-    marges: {
-      haut: Math.max(0, Math.round((ancien.marges.haut + (0.8 * g.corps - pas) / PT_PAR_MM) * 10) / 10),
-      interieure: ancien.marges.interieure,
-      exterieure: ancien.marges.exterieure,
-    },
-    grille: { corps: g.corps, interligne: pas, lignes: lignesQuiTiennent(ancien), hauteurTitre },
+    page,
+    marges: { haut, interieure: ancien.marges.interieure, exterieure: ancien.marges.exterieure, bas },
+    grille: { corps: g.corps, interligne: pas, hauteurTitre },
     folio: {
       position: f.position ?? 'bas-centre',
       depart: f.depart ?? 1,
