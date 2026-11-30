@@ -400,6 +400,33 @@ test('déplacer un dossier : un nom valide mais un parent refusé ne change rien
   )
 })
 
+test('requêtes mal formées sur les accès : un refus propre, jamais une erreur interne (audit complet du 29/11/2026)', async () => {
+  const paule = await personne('Paule')
+  const { json: doc } = await appel('POST', '/api/documents', { cookie: paule.cookie, corps: {} })
+  // Un identifiant de personne qui n'en est pas un : personne, donc 404.
+  for (const methode of ['PUT', 'DELETE'])
+    assert.equal(
+      (
+        await appel(methode, `/api/documents/${doc.id}/acces/pas-un-uuid`, {
+          cookie: paule.cookie,
+          corps: { role: 'lecteur' },
+        })
+      ).statut,
+      404,
+      methode,
+    )
+  // Une adresse qui contient « % » : l'invitation se renvoie.
+  const a = `cent%41pour-${randomUUID().slice(0, 8)}@exemple.fr`
+  await appel('POST', `/api/documents/${doc.id}/acces`, {
+    cookie: paule.cookie,
+    corps: { courriel: a, role: 'lecteur' },
+  })
+  const r = await appel('POST', `/api/documents/${doc.id}/invitations/${encodeURIComponent(a)}`, {
+    cookie: paule.cookie,
+  })
+  assert.equal(r.statut, 200)
+})
+
 test('plusieurs propriétaires : seul un propriétaire en nomme ; le dernier ne part pas', async () => {
   const paule = await personne('Paule')
   const edith = await personne('Edith')

@@ -138,7 +138,9 @@ export function creerAcces(ctx) {
     // validité de 7 jours (Sylvain, 18/11/2026 ; Docs n'en a pas, écart justifié par la
     // connexion par lien magique : un courrier perdu bloque la personne).
     if (sous === 'invitations' && cible && methode === 'POST') {
-      const courriel = decodeURIComponent(cible)
+      // Déjà décodée avec le chemin (`decoder`, comptes.js) : la décoder une seconde fois cassait une
+      // adresse contenant « % » (audit complet du 29/11/2026, Serveur 2).
+      const courriel = cible
       const i = (await comptes.invitationsDuDocument(docId)).find(
         (x) => x.courriel === courriel && invitationValable(x.creeLe),
       )
