@@ -20,5 +20,5 @@ La note était alors du texte riche tapé dans la phrase : Entrée, collage, cli
 ## Limites
 
 - Texte simple (ni italique ni lien dans une note).
-- Margo ne relit pas les notes ; le compteur de signes ne les compte pas.
+- ~~Margo ne relit pas les notes~~ : elle les lit et les corrige depuis le 27/11/2026 (`docs/journal-decisions.md`). Le compteur de signes du bandeau ne les compte pas (confirmé par Sylvain le 29/11/2026 ; l'outil « compter » de Margo et du connecteur les compte sur demande, option `notes`).
 - Auteur d'une modification de note inconnu dans le panneau (« Quelqu'un ») : cas qui ne se produit plus en Suggérer.
