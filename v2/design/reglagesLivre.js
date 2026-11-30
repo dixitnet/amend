@@ -138,7 +138,8 @@ const REGLABLES = [
     type: 'choix',
     options: ['bas-centre', 'bas-exterieur', 'haut-exterieur', 'aucun'],
   },
-  { cle: 'folio.depart', groupe: 'pages', type: 'entier', min: 1, max: 9999 },
+  // Le premier numéro de page : zéro ou négatif permis, ces numéros ne s'affichent pas (Sylvain, 30/11/2026).
+  { cle: 'folio.depart', groupe: 'pages', type: 'entier', min: -999, max: 9999 },
   // Le numéro de page sur une page ouverte par un titre 1, par un titre 2 (19/11/2026).
   { cle: 'folio.ouverture', groupe: 'pages', type: 'booleen' },
   { cle: 'folio.ouverture2', groupe: 'pages', type: 'booleen', visibleSi: SI_TITRE_2_OUVRE },

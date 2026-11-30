@@ -213,7 +213,11 @@ test('le gabarit en lignes : débuts, numéros de page, en-têtes, séparateur',
     gabaritEnLignes(MODELE_EN_LIGNES),
     /#let amend-separateur = block\(width: 100%, height: amend-pas, breakable: false\)/,
   )
-  assert.match(gabaritEnLignes(avec({ 'folio.depart': 7 })), /#counter\(page\)\.update\(7\)\n$/)
+  assert.match(gabaritEnLignes(avec({ 'folio.depart': 7 })), /numbering: n => if n \+ 6 > 0 \{ str\(n \+ 6\) \}/)
+  // Un premier numéro nul ou négatif (30/11/2026) : décalé, et ce qui ne dépasse pas zéro ne s'affiche pas.
+  assert.match(gabaritEnLignes(avec({ 'folio.depart': -2 })), /numbering: n => if n \+ -3 > 0 \{ str\(n \+ -3\) \}/)
+  assert.doesNotMatch(gabaritEnLignes(avec({ 'folio.depart': 7 })), /counter\(page\)\.update/)
+  assert.doesNotMatch(gabaritEnLignes(MODELE_EN_LIGNES), /numbering/, 'premier numéro 1 : rien à décaler')
   assert.match(gabaritEnLignes(avec({ cesure: false })), /hyphenate: false, top-edge: amend-pas/)
 })
 

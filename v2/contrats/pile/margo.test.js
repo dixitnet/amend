@@ -211,6 +211,48 @@ test('essai réel (MARGO_ESSAI_REEL=1) : « Corriger » pose une suggestion sign
   await p.context().close()
 })
 
+test('blocs entiers (30/11/2026) : Margo ajoute un intertitre ; l’éditrice l’accepte, il entre dans le texte avec son type', async (t) => {
+  if (REEL) return t.skip('essai réel demandé')
+  const { clientCollaboration } = await import('../../adaptateurs/yhub/client.js')
+  const { lireBlocs, suggererBlocs } = await import('../../adaptateurs/blocknote/serveur.js')
+  const interne = clientCollaboration({ url: `${pile.collab}/collaboration`, jeton: JETON })
+  const doc = docTest('margo-blocs')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Premier paragraphe.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Second paragraphe.')
+  let texte = null
+  for (const t0 = Date.now(); Date.now() - t0 < 15000; await attendre(300)) {
+    texte = await interne.lireTexte(doc).catch(() => null)
+    if (texte && lireBlocs(texte).some((b) => b.content?.[0]?.text === 'Second paragraphe.')) break
+  }
+  const premier = lireBlocs(texte).find((b) => b.content?.[0]?.text === 'Premier paragraphe.')
+  // L'ajout, posé comme le fait le serveur : en suggestion, au nom de Margo.
+  const { resultats, mise } = suggererBlocs(texte, await interne.lireSuggestions(doc), [
+    { apres: premier.id, blocs: [{ type: 'heading', props: { level: 2 }, content: 'Un intertitre de Margo' }] },
+  ])
+  assert.deepEqual(resultats, ['posee'])
+  await interne.ecrireSuggestions(doc, mise)
+  for (const t0 = Date.now(); Date.now() - t0 < 10000 && !/Margo \(IA\) ajoute/.test(await panneau(p));)
+    await attendre(200)
+  assert.match(await panneau(p), /Margo \(IA\) ajoute «\s?Un intertitre de Margo\s?»/, 'une carte, signée Margo')
+  await p
+    .getByRole('button', { name: /^Accepter\s*:/ })
+    .first()
+    .click()
+  let apres = []
+  for (const t0 = Date.now(); Date.now() - t0 < 10000; await attendre(300)) {
+    apres = lireBlocs(await interne.lireTexte(doc)).map((b) => `${b.type}:${b.content?.[0]?.text ?? ''}`)
+    if (apres.includes('heading:Un intertitre de Margo')) break
+  }
+  assert.deepEqual(
+    apres.filter((x) => x !== 'paragraph:'),
+    ['paragraph:Premier paragraphe.', 'heading:Un intertitre de Margo', 'paragraph:Second paragraphe.'],
+  )
+  await p.context().close()
+})
+
 test('tableau : une correction de Margo dans une cellule s’affiche dans la cellule et dans le volet ; « Corriger » envoie le tableau (19/11/2026)', async (t) => {
   if (REEL) return t.skip('essai réel demandé')
   const { clientCollaboration } = await import('../../adaptateurs/yhub/client.js')

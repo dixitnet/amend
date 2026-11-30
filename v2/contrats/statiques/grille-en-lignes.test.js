@@ -143,6 +143,34 @@ test('image (30/11/2026) : sans ligne de blanc, calée en haut sur la ligne, le 
   await compilerPdf(source, { polices: polices(m), wasm: wasm() })
 })
 
+test('numéros de page (30/11/2026) : un premier numéro à −1 ; zéro et moins ne s’affichent pas, puis 1, 2', async () => {
+  const m = structuredClone(MODELE_EN_LIGNES)
+  m.folio = { ...m.folio, position: 'bas-centre', depart: -1 }
+  const source =
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+    ['Pageun', 'Pagedeux', 'Pagetrois', 'Pagequatre'].map((mot) => `#"${mot}."`).join('\n\n#pagebreak()\n\n') +
+    '\n'
+  const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+  const dossier = mkdtempSync(join(tmpdir(), 'folio-'))
+  try {
+    writeFileSync(join(dossier, 'a.pdf'), pdf)
+    let x = ''
+    try {
+      x = execFileSync('pdftotext', ['-layout', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    } catch (e) {
+      assert.fail(`pdftotext introuvable ou en échec (poppler-utils requis) : ${e.message}`)
+    }
+    // Le numéro en bas de chaque page, ou rien (le titre courant, en haut, n'est pas un nombre).
+    const numeros = x
+      .split('\f')
+      .slice(0, 4)
+      .map((p) => p.trim().match(/(\d+)$/)?.[1] ?? '')
+    assert.deepEqual(numeros, ['', '', '1', '2'])
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
+})
+
 test('le contrôle mord : un bloc de cinq points glissé dans le livre met la suite hors grille', async () => {
   const fausse =
     gabaritTypst(MODELE_EN_LIGNES, { titre: 'Essai', langue: 'fr' }) +

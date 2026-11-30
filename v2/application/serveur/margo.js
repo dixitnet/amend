@@ -52,6 +52,26 @@ const COMPTAGE_MAX = 20
 const RECHERCHE_MAX = 20
 const HISTORIQUE_MAX = 40
 
+/** Les blocs que Margo et Claude peuvent ajouter, en suggestions (30/11/2026) : les blocs à texte, dont l'ajout
+ * s'accepte ou se refuse un à un (essai du 30/11/2026, `docs/v2-tests/essai-blocs-2026-11-30.md`).
+ * Leurs noms sont repris dans les consignes des outils (`outils.ajouter`, `connecteur.outils.ajouter`) :
+ * les tenir à jour ensemble (audit partiel du 30/11/2026). */
+const TYPES_AJOUTABLES = Object.freeze({
+  paragraphe: { type: 'paragraph' },
+  titre1: { type: 'heading', props: { level: 1 } },
+  titre2: { type: 'heading', props: { level: 2 } },
+  titre3: { type: 'heading', props: { level: 3 } },
+  titre4: { type: 'heading', props: { level: 4 } },
+  titre5: { type: 'heading', props: { level: 5 } },
+  citation: { type: 'quote' },
+  liste: { type: 'bulletListItem' },
+  listeNumerotee: { type: 'numberedListItem' },
+  titre: { type: 'titre' },
+  sousTitre: { type: 'sousTitre' },
+  legende: { type: 'legende' },
+  bibliographie: { type: 'bibliographie' },
+})
+
 /** Les outils sur un document, les mêmes pour Margo et pour le connecteur Claude (Sylvain, 25/11/2026 :
  * « les outils de Margo et du connecteur Claude doivent être identiques ») : le connecteur y ajoute
  * seulement le document visé, et la liste des documents de la personne. */
@@ -95,6 +115,26 @@ export const SCHEMAS = {
       },
     },
     required: ['corrections'],
+  },
+  // Ajouter des blocs entiers (30/11/2026 : « comme Docs ») : des blocs à texte seulement (essai du 30/11/2026).
+  ajouter: {
+    type: 'object',
+    properties: {
+      ajouts: {
+        type: 'array',
+        minItems: 1,
+        items: {
+          type: 'object',
+          properties: {
+            apres: { type: 'integer', minimum: 0 },
+            type: { type: 'string', enum: Object.keys(TYPES_AJOUTABLES) },
+            texte: { type: 'string' },
+          },
+          required: ['apres', 'type', 'texte'],
+        },
+      },
+    },
+    required: ['ajouts'],
   },
   ajouter_note: {
     type: 'object',
@@ -642,6 +682,59 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
     return rendre(motifs, poses)
   }
 
+  /** Propose d'ajouter des blocs entiers, chacun après un bloc (0 : au début du document) ; une ligne du texte
+   * fait un bloc du type demandé. */
+  async function ajouter({ ajouts }) {
+    if (!Array.isArray(ajouts) || !ajouts.length) return parametres('ajouter')
+    const etat = await lireEtat(collaboration, docId, auteur)
+    const { blocDeLUnite, suggererBlocs } = await blocknote()
+    const motifs = []
+    const aPoser = []
+    for (const a of ajouts) {
+      const modele = TYPES_AJOUTABLES[a?.type]
+      if (!modele) {
+        motifs.push('type')
+        continue
+      }
+      // Après une cellule de tableau : après le tableau.
+      const unite = entier(a?.apres) && a.apres > 0 ? etat.blocs[a.apres - 1] : null
+      if (!(a?.apres === 0 || unite)) {
+        motifs.push('bloc')
+        continue
+      }
+      const lignes =
+        typeof a.texte === 'string'
+          ? a.texte
+              .split(/\r?\n/)
+              .map((l) => typographier(l.trim().normalize('NFC')))
+              .filter(Boolean)
+          : []
+      if (!lignes.length) {
+        motifs.push('texteVide')
+        continue
+      }
+      if (lignes.some(porteUnAppel)) {
+        motifs.push('appel')
+        continue
+      }
+      motifs.push(aPoser.length)
+      aPoser.push({
+        apres: unite ? blocDeLUnite(unite.id) : null,
+        blocs: lignes.map((texte) => ({
+          ...structuredClone(modele),
+          content: [{ type: 'text', text: texte, styles: {} }],
+        })),
+      })
+    }
+    let poses = []
+    if (aPoser.length) {
+      const { resultats, mise } = suggererBlocs(etat.texte, etat.suggestions, aPoser)
+      if (mise) await collaboration.ecrireSuggestions(docId, mise, auteur)
+      poses = resultats
+    }
+    return rendre(motifs, poses)
+  }
+
   /** Propose de supprimer des notes de bas de page, par leur numéro. */
   async function supprimer({ notes: numeros }) {
     if (!Array.isArray(numeros) || !numeros.length) return parametres('supprimer')
@@ -715,7 +808,7 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
     return { contenu: consigne('refus.posee'), ecriture: true, acceptee: true }
   }
 
-  const ACTIONS = { plan, lire, chercher, compter, proposer, ajouter_note, supprimer, commenter }
+  const ACTIONS = { plan, lire, chercher, compter, proposer, ajouter, ajouter_note, supprimer, commenter }
   return {
     async executer(nom, entree) {
       const action = ACTIONS[nom]

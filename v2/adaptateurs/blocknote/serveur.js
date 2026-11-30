@@ -310,6 +310,67 @@ export function suggererRemplacements(etatTexte, etatSuggestions, remplacements,
 }
 
 /**
+ * Écrit des blocs entiers dans les suggestions, comme le ferait un correcteur (30/11/2026 : Margo et Claude
+ * ajoutent des blocs, comme l'IA de Docs) : chaque ajout se pose juste après un bloc de premier niveau ou
+ * imbriqué (`apres`, son identifiant ; `null` : au tout début du document), et s'accepte ou se refuse en
+ * entier. Rend, pour chaque ajout, `posee` ou `bloc` (bloc absent), et la mise à jour à écrire dans la branche
+ * des suggestions (`null` si rien n'est posé). Les blocs sont ceux de BlockNote ; seuls les blocs à texte ont
+ * été essayés (essai du 30/11/2026 : un tableau, une image ne s'arbitrent qu'en bloc).
+ * @param {Array<{ apres: string | null, blocs: object[] }>} ajouts
+ * @returns {{ resultats: Array<'posee' | 'bloc'>, mise: Uint8Array | null }}
+ */
+export function suggererBlocs(etatTexte, etatSuggestions, ajouts, racine = 'doc') {
+  const schema = editeurSansVue().pmSchema
+  const doc = docDesSuggestions(etatTexte, etatSuggestions)
+  try {
+    const fragment = doc.get(racine)
+    const ancien = ynodeToPmnode(fragment, schema, { transformer: blockNoteTransformer })
+    /** La fin de chaque bloc, par identifiant : on insère juste après. */
+    const fins = new Map()
+    ancien.descendants((n, p) => {
+      if (n.type.name === 'blockContainer') fins.set(n.attrs.id, p + n.nodeSize)
+    })
+    const resultats = []
+    const poses = []
+    ajouts.forEach((a, i) => {
+      const pos = a.apres == null ? 1 : fins.get(a.apres)
+      if (pos == null) return resultats.push('bloc')
+      resultats.push('posee')
+      poses.push({ pos, i, noeuds: noeudsDesBlocs(a.blocs, schema) })
+    })
+    if (!poses.length) return { resultats, mise: null }
+    // De la fin vers le début ; au même endroit, le dernier demandé d'abord : l'ordre de la demande reste.
+    poses.sort((x, y) => y.pos - x.pos || y.i - x.i)
+    let tr = new Transform(ancien)
+    for (const { pos, noeuds } of poses) tr = tr.insert(pos, noeuds)
+    const avant = Y.encodeStateVectorFromUpdate(
+      etatSuggestions?.length ? etatSuggestions : Y.encodeStateAsUpdate(new Y.Doc()),
+    )
+    const diff = delta.diff(
+      pmnodeToDelta(ancien, { transformer: blockNoteTransformer }),
+      pmnodeToDelta(tr.doc, { transformer: blockNoteTransformer }),
+    )
+    doc.transact(() => fragment.applyDelta(diff))
+    return { resultats, mise: Y.encodeStateAsUpdate(doc, avant) }
+  } catch (cause) {
+    throw Object.assign(new Error('document illisible', { cause }), { code: 'document-illisible' })
+  } finally {
+    doc.destroy()
+  }
+}
+
+/** Les nœuds ProseMirror (blocs de premier niveau) de blocs BlockNote, par un document Yjs de passage. */
+function noeudsDesBlocs(blocs, schema) {
+  const d = new Y.Doc()
+  try {
+    Y.applyUpdate(d, ecrireBlocs(blocs))
+    return ynodeToPmnode(d.get('doc'), schema, { transformer: blockNoteTransformer }).firstChild.content
+  } finally {
+    d.destroy()
+  }
+}
+
+/**
  * Écrit des notes de bas de page dans les suggestions, comme le ferait un correcteur : ajouter un appel,
  * en supprimer un, ou remplacer le texte d'une note. Un remplacement supprime l'appel et en pose un
  * nouveau à sa place, en deux temps : une proposition d'attribut ne s'arbitre pas seule (défaut amont,

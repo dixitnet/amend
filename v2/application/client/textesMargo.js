@@ -11,6 +11,7 @@ export const MARGO_EN_COURS = {
   commenter: () => t('margo.enCours.commenter'),
   plan: () => t('margo.enCours.plan'),
   compter: () => t('margo.enCours.compter'),
+  ajouter: () => t('margo.enCours.ajouter'),
   ajouter_note: () => t('margo.enCours.ajouterNote'),
   supprimer: () => t('margo.enCours.supprimer'),
   repli: () => t('margo.enCours.repli'),
