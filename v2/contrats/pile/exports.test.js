@@ -128,14 +128,14 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
   await page.getByText(/une demi-ligne est ajoutée avant/).waitFor()
   await page.locator('.amend-apercu-vide[data-sorte="ajout"]').first().waitFor({ state: 'attached' })
   await page.getByRole('textbox', { name: 'Blanc après (lignes)' }).fill('0,5')
-  await ligne(/^Titre 3\s*13 pt, italique · 1 ½ avant, ½ après/).waitFor()
+  await ligne(/^Titre 3\s*13 pt, italique · 1\u00A0½ avant, ½ après/).waitFor()
   assert.equal(await page.getByText(/une demi-ligne est ajoutée avant/).count(), 0)
   // Un style peut avoir sa police (Sylvain, 27/11/2026) : par défaut, celle du texte.
   const police = page.getByRole('combobox', { name: 'Police' })
   assert.equal(await police.inputValue(), 'Même police que le texte')
   await police.click()
   await page.getByRole('option', { name: 'Inter', exact: true }).click()
-  await ligne(/^Titre 3\s*Inter, 13 pt, italique · 1 ½ avant, ½ après/).waitFor()
+  await ligne(/^Titre 3\s*Inter, 13 pt, italique · 1\u00A0½ avant, ½ après/).waitFor()
   // L'aperçu compose ce titre dans sa police.
   await page.waitForFunction(() => {
     const titre = document.querySelector('.amend-apercu [data-ouvert]')

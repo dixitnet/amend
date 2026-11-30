@@ -425,6 +425,12 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // à la fin est celui de cette demande, pas d'une précédente.
   const corrigerEnCours = useRef(null)
   surCorriger.current = (choisie) => {
+    // Margo travaille déjà : la demande ne partirait pas, et le message annoncerait une correction qui n'a
+    // pas lieu (audit complet du 29/11/2026, Client 1).
+    if (margo.enCours) {
+      montrerMessage(messageErreur(t, 'margo-occupee'), { erreur: true })
+      return
+    }
     corrigerEnCours.current = margo.fil.length
     montrerMessage(t('margo.corrigeDebut'))
     demanderMargo({ corriger: true, selection: choisie })

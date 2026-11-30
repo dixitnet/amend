@@ -35,7 +35,7 @@ function viseeDansAdresse() {
   const am = h.match(/^\/admin\/modeles\/([^/]+)$/)
   if (am) return { pageModele: { equipe: null, modele: am[1] } }
   if (h === '/compte') return { compte: true }
-  // Une page d'essai, isolée (28/11/2026) : la barre de mise en forme courte du téléphone.
+  // Le lien de connexion reçu par courriel.
   const c = h.match(/^\/connexion\/([A-Za-z0-9_-]+)$/)
   if (c) return { connexion: c[1] }
   if (h.startsWith('/dossiers/')) return { liste: 'mes', dossier: h.slice('/dossiers/'.length) }

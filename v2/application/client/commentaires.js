@@ -96,6 +96,9 @@ export function serviceCommentaires(docId) {
     abonner(rappel) {
       const flux = new EventSource(`${base}/evenements`)
       flux.onmessage = () => rappel()
+      // À chaque ouverture du flux, et à chaque reconnexion (réseau du téléphone), on relit les fils : les
+      // changements faits pendant la coupure ne sont pas renvoyés (audit complet du 29/11/2026, Client 6).
+      flux.onopen = () => rappel()
       return () => flux.close()
     },
   }
