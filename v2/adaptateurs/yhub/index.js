@@ -114,8 +114,12 @@ function jetonValide(attendu, recu) {
  * @param {string} o.postgres   url PostgreSQL
  * @param {string[]} o.origines origines autorisées des navigateurs
  * @param {(cookie: string) => Promise<{ id: string } | null>} o.identifier
+ *   `null` : pas de session ; une promesse rejetée : le serveur ne répond pas (panne)
  * @param {(docId: string, idPersonne: string, branche: string) => Promise<{ texte: 'ecriture' | 'lecture', presence: boolean, restaurer: boolean } | null>} o.droits
- *   ce que le domaine accorde à la personne sur cette branche du document
+ *   ce que le domaine accorde à la personne sur cette branche du document ; `null` : refus ; une promesse
+ *   rejetée : le serveur ne répond pas. Comme Docs (`resolveAbilities`, `src/yhub-server/src/backend.ts`),
+ *   une panne n'est pas un refus : elle répond 503, « à réessayer », et rien n'est accordé (Sylvain,
+ *   29/11/2026 : « A comme Docs » ; audit complet du 29/11/2026, Yjs et y/hub 5).
  * @param {number} [o.connexionsPostgres] connexions de y/hub à PostgreSQL (6 par
  *   défaut : la base en accepte un nombre limité, que l'application se partage)
  * @param {number} [o.delaiPersistance] ms avant qu'une modification soit écrite dans PostgreSQL
@@ -146,10 +150,15 @@ export async function demarrerCollaboration({
             ? { userid: req.getHeader('x-amend-agent'), interne: true, agent: true }
             : { userid: SERVEUR, interne: true },
         )
-      return identifier(cookie).then((personne) => {
-        if (typeof personne?.id !== 'string' || !personne.id) throw apiError(401, 'session absente')
-        return { userid: personne.id }
-      })
+      return identifier(cookie).then(
+        (personne) => {
+          if (typeof personne?.id !== 'string' || !personne.id) throw apiError(401, 'session absente')
+          return { userid: personne.id }
+        },
+        () => {
+          throw apiError(503, 'identité indisponible')
+        },
+      )
     },
     authorize: createAuthorize({
       document: async (docRef, personne) => {
@@ -158,8 +167,11 @@ export async function demarrerCollaboration({
           return docRef.branch === 'main' ? PERMISSIONS_MARGO_TEXTE : PERMISSIONS_MARGO_SUGGESTIONS
         if (personne.interne === true)
           return docRef.branch === 'main' ? PERMISSIONS_SERVEUR : PERMISSIONS_SERVEUR_SUGGESTIONS
-        // Une demande de droits qui échoue (serveur lent ou absent) vaut refus.
-        const accorde = await droits(docRef.docid, personne.userid, docRef.branch).catch(() => null)
+        // Un refus vaut `null` ; une demande qui échoue (serveur lent ou absent) n'accorde rien, mais se
+        // dit « indisponible » (503) : le navigateur réessaie, au lieu de croire l'accès retiré.
+        const accorde = await droits(docRef.docid, personne.userid, docRef.branch).catch(() => {
+          throw apiError(503, 'droits indisponibles')
+        })
         return accorde ? permissions(accorde) : null
       },
     }),

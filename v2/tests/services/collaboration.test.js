@@ -53,6 +53,7 @@ before(async () => {
     surModification: (id) => modifies.push(id),
     // Identité simulée : le cookie `qui=<id>` ; pas de cookie, pas d'identité.
     identifier: async (cookie) => {
+      if (cookie.includes('identite-en-panne')) throw new Error('serveur injoignable')
       const m = /qui=([\w-]+)/.exec(cookie)
       return m ? { id: m[1] } : null
     },
@@ -252,9 +253,17 @@ t2('rôle retiré : la connexion suivante est refusée (les droits sont redemand
   assert.equal(await upgrade(id, { cookie: 'qui=edith' }), 101)
 })
 
-t2('demande de droits en échec : refus (403), jamais un accès', async () => {
-  assert.equal(await upgrade(docId('panne'), { cookie: 'qui=panne-1' }), 403)
-})
+t2(
+  'serveur des droits en panne : « indisponible » (503), à réessayer, jamais un accès (comme Docs, 29/11/2026)',
+  async () => {
+    // Les droits ne répondent pas : ni accès, ni refus définitif.
+    assert.equal(await upgrade(docId('panne'), { cookie: 'qui=panne-1' }), 503)
+    // L'identité ne répond pas : de même.
+    assert.equal(await upgrade(docId('panne-identite'), { cookie: 'identite-en-panne=1' }), 503)
+    // Pas de session : un refus (401), qui n'est pas une panne.
+    assert.equal(await upgrade(docId('sans-session'), {}), 401)
+  },
+)
 
 // Lots du 11/11/2026 : la corbeille, la copie et la date de modification,
 // contre le vrai y/hub (route restore-ydoc ajoutée comme chez Docs).
