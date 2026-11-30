@@ -14,7 +14,15 @@
 // blocs sont lus dans le document Yjs, pas dans l'affichage de l'éditeur.
 import { yfragmentToBlocks } from '@blocknote/core/y'
 import { TypstExporter, typstDefaultSchemaMappings } from '@blocknote/xl-typst-exporter'
-import { gabaritTypst, nfc, compter, entreesTable, profondeurTable, chaineTypst } from '../../domaine/index.js'
+import {
+  gabaritTypst,
+  nfc,
+  compter,
+  entreesTable,
+  profondeurTable,
+  chaineTypst,
+  typeImage,
+} from '../../domaine/index.js'
 import { TYPE_NOTE } from '../../extensions/note/index.js'
 import { STYLE_SURLIGNE } from '../../extensions/surligne/index.js'
 import { TYPE_TABLE, texteEnLigne, titresDesBlocs } from '../../extensions/tableDesMatieres/index.js'
@@ -196,13 +204,18 @@ const CORRESPONDANCES = {
 
 const LISTES = { bulletListItem: 'list', numberedListItem: 'enum' }
 
-/** Le fichier d'une image : vide si la réponse est en erreur, si le réseau
- * échoue ou si 15 s ne suffisent pas ; le bloc de l'image est alors omis
+/** Le fichier d'une image : vide si la réponse est en erreur, si ce n'est pas une
+ * image (une page d'erreur servie en 200 : audit complet du 29/11/2026), si le
+ * réseau échoue ou si 15 s ne suffisent pas ; le bloc de l'image est alors omis
  * (voir `parcourir`) au lieu de bloquer ou de faire échouer l'export. */
 export async function chargerFichier(url) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(15000) })
-    return r.ok ? await r.blob() : new Blob([])
+    if (!r.ok) return new Blob([])
+    const fichier = await r.blob()
+    if (fichier.type.startsWith('image/')) return fichier
+    // Sans type annoncé : ses premiers octets le disent (PNG, JPEG, GIF).
+    return typeImage(new Uint8Array(await fichier.slice(0, 16).arrayBuffer())) ? fichier : new Blob([])
   } catch {
     return new Blob([])
   }

@@ -143,6 +143,56 @@ test('commentaire du correcteur : l’ancre, posée par le serveur, se voit chez
   await fermer()
 })
 
+test('commentaire du correcteur dans une cellule de tableau : l’ancre se pose dans la cellule (audit complet du 29/11/2026)', async () => {
+  const doc = docTest('commentaire-tableau')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Avant le tableau.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('/tableau')
+  await p.locator('.bn-suggestion-menu-item').first().waitFor()
+  await p.keyboard.press('Enter')
+  await p.locator('.bn-editor table').waitFor()
+  await p.keyboard.press('Tab')
+  await p.keyboard.type('Une cour au soleil')
+  const c = await ouvrir('Carla', doc, { role: 'correcteur' })
+  await c.locator('.bn-editor table').getByText('Une cour au soleil').waitFor()
+  // « cour », dans la deuxième cellule de la première ligne.
+  await c.evaluate(() => {
+    const cellule = [...document.querySelectorAll('.bn-editor table td, .bn-editor table th')].find((e) =>
+      e.textContent.includes('Une cour au soleil'),
+    )
+    const t = document.createTreeWalker(cellule, NodeFilter.SHOW_TEXT).nextNode()
+    const i = t.textContent.indexOf('cour')
+    const r = document.createRange()
+    r.setStart(t, i)
+    r.setEnd(t, i + 4)
+    const s = window.getSelection()
+    s.removeAllRanges()
+    s.addRange(r)
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+  await attendre(800)
+  await c.locator('.bn-formatting-toolbar button[aria-label="Ajouter un commentaire"]').click()
+  await attendre(400)
+  await c.keyboard.type('Quelle cour ?')
+  await c.keyboard.press('Control+Enter')
+  for (const t0 = Date.now(); Date.now() - t0 < 10000; await attendre(200))
+    if ((await p.locator('.bn-thread-mark').count()) > 0) break
+  assert.deepEqual(
+    await p.evaluate(() => [...document.querySelectorAll('.bn-thread-mark')].map((e) => e.textContent)),
+    ['cour'],
+    'le passage commenté, dans la cellule',
+  )
+  assert.equal(
+    await c.getByText(/pas pu être rattaché|Sélectionnez d’abord|Le passage a changé/).count(),
+    0,
+    'aucun refus chez le correcteur',
+  )
+  await p.context().close()
+  await c.context().close()
+})
+
 test('présence : l’éditrice voit le correcteur ; le lecteur voit sans être vu', async () => {
   const { doc, p, c, fermer } = await relecture('presence')
   const l = await ouvrir('Lucie', doc, { role: 'lecteur' })

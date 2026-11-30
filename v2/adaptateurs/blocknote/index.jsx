@@ -411,6 +411,7 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {object} p
  * @param {'editer' | 'corriger' | 'lire'} p.mode
  * @param {(ids: string[]) => Promise<Array<{ id: string, username: string, avatarUrl: string }>>} p.nomsDe
+ *   les noms des personnes (commentaires, versions) ; doit être stable
  * @param {{ service: object, capacites: readonly string[] } | null} [p.commentaires]
  * @param {(etat: { liste: ReturnType<typeof listeDesSuggestions>, nombre: number, enAttente: boolean, accepter: Function, refuser: Function, montrer: Function, toutAccepter: Function, toutRefuser: Function } | null) => void} [p.surSuggestions]
  *   `nombre` : en Éditer et Corriger, la longueur de la liste ; en Lire, un compte refait
@@ -451,7 +452,8 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {(selection: { de: string, a: string } | null) => void} [p.surSelection]
  *   rappelé quand la sélection change, en blocs (Margo, étape 8) ; doit être stable
  * @param {{ exposant?: { libelle: string, picto: any }, table?: { titre: string, description: string, profondeur: string, niveaux?: Record<number, string>, picto: any }, titre?: { titre: string, description: string, picto: any }, sousTitre?: { titre: string, description: string, picto: any }, legende?: { titre: string, description: string, picto: any } }} [p.textes]
- *   libellés et pictos de nos ajouts (exposant, table des matières), donnés par l'application
+ *   libellés et pictos de nos ajouts (exposant, surlignage, note, table des matières, titres, « Aa » du
+ *   format S), donnés par l'application ; doit être stable (il entre dans l'éditeur à sa création)
  * @param {(note: { texte: string, nouvelle: boolean, lectureSeule: boolean,
  *   enregistrer: (texte: string) => void, retirer: (() => void) | null, fermer: () => void } | null) => void} [p.surNote]
  *   une note de bas de page à lire, écrire ou retirer (12/11/2026) : l'application
@@ -463,7 +465,7 @@ function itemsDuMenu(editeur, table, textesTitres) {
  *   se pose dans la page, à l'endroit donné (le bandeau lui fait une place pendant qu'on écrit)
  * @param {Element | null} [p.emplacementBarre]  cet endroit, ou rien
  * @param {(fichier: File) => Promise<string>} [p.televerser] envoie une image et rend son
- *   adresse (\`uploadFile\` de BlockNote, comme Docs) ; absent : pas d'envoi de fichier
+ *   adresse (\`uploadFile\` de BlockNote, comme Docs) ; absent : pas d'envoi de fichier ; doit être stable
  */
 export function EditeurCollaboratif({
   contexte,

@@ -27,6 +27,9 @@ export function partiesAcces(sql, depot) {
     },
     /** Le rôle donné en propre (hors lien), ou null. */
     async acces(document, personne) {
+      // Un identifiant malformé : personne, comme `rolesDe`, et non une erreur de PostgreSQL (500)
+      // (audit complet du 29/11/2026, PostgreSQL A3).
+      if (!estUuid(personne)) return null
       const [a] = await sql`select role from amend.acces where document = ${document} and personne = ${personne}`
       return a?.role ?? null
     },

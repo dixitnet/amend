@@ -92,7 +92,7 @@ test('exposant au Markdown : dans une cellule de tableau aussi ; une marque tap�
   assert.equal(prets[1].content[0].text, 'abc')
 })
 
-test('image de l’export : une réponse en erreur, un réseau en échec ou un délai dépassé donnent un fichier vide', async () => {
+test('image de l’export : une réponse en erreur, qui n’est pas une image, un réseau en échec ou un délai dépassé donnent un fichier vide', async () => {
   const fetchInitial = globalThis.fetch
   try {
     globalThis.fetch = async () => new Response('x', { status: 403 })
@@ -102,9 +102,20 @@ test('image de l’export : une réponse en erreur, un réseau en échec ou un d
     }
     assert.equal((await chargerFichier('http://x/a')).size, 0)
     let signal = null
-    globalThis.fetch = async (_, o) => ((signal = o.signal), new Response('abc', { status: 200 }))
+    globalThis.fetch = async (_, o) => (
+      (signal = o.signal),
+      new Response('abc', { status: 200, headers: { 'content-type': 'image/png' } })
+    )
     assert.equal((await chargerFichier('http://x/a')).size, 3)
     assert.ok(signal instanceof AbortSignal, 'un délai est posé')
+    // Une page servie en 200 qui n'est pas une image : vide (audit complet du 29/11/2026).
+    globalThis.fetch = async () =>
+      new Response('<html>erreur</html>', { status: 200, headers: { 'content-type': 'text/html' } })
+    assert.equal((await chargerFichier('http://x/a')).size, 0)
+    // Sans type annoncé, une image se reconnaît à ses premiers octets (ici, PNG).
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+    globalThis.fetch = async () => new Response(new Blob([png]), { status: 200 })
+    assert.equal((await chargerFichier('http://x/a')).size, png.length)
   } finally {
     globalThis.fetch = fetchInitial
   }
