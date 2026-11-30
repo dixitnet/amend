@@ -97,7 +97,12 @@ test('notes de bas de page : hors grille, à leur propre interligne, plus serré
   const dossier = mkdtempSync(join(tmpdir(), 'notes-'))
   try {
     writeFileSync(join(dossier, 'a.pdf'), pdf)
-    const x = execFileSync('pdftotext', ['-bbox', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    let x = ''
+    try {
+      x = execFileSync('pdftotext', ['-bbox', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    } catch (e) {
+      assert.fail(`pdftotext introuvable ou en échec (poppler-utils requis) : ${e.message}`)
+    }
     const y = (mot) => Number(x.match(new RegExp(`yMin="([^"]*)"[^>]*>\\d*${mot}\\.?</word>`))?.[1])
     const [a, b, c] = ['Notun', 'Notdeux', 'Nottrois'].map(y)
     assert.ok([a, b, c].every(Number.isFinite), 'les trois lignes de la note, dans le PDF (pdftotext : poppler-utils)')
