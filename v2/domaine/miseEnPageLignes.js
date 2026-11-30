@@ -321,6 +321,10 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
       `let reste = (calc.ceil(h / amend-pas - ${TOLERANCE}) + 1) * amend-pas - h; pad(top: reste / 2, bottom: reste / 2, corps) }))`,
     `#show image: it => amend-entier(it)`,
     `#show table: it => amend-entier(it)`,
+    // Un tableau : ses cellules ne sont pas justifiées, et ses filets sont noirs, comme le texte (Sylvain,
+    // 30/11/2026 : « 1 + traits en noir ») ; l'export y renvoie (`amend-filet`).
+    `#show table.cell: set par(justify: false)`,
+    `#let amend-filet = ${NOIR}`,
     `#show quote.where(block: true): it => ${brique('citation', 'it.body')}`,
     `#show link: set text(fill: ${NOIR})`,
     `#show outline.entry: it => { show linebreak: [ ]; show regex("[\\n\\r]+"): [ ]; it }`,

@@ -237,3 +237,7 @@ Sylvain (« comment éviter les interlignes très larges des notes de bas de pag
 - Le texte courant reste sur la grille, y compris sur les pages qui portent des notes (contrat `grille-en-lignes.test.js`) ; sur une telle page, il peut rester un blanc de moins d'une ligne entre le texte et le filet.
 - Un réglage de l'interligne des notes dans la fiche du modèle (option 2) reste possible plus tard, sur décision.
 
+## Tableaux : cellules non justifiées, filets noirs (30/11/2026)
+
+Sylvain (« comment sont traités le style des textes dans un tableau ? », puis « 1 + traits en noir ») : le texte des cellules garde la police, le corps et le pas du texte courant, mais **n'est plus justifié** (aligné à gauche : une colonne étroite justifiée creusait des blancs entre les mots) ; **les filets sont noirs**, du noir du texte (`amend-filet`, 100 % de noir), au lieu du gris clair de BlockNote. Leur épaisseur (0,5 pt) et la marge des cellules (6 pt) restent celles de l'export de BlockNote. Non retenus pour l'instant : un style « Tableau » dans le modèle, l'en-tête en gras, les tableaux sur plusieurs pages.
+

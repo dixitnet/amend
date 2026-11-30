@@ -15,6 +15,8 @@
 #let amend-entier(corps) = block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let reste = (calc.ceil(h / amend-pas - 0.001) + 1) * amend-pas - h; pad(top: reste / 2, bottom: reste / 2, corps) }))
 #show image: it => amend-entier(it)
 #show table: it => amend-entier(it)
+#show table.cell: set par(justify: false)
+#let amend-filet = cmyk(0%, 0%, 0%, 100%)
 #show quote.where(block: true): it => amend-brique(0pt, 0pt, 0pt, { set text(size: 11pt, weight: "regular", style: "normal"); set par(justify: true, first-line-indent: 0pt); pad(left: 5mm, align(left, it.body)) })
 #show link: set text(fill: cmyk(0%, 0%, 0%, 100%))
 #show outline.entry: it => { show linebreak: [ ]; show regex("[\n\r]+"): [ ]; it }
@@ -90,7 +92,7 @@
 
 #table(
   columns: (auto, auto),
-  stroke: 0.5pt + luma(200),
+  stroke: 0.5pt + amend-filet,
   inset: 6pt,
   [#"Année"], [#"Titre"],
   [#"1967"], [#"Petit conte"],

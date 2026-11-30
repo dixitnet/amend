@@ -147,6 +147,20 @@ test('Markdown : le titre en paragraphe gras, le sous-titre en italique, hors de
   )
 })
 
+test('tableau (30/11/2026) : filets au noir du gabarit ; un texte de cellule qui les imite reste intact', async () => {
+  const editeur = BlockNoteEditor.create({ schema: schemaLivre })
+  const piege = 'stroke: 0.5pt + luma(200),'
+  editeur.replaceBlocks(editeur.document, [
+    { type: 'table', content: { type: 'tableContent', rows: [{ cells: ['Année', piege] }] } },
+  ])
+  const { source } = await versTypst(editeur, editeur.document, modele)
+  assert.match(source, /^\s*stroke: 0\.5pt \+ amend-filet,$/m)
+  assert.doesNotMatch(source, /^\s*stroke: [^\n]*luma/m, 'plus de gris de BlockNote')
+  assert.ok(source.includes(`#"${piege}"`), 'le texte de la cellule ne change pas')
+  assert.match(source, /#let amend-filet = /)
+  assert.match(source, /#show table\.cell: set par\(justify: false\)/)
+})
+
 test('notes de bas de page (12/11/2026) : `footnote` de Typst, `[^n]` en Markdown avec le texte en fin de fichier', async () => {
   const editeur = BlockNoteEditor.create({ schema: schemaLivre })
   editeur.replaceBlocks(editeur.document, [
