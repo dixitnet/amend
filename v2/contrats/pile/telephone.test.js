@@ -301,6 +301,18 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   assert.deepEqual(cadres.ouvert, [120, 400], 'le cadre prend la zone visible, clavier ouvert')
   assert.deepEqual(cadres.ferme, [0, cadres.ecran], 'puis tout l’écran')
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté')
+  // Hors ligne, l'état revient dans le bandeau d'écriture, à côté de la coche ; synchronisé, rien (30/11/2026).
+  assert.equal(await bandeau.getByRole('status').count(), 0, 'synchronisé : pas d’état pendant qu’on écrit')
+  await p.context().setOffline(true)
+  await bandeau.getByRole('status', { name: 'Hors ligne' }).waitFor()
+  await barre.waitFor()
+  const [etat, coche] = await Promise.all([
+    bandeau.getByRole('status', { name: 'Hors ligne' }).boundingBox(),
+    bandeau.getByRole('button', { name: 'Terminer' }).boundingBox(),
+  ])
+  assert.ok(etat.x < coche.x && etat.x + etat.width <= coche.x + 1, 'l’état, juste avant la coche')
+  await p.context().setOffline(false)
+  await bandeau.getByRole('status').waitFor({ state: 'detached', timeout: 30000 })
   // « Terminer » : le bandeau du document revient.
   await bandeau.getByRole('button', { name: 'Terminer' }).click()
   await barre.waitFor({ state: 'detached' })

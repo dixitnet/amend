@@ -111,6 +111,11 @@ export function PageEditionS({
       {enEcriture ? (
         <header className="amend-bandeau" data-connexion={connexion} data-amend-ecriture="">
           <div className="amend-bandeau-barre" ref={surEmplacementBarre} />
+          {/* Hors ligne, l'état revient à côté de la coche : écrire sans savoir que rien n'est envoyé était
+              le risque de ce bandeau (Sylvain, 30/11/2026, « lance 3 ») ; synchronisé ou en cours, rien. */}
+          {connexion && connexion !== 'connecte' && connexion !== 'connexion' ? (
+            <EtatConnexion libelle={etat} connexion={connexion} />
+          ) : null}
           <ActionIcon aria-label={libelles.terminer} onClick={surTerminer} {...REGLAGES.terminerTelephone}>
             <PictoDe role="choisi" />
           </ActionIcon>
