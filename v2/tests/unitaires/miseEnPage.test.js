@@ -198,6 +198,10 @@ test('un modèle en lignes enregistré avec son nombre de lignes par page : la m
   const apres = grille(c)
   assert.equal(apres.lignes, avant.lignes, 'même nombre de lignes')
   assert.ok(Math.abs(apres.margeBas - avant.margeBas) < 1e-9, 'même marge de pied réelle : même page')
+  // Les deux à la fois (une donnée incohérente) : la marge de pied fait foi, c'est le réglage.
+  const lesDeux = { ...c, marges: { ...c.marges }, grille: { ...c.grille, lignes: avant.lignes + 5 } }
+  assert.equal(grille(lesDeux).lignes, avant.lignes)
+  assert.equal(completerModele(lesDeux, MODELE_EN_LIGNES).grille.lignes, undefined)
   // Une marge de pied un peu plus grande : une ligne de moins, le reste s'ajoute au pied.
   const moins = grille({ ...c, marges: { ...c.marges, bas: c.marges.bas + 2 } })
   assert.equal(moins.lignes, avant.lignes - 1)
