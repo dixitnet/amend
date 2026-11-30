@@ -13,7 +13,8 @@
 // 3. Un titre est composé à son propre interligne (`grille.hauteurTitre` fois
 //    son corps), mesuré, puis arrondi à la ligne supérieure, le complément
 //    au-dessus : sa dernière ligne est sur la grille. Il ne se coupe pas.
-// 4. Une image, un tableau occupent un nombre entier de lignes.
+// 4. Une image, un tableau occupent un nombre entier de lignes (un tableau, une
+//    ligne de blanc comprise ; une image, sans ligne de blanc, calée en haut : 30/11/2026).
 // 5. La page se règle en lignes : la marge de pied s'en déduit ; l'en-tête et
 //    le numéro de page sont à une ligne blanche du texte.
 //
@@ -315,11 +316,15 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#let amend-mesure(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, sticky: true, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
       `pad(top: calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h + dedans, corps) }))`,
-    // Ce qui ne se coupe pas (image, tableau) : un nombre entier de lignes, une ligne de blanc comprise, répartie autour.
-    `#let amend-entier(corps) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
+    // Ce qui ne se coupe pas (image, tableau) : un nombre entier de lignes. Un tableau : une ligne de blanc
+    // comprise, le complément réparti autour. Une image : sans ligne de blanc, calée en haut sur la ligne, le
+    // complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes avant et
+    // après les images », « l'image doit être alignée sur la ligne du haut »).
+    `#let amend-entier(corps, blanc: 1, haut: false) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
-      `let reste = (calc.ceil(h / amend-pas - ${TOLERANCE}) + 1) * amend-pas - h; pad(top: reste / 2, bottom: reste / 2, corps) }))`,
-    `#show image: it => amend-entier(it)`,
+      `let reste = (calc.ceil(h / amend-pas - ${TOLERANCE}) + blanc) * amend-pas - h; ` +
+      `if haut { pad(bottom: reste, corps) } else { pad(top: reste / 2, bottom: reste / 2, corps) } }))`,
+    `#show image: it => amend-entier(it, blanc: 0, haut: true)`,
     `#show table: it => amend-entier(it)`,
     // Un tableau : ses cellules ne sont pas justifiées, et ses filets sont noirs, comme le texte (Sylvain,
     // 30/11/2026 : « 1 + traits en noir ») ; l'export y renvoie (`amend-filet`).

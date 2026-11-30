@@ -241,3 +241,7 @@ Sylvain (« comment éviter les interlignes très larges des notes de bas de pag
 
 Sylvain (« comment sont traités le style des textes dans un tableau ? », puis « 1 + traits en noir ») : le texte des cellules garde la police, le corps et le pas du texte courant, mais **n'est plus justifié** (aligné à gauche : une colonne étroite justifiée creusait des blancs entre les mots) ; **les filets sont noirs**, du noir du texte (`amend-filet`, 100 % de noir), au lieu du gris clair de BlockNote. Leur épaisseur (0,5 pt) et la marge des cellules (6 pt) restent celles de l'export de BlockNote. Non retenus pour l'instant : un style « Tableau » dans le modèle, l'en-tête en gras, les tableaux sur plusieurs pages.
 
+## Images sans ligne de blanc (30/11/2026)
+
+Sylvain (« supprimer les lignes avant et après les images dans l'export pdf ») : une image occupe toujours un nombre entier de lignes, mais **sans la ligne de blanc** que le lot 1 répartissait autour (choix 2 du § 11) ; l'image est **calée en haut, sur la ligne**, et le complément nécessaire pour rester sur la grille (moins d'une ligne) passe **en dessous** (Sylvain, même jour : « l'image doit être alignée sur la ligne du haut, le blanc nécessaire jusqu'à la ligne suivante passe en dessous »). Les tableaux gardent leur ligne de blanc. Contrat : une ligne, une image de deux lignes, la ligne suivante trois lignes plus bas ; une image d'une ligne et demie commence juste sous la ligne qui la précède.
+
