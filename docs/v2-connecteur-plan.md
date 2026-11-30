@@ -25,6 +25,6 @@ Docs n'a pas de serveur MCP (un ticket ouvert chez eux, suivi à la veille). Éc
 
 ## Limites
 
-- Depuis le 27/11/2026 : les notes de bas de page (lues avec leur repère « ⟦k⟧ », ajoutées par `ajouter_note`, corrigées par le paramètre « note » de `proposer`, supprimées par `supprimer`), en suggestions. Toujours pas d'ajout de paragraphes, de réponse aux commentaires ni de suppression d'images (outils de la v1 non repris).
+- Depuis le 27/11/2026 : les notes de bas de page (lues avec leur repère « ⟦k⟧ », ajoutées par `ajouter_note`, corrigées par le paramètre « note » de `proposer`, supprimées par `supprimer`), en suggestions. Depuis le 30/11/2026 : l'ajout de blocs entiers à texte (`ajouter` : paragraphe, titres, citation, listes, titre et sous-titre du livre, légende, bibliographie), en suggestions, comme Margo. Toujours pas de suppression d'un bloc entier (défaut amont, `docs/v2-veille.md`), de réponse aux commentaires ni de suppression d'images.
 - À étudier plus tard : lister et retirer ses propres propositions (`modifications`, `retirer` de la v1) ; voir le journal du 27/11/2026.
 - Pas de limite de débit propre au connecteur (les écritures passent par les mêmes contrôles que Margo).
