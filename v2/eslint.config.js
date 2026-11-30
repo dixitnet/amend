@@ -158,7 +158,8 @@ const DESIGN_HORS_DESIGN = [
     message: 'style écrit hors de v2/design/ (règle 17)',
   },
   {
-    selector: "CallExpression[callee.object.property.name='style']",
+    selector:
+      "CallExpression[callee.object.property.name='style'][callee.property.name=/^(setProperty|removeProperty)$/]",
     message: 'style écrit hors de v2/design/ (règle 17)',
   },
   {

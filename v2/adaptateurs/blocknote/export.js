@@ -28,10 +28,10 @@ import { STYLE_SURLIGNE } from '../../extensions/surligne/index.js'
 import { TYPE_TABLE, texteEnLigne, titresDesBlocs } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
 
-/** Les blocs du texte de base, lus dans son fragment Yjs. */
 /** La marque d'un ajout suggéré dans le document affiché (`@y/prosemirror`, mode suggestion). */
 const AJOUT_SUGGERE = 'y-attributed-insert'
 
+/** Les blocs du texte de base, lus dans son fragment Yjs. */
 export const blocsDuTexte = (editeur, fragment) => yfragmentToBlocks(editeur, fragment)
 
 // L'exposant en Markdown : BlockNote passe par le HTML, dont la conversion
