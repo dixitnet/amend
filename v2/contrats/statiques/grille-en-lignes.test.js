@@ -5,7 +5,10 @@
 // grille. Le même livre avec un bloc de cinq points glissé dedans est refusé : le contrôle mord.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { BlockNoteEditor } from '@blocknote/core'
@@ -80,6 +83,33 @@ test('modèle en lignes : tout paragraphe commence sur une ligne de la grille', 
   const pdf = await compiler(MODELE_EN_LIGNES)
   assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-'))
   assert.ok(pages(pdf) >= 8, 'assez de pages pour des titres en haut et en bas de page')
+})
+
+test('notes de bas de page : hors grille, à leur propre interligne, plus serré que le pas du texte (30/11/2026)', async () => {
+  const m = MODELE_EN_LIGNES
+  // Une note de trois lignes, lue dans le PDF : l'écart entre deux lignes, comparé au pas. En briques, il le
+  // dépassait (18,7 pt pour un pas de 14 pt, mesuré le 30/11/2026) ; à l'interligne de Typst, 12,2 pt.
+  const source =
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+    p(`#"${phrase}Appel"#footnote[#"Notun."#linebreak()#"Notdeux."#linebreak()#"Nottrois."]#"."`) +
+    p()
+  const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+  const dossier = mkdtempSync(join(tmpdir(), 'notes-'))
+  try {
+    writeFileSync(join(dossier, 'a.pdf'), pdf)
+    const x = execFileSync('pdftotext', ['-bbox', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    const y = (mot) => Number(x.match(new RegExp(`yMin="([^"]*)"[^>]*>\\d*${mot}\\.?</word>`))?.[1])
+    const [a, b, c] = ['Notun', 'Notdeux', 'Nottrois'].map(y)
+    assert.ok([a, b, c].every(Number.isFinite), 'les trois lignes de la note, dans le PDF (pdftotext : poppler-utils)')
+    const { pas } = grille(m)
+    for (const ecart of [b - a, c - b])
+      assert.ok(
+        ecart > pas * 0.5 && ecart < pas * 0.9,
+        `interligne des notes : ${ecart.toFixed(2)} pt pour un pas de ${pas} pt`,
+      )
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
 })
 
 test('le contrôle mord : un bloc de cinq points glissé dans le livre met la suite hors grille', async () => {
