@@ -146,6 +146,26 @@ const valeursVisuelles = (message, motif = VALEUR_VISUELLE) => [
 const DESIGN_HORS_DESIGN = [
   ...valeursVisuelles('valeur de design (couleur, taille, variable CSS) hors de v2/design/ (règle 17)'),
   { selector: "JSXAttribute[name.name='className']", message: 'classe d’apparence hors de v2/design/ (règle 17)' },
+  // Le style écrit par le code (`el.style…`, `setAttribute('style', …)`) : l'attribut JSX `style` ne
+  // suffisait pas (audit complet du 29/11/2026, Garde-fous A6).
+  // (Écrire, pas lire : `style` est aussi le style d'une police, italique ou normal.)
+  {
+    selector: "AssignmentExpression > MemberExpression.left[property.name='style']",
+    message: 'style écrit hors de v2/design/ (règle 17)',
+  },
+  {
+    selector: "AssignmentExpression > MemberExpression.left[object.property.name='style']",
+    message: 'style écrit hors de v2/design/ (règle 17)',
+  },
+  {
+    selector:
+      "CallExpression[callee.object.property.name='style'][callee.property.name=/^(setProperty|removeProperty)$/]",
+    message: 'style écrit hors de v2/design/ (règle 17)',
+  },
+  {
+    selector: "CallExpression[callee.property.name='setAttribute'][arguments.0.value='style']",
+    message: 'style écrit hors de v2/design/ (règle 17)',
+  },
 ]
 /** Dans le design : Mantine sans réglage ; toute valeur passe par
  * design/reglages.js, sur décision notée dans l'ADR 0008 (règle 18). */

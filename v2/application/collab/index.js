@@ -23,15 +23,24 @@ const CONF = {
   delaiServeur: 5000,
 }
 
-/** Une question au serveur : réponse en JSON, ou `null` (refus) s'il ne répond
- * pas dans le délai ou répond une erreur. */
+/** Les réponses du serveur qui sont un refus ; toute autre erreur est une panne. */
+const REFUS = new Set([401, 403, 404])
+
+/** Une question au serveur : réponse en JSON, `null` pour un refus, ou une promesse rejetée s'il ne
+ * répond pas dans le délai ou répond une autre erreur (une panne, journalisée sans donnée personnelle).
+ * Comme Docs : une panne n'est pas un refus (Sylvain, 29/11/2026 : « A comme Docs »). */
 async function demander(url, entetes) {
+  let r
   try {
-    const r = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(CONF.delaiServeur) })
-    return r.ok ? await r.json() : null
-  } catch {
-    return null
+    r = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(CONF.delaiServeur) })
+  } catch (cause) {
+    console.error(`[collab] serveur injoignable (${cause?.name ?? 'erreur'})`)
+    throw new Error('serveur indisponible', { cause })
   }
+  if (r.ok) return r.json()
+  if (REFUS.has(r.status)) return null
+  console.error(`[collab] le serveur répond ${r.status}`)
+  throw new Error('serveur indisponible')
 }
 
 const identifier = async (cookie) => (cookie ? demander(`${CONF.serveur}/api/moi`, { cookie }) : null)

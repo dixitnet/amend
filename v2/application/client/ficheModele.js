@@ -40,7 +40,7 @@ const nombre = (n) => new Intl.NumberFormat(t.langue, { maximumFractionDigits: 1
 /** Une liste courte, sans « et » : « 11 pt, gras, centré ». */
 const enSuite = (parties) => parties.join(t('modeles.fiche.resume.suite'))
 /** Un blanc en lignes, la demie écrite « ½ ». */
-const demi = (n) => (n % 1 ? (n < 1 ? '½' : `${nombre(Math.floor(n))} ½`) : nombre(n))
+const demi = (n) => (n % 1 ? (n < 1 ? '½' : `${nombre(Math.floor(n))}\u00A0½`) : nombre(n))
 const minuscule = (texte) => texte.charAt(0).toLocaleLowerCase(t.langue) + texte.slice(1)
 
 /**

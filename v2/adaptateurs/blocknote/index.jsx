@@ -77,7 +77,7 @@ import {
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
 import { titresDe, titreCourant, allerAuTitre } from './plan.js'
-import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs } from './export.js'
+import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs, textesDuDocument } from './export.js'
 import { TYPE_TABLE } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
 import { dateDuJour, typographier, nfc, compter as compterTextes } from '../../domaine/index.js'
@@ -411,6 +411,7 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {object} p
  * @param {'editer' | 'corriger' | 'lire'} p.mode
  * @param {(ids: string[]) => Promise<Array<{ id: string, username: string, avatarUrl: string }>>} p.nomsDe
+ *   les noms des personnes (commentaires, versions) ; doit être stable
  * @param {{ service: object, capacites: readonly string[] } | null} [p.commentaires]
  * @param {(etat: { liste: ReturnType<typeof listeDesSuggestions>, nombre: number, enAttente: boolean, accepter: Function, refuser: Function, montrer: Function, toutAccepter: Function, toutRefuser: Function } | null) => void} [p.surSuggestions]
  *   `nombre` : en Éditer et Corriger, la longueur de la liste ; en Lire, un compte refait
@@ -451,7 +452,8 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {(selection: { de: string, a: string } | null) => void} [p.surSelection]
  *   rappelé quand la sélection change, en blocs (Margo, étape 8) ; doit être stable
  * @param {{ exposant?: { libelle: string, picto: any }, table?: { titre: string, description: string, profondeur: string, niveaux?: Record<number, string>, picto: any }, titre?: { titre: string, description: string, picto: any }, sousTitre?: { titre: string, description: string, picto: any }, legende?: { titre: string, description: string, picto: any } }} [p.textes]
- *   libellés et pictos de nos ajouts (exposant, table des matières), donnés par l'application
+ *   libellés et pictos de nos ajouts (exposant, surlignage, note, table des matières, titres, « Aa » du
+ *   format S), donnés par l'application ; doit être stable (il entre dans l'éditeur à sa création)
  * @param {(note: { texte: string, nouvelle: boolean, lectureSeule: boolean,
  *   enregistrer: (texte: string) => void, retirer: (() => void) | null, fermer: () => void } | null) => void} [p.surNote]
  *   une note de bas de page à lire, écrire ou retirer (12/11/2026) : l'application
@@ -463,7 +465,7 @@ function itemsDuMenu(editeur, table, textesTitres) {
  *   se pose dans la page, à l'endroit donné (le bandeau lui fait une place pendant qu'on écrit)
  * @param {Element | null} [p.emplacementBarre]  cet endroit, ou rien
  * @param {(fichier: File) => Promise<string>} [p.televerser] envoie une image et rend son
- *   adresse (\`uploadFile\` de BlockNote, comme Docs) ; absent : pas d'envoi de fichier
+ *   adresse (\`uploadFile\` de BlockNote, comme Docs) ; absent : pas d'envoi de fichier ; doit être stable
  */
 export function EditeurCollaboratif({
   contexte,
@@ -740,8 +742,12 @@ export function EditeurCollaboratif({
       const choisi = editeur.getSelectedText()
       surCompte({ total, selection: choisi.trim() ? compterTextes([choisi]) : null })
     }
+    // Lu sur le document affiché, sans conversion en blocs (30/11/2026 : la conversion d'un livre bloquait
+    // la page à chaque pause) ; l'historique montre une version, pas le texte : on recompte alors le texte.
     const recompter = () => {
-      total = compterBlocs(blocsDuTexte(editeur, contexte.fragment))
+      total = historique
+        ? compterBlocs(blocsDuTexte(editeur, contexte.fragment))
+        : compterTextes(textesDuDocument(editeur.prosemirrorState.doc))
       signaler()
     }
     recompter()
@@ -755,7 +761,7 @@ export function EditeurCollaboratif({
       arreterSelection()
       clearTimeout(minuterie)
     }
-  }, [editeur, contexte, surCompte])
+  }, [editeur, contexte, surCompte, historique])
 
   // Le nombre de fils ouverts, pour le compteur des tâches (Sylvain, 12/11/2026).
   useEffect(() => {

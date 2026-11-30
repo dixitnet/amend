@@ -24,8 +24,9 @@ import { creerOutils, SCHEMAS } from './margo.js'
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const LECTURE = { readOnlyHint: true, openWorldHint: false }
 const ECRITURE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
-/** Le paramètre `document` de chaque outil sur un document. */
-const DOCUMENT = { type: 'string', description: 'identifiant du document (outil « documents »)' }
+/** Le paramètre `document` de chaque outil sur un document ; sa description est une consigne, comme
+ * celles des outils (audit complet du 29/11/2026, Garde-fous A5 : texte en dur). */
+const DOCUMENT = () => ({ type: 'string', description: consigne('connecteur.parametres.document') })
 
 /** La capacité que demande chaque outil sur un document, et ce qu'il fait (lecture ou écriture). */
 const DROITS = {
@@ -53,7 +54,7 @@ const OUTILS = {
       {
         schema: {
           ...schema,
-          properties: { document: DOCUMENT, ...schema.properties },
+          properties: { document: DOCUMENT(), ...schema.properties },
           required: ['document', ...(schema.required ?? [])],
         },
         ...DROITS[nom],

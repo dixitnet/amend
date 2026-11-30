@@ -13,11 +13,23 @@ import { peutCommenter, typographier } from '../../domaine/index.js'
 
 const SUGGERE = 'y-attributed-insert'
 
-/** Un point de la sélection, en coordonnées du texte principal. */
+/** Un point de la sélection, en coordonnées du texte principal. Dans un tableau, le paragraphe de la
+ * cellule, adressé comme le fait le serveur (`tableau/ligne.colonne`, `.n` à partir du deuxième
+ * paragraphe de la cellule ; `idDeCellule`, serveur.js) : compter dans le tableau entier donnait une
+ * ancre fausse, et le commentaire d'un correcteur dans une cellule était refusé (audit complet du
+ * 29/11/2026, BlockNote A1). */
 function point($p) {
   let d = $p.depth
   while (d > 0 && $p.node(d - 1).type.name !== 'blockContainer') d--
   if (d === 0) return null
+  let blocId = $p.node(d - 1).attrs.id
+  if ($p.node(d).type.name === 'table') {
+    // Tableau, ligne, cellule, paragraphe : le point doit être dans le paragraphe d'une cellule.
+    if ($p.depth < d + 3) return null
+    const [ligne, colonne, rang] = [$p.index(d), $p.index(d + 1), $p.index(d + 2)]
+    blocId = `${blocId}/${ligne + 1}.${colonne + 1}${rang ? `.${rang + 1}` : ''}`
+    d += 3
+  }
   const contenu = $p.node(d)
   const jusqua = $p.pos - $p.start(d)
   let decalage = 0
@@ -25,7 +37,7 @@ function point($p) {
     if (debut >= jusqua || enfant.marks.some((m) => m.type.name === SUGGERE)) return
     decalage += enfant.isText ? Math.min(enfant.nodeSize, jusqua - debut) : 1
   })
-  return { blocId: $p.node(d - 1).attrs.id, decalage }
+  return { blocId, decalage }
 }
 
 /** La sélection de l'éditeur, en ancre pour le serveur ; `null` si impossible. */
@@ -49,6 +61,7 @@ function ancreDeLaSelection(editeur) {
 class AutorisationsFils extends ThreadStoreAuth {
   constructor(caps, idPersonne) {
     super()
+    this.idPersonne = idPersonne
     this.peut = (action, objet) => peutCommenter(caps, idPersonne, action, objet)
   }
   canCreateThread = () => this.peut('creer')
@@ -59,8 +72,14 @@ class AutorisationsFils extends ThreadStoreAuth {
   canDeleteThread = (f) => this.peut('supprimer', { auteur: f.auteur })
   canResolveThread = (f) => this.peut('resoudre', { auteur: f.auteur })
   canUnresolveThread = (f) => this.peut('resoudre', { auteur: f.auteur })
-  canAddReaction = () => this.peut('reagir')
-  canDeleteReaction = () => this.peut('reagir')
+  // BlockNote choisit entre ajouter et retirer une réaction d'après ces deux réponses, pour un emoji
+  // donné, et montre la pastille « choisie » d'après la seconde : comme `DefaultThreadStoreAuth`, elles
+  // disent si la personne a déjà cette réaction (sans emoji : la permission seule). Ignorer l'emoji
+  // empêchait de retirer sa réaction et montrait toutes les pastilles choisies (audit complet du
+  // 29/11/2026, BlockNote A3).
+  canAddReaction = (c, emoji) => this.peut('reagir') && (!emoji || !this.aDejaReagi(c, emoji))
+  canDeleteReaction = (c, emoji) => this.peut('reagir') && (!emoji || this.aDejaReagi(c, emoji))
+  aDejaReagi = (c, emoji) => (c?.reactions ?? []).some((r) => r.emoji === emoji && r.userIds.includes(this.idPersonne))
 }
 
 // Sans `resolvedBy` : BlockNote 0.57 lève une erreur en affichant un fil résolu

@@ -189,6 +189,34 @@ test('un modèle enregistré en lignes par page (avant le 15/11/2026) reçoit la
   assert.equal(double.grille.lignes, undefined)
 })
 
+test('compléter un modèle ne modifie ni ses valeurs ni le modèle de référence (audit complet du 29/11/2026)', () => {
+  // Un modèle de référence gelé en profondeur : toute écriture lèverait une erreur.
+  const geler = (o) => {
+    for (const v of Object.values(o)) if (v && typeof v === 'object') geler(v)
+    return Object.freeze(o)
+  }
+  const defaut = geler(structuredClone(MODELE))
+  const cas = [
+    // Sans marges, compté en lignes par page : la marge basse se déduit.
+    { grille: { corps: 10.5, interligne: 12.4, lignes: 31 } },
+    // Sans en-tête ni bibliographie : ils se déduisent du modèle.
+    (() => {
+      const v = structuredClone(MODELE)
+      delete v.enTete
+      delete v.styles.bibliographie
+      return v
+    })(),
+    // Un style inconnu du modèle de référence, compté en lignes blanches.
+    { styles: { inconnu: { lignesAvant: 1 }, texte: { lignesAvant: 1 } } },
+  ]
+  for (const valeurs of cas) {
+    const avant = structuredClone(valeurs)
+    completerModele(geler(valeurs), defaut)
+    assert.deepEqual(valeurs, avant)
+  }
+  assert.deepEqual(defaut, MODELE)
+})
+
 test('un modèle enregistré avant le 19/11/2026 : ce qui lui manque se déduit de lui, non du modèle de référence', () => {
   const ancien = structuredClone(MODELE)
   delete ancien.ouverture2

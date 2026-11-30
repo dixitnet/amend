@@ -41,7 +41,7 @@ export function boutonsGardesEnSuggestion(boutons) {
 // Au format S, la barre se pose dans le bandeau pendant qu'on écrit (Sylvain, 28/11/2026, après l'essai sur
 // l'iPhone : « bandeau titre clavier fermé / bandeau style clavier ouvert », puis « Ok dev sur la prod ») : elle
 // est courte, et « Aa » déplie le reste dessous. Les boutons qui restent dans la barre, par leur clé :
-export const BOUTONS_DE_LA_BARRE_COURTE = [
+const BOUTONS_DE_LA_BARRE_COURTE = [
   'boldStyleButton',
   'italicStyleButton',
   'surligneStyleButton',

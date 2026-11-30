@@ -4,6 +4,7 @@
 // ajouté entre deux blocs ; les mots se comptent aux blancs, deux blocs
 // voisins ne collant jamais leurs mots. Compté en NFC : une lettre accentuée
 // vaut un signe, même arrivée décomposée.
+import { signes as signesDe } from './margo.js'
 
 /**
  * @param {string[]} textes  le texte de chaque bloc, dans l'ordre
@@ -14,7 +15,7 @@ export function compter(textes) {
   let mots = 0
   for (const brut of textes) {
     const t = String(brut ?? '').normalize('NFC')
-    signes += [...t].length
+    signes += signesDe(t)
     const nus = t.trim()
     if (nus) mots += nus.split(/\s+/u).length
   }

@@ -14,11 +14,22 @@
 // blocs sont lus dans le document Yjs, pas dans l'affichage de l'éditeur.
 import { yfragmentToBlocks } from '@blocknote/core/y'
 import { TypstExporter, typstDefaultSchemaMappings } from '@blocknote/xl-typst-exporter'
-import { gabaritTypst, nfc, compter, entreesTable, profondeurTable, chaineTypst } from '../../domaine/index.js'
+import {
+  gabaritTypst,
+  nfc,
+  compter,
+  entreesTable,
+  profondeurTable,
+  chaineTypst,
+  typeImage,
+} from '../../domaine/index.js'
 import { TYPE_NOTE } from '../../extensions/note/index.js'
 import { STYLE_SURLIGNE } from '../../extensions/surligne/index.js'
 import { TYPE_TABLE, texteEnLigne, titresDesBlocs } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
+
+/** La marque d'un ajout suggéré dans le document affiché (`@y/prosemirror`, mode suggestion). */
+const AJOUT_SUGGERE = 'y-attributed-insert'
 
 /** Les blocs du texte de base, lus dans son fragment Yjs. */
 export const blocsDuTexte = (editeur, fragment) => yfragmentToBlocks(editeur, fragment)
@@ -178,6 +189,30 @@ export function textesDesBlocs(blocs) {
 /** Signes (espaces compris) et mots du texte de base (domaine, `compter`). */
 export const compterBlocs = (blocs) => compter(textesDesBlocs(blocs))
 
+/**
+ * Les mêmes textes que `textesDesBlocs`, lus directement sur le document affiché par l'éditeur
+ * (ProseMirror), sans le convertir en blocs : la conversion d'un livre entier coûtait 130 ms à chaque
+ * pause de la frappe, et autour de 500 ms sur un processeur de téléphone (mesure du 30/11/2026 ; audit
+ * complet du 29/11/2026, BlockNote A11). Le texte de base : sans les ajouts suggérés, avec ce qu'une
+ * suppression suggérée garde encore ; un retour à la ligne compte comme dans les blocs (« \n »), une
+ * note de bas de page pour rien.
+ */
+export function textesDuDocument(doc) {
+  const textes = []
+  doc.descendants((n) => {
+    if (!n.isTextblock) return true
+    let t = ''
+    n.forEach((c) => {
+      if (c.isText) {
+        if (!c.marks.some((m) => m.type.name === AJOUT_SUGGERE)) t += c.text
+      } else if (c.type.name === 'hardBreak') t += '\n'
+    })
+    textes.push(t)
+    return false
+  })
+  return textes
+}
+
 /** Les correspondances Typst de BlockNote, plus l'exposant (`super` de Typst)
  * et la note de bas de page (`footnote` de Typst, 12/11/2026). */
 const CORRESPONDANCES = {
@@ -196,13 +231,18 @@ const CORRESPONDANCES = {
 
 const LISTES = { bulletListItem: 'list', numberedListItem: 'enum' }
 
-/** Le fichier d'une image : vide si la réponse est en erreur, si le réseau
- * échoue ou si 15 s ne suffisent pas ; le bloc de l'image est alors omis
+/** Le fichier d'une image : vide si la réponse est en erreur, si ce n'est pas une
+ * image (une page d'erreur servie en 200 : audit complet du 29/11/2026), si le
+ * réseau échoue ou si 15 s ne suffisent pas ; le bloc de l'image est alors omis
  * (voir `parcourir`) au lieu de bloquer ou de faire échouer l'export. */
 export async function chargerFichier(url) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(15000) })
-    return r.ok ? await r.blob() : new Blob([])
+    if (!r.ok) return new Blob([])
+    const fichier = await r.blob()
+    if (fichier.type.startsWith('image/')) return fichier
+    // Sans type annoncé : ses premiers octets le disent (PNG, JPEG, GIF).
+    return typeImage(new Uint8Array(await fichier.slice(0, 16).arrayBuffer())) ? fichier : new Blob([])
   } catch {
     return new Blob([])
   }

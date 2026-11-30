@@ -76,13 +76,13 @@
           },
           {
             "liste": [
-              "**Modifier**\u202F: il écrit directement dans le texte\u202F;",
-              "**Suggérer**\u202F: ses changements deviennent des suggestions\u202F;",
-              "**Relire**\u202F: il voit les suggestions et les accepte ou les refuse."
+              "**Éditer**\u202F: il écrit directement dans le texte\u202F;",
+              "**Corriger**\u202F: ses changements deviennent des suggestions, qu’un éditeur accepte ou refuse\u202F;",
+              "**Lire**\u202F: le texte seul, sans les suggestions ni les commentaires."
             ]
           },
           {
-            "p": "Un correcteur est toujours en suggestion. Le volet «\u00A0Modifications\u00A0» liste les suggestions, avec «\u00A0Accepter\u00A0» et «\u00A0Refuser\u00A0» pour chacune, ou pour toutes."
+            "p": "Un correcteur écrit toujours en mode Corriger (ou lit, en mode Lire). L’onglet «\u00A0Corrections\u00A0» liste les suggestions, avec «\u00A0Accepter\u00A0» et «\u00A0Refuser\u00A0» pour chacune, ou pour toutes."
           },
           {
             "p": "Pour commenter, sélectionnez un passage et ajoutez un commentaire. On peut y répondre, réagir, le résoudre et le rouvrir."
@@ -117,7 +117,7 @@
         "titre": "Margo, l’IA",
         "blocs": [
           {
-            "p": "Dans l’onglet «\u00A0Margo (IA)\u00A0», demandez à Margo de relire, de corriger ou de commenter, sur la sélection ou sur tout le texte. Ses corrections arrivent en suggestions, dans «\u00A0Modifications\u00A0», à accepter ou refuser\u202F: elle n’écrit jamais directement dans le texte."
+            "p": "Dans l’onglet «\u00A0Margo (IA)\u00A0», demandez à Margo de relire, de corriger ou de commenter, sur la sélection ou sur tout le texte. Ses corrections arrivent en suggestions, dans «\u00A0Corrections\u00A0», à accepter ou refuser\u202F: elle n’écrit jamais directement dans le texte."
           },
           {
             "aRelire": "Qui a accès à Margo, et dans quelles limites (en signes)."
@@ -147,7 +147,7 @@
         "titre": "Sur téléphone et tablette",
         "blocs": [
           {
-            "p": "Sur un écran tactile, le document s’ouvre en lecture\u202F; touchez le texte pour le modifier, puis «\u00A0Terminer\u00A0». Les volets s’ouvrent par les boutons du bandeau. Sur téléphone, l’historique n’est pas disponible."
+            "p": "Sur un écran tactile, le document s’ouvre en lecture\u202F; touchez le texte pour le modifier, puis «\u00A0Terminer\u00A0». Les volets s’ouvrent par les boutons du bandeau. Sur téléphone, pendant que vous écrivez, la barre de mise en forme prend la place du titre («\u00A0Aa\u00A0» ouvre les styles)\u202F; la coche «\u00A0Terminer\u00A0» rend le bandeau, son menu et la relecture. Sur téléphone, l’historique n’est pas disponible."
           }
         ]
       }

@@ -363,7 +363,8 @@ export function PictoCompte({ role, nombre, occupe = false }) {
   const reglage =
     nombre || !occupe ? REGLAGES.nombreSuggestions : { ...REGLAGES.nombreSuggestions, ...REGLAGES.margoOccupe }
   return (
-    <Indicator {...reglage} label={nombre} disabled={!nombre && !occupe} processing={Boolean(occupe)}>
+    // Pas de « 0 » dans la pastille animée de Margo (Mantine montre le zéro ; audit complet du 29/11/2026).
+    <Indicator {...reglage} label={nombre || undefined} disabled={!nombre && !occupe} processing={Boolean(occupe)}>
       <PictoDe role={role} />
     </Indicator>
   )

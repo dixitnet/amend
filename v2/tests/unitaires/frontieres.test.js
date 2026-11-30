@@ -129,6 +129,13 @@ test('aucune valeur de design hors de v2/design/ : couleur, taille, variable CSS
   ])
     await refuse(chemin, code, valeur)
   await refuse('application/client/X.jsx', 'export const X = () => <p className="rouge" />', /classe d’apparence/)
+  // Le style écrit par le code (audit complet du 29/11/2026).
+  await refuse('application/client/x.js', "export const f = (el) => { el.style.color = 'inherit' }", /style écrit/)
+  await refuse('adaptateurs/blocknote/x.js', "export const f = (el) => el.setAttribute('style', 'x')", /style écrit/)
+  await refuse('application/client/x.js', "export const f = (el) => el.style.setProperty('--a', '1')", /style écrit/)
+  // Lire n'est pas écrire : le style d'une police (italique, normal), une propriété lue.
+  await accepte('application/serveur/x.js', 'export const f = (a) => a.style')
+  await accepte('application/client/x.js', "export const f = (el) => el.style.getPropertyValue('--a')")
   // Le texte ordinaire passe : un nom de document, une adresse.
   await accepte('application/client/x.js', "export const a = location.hash.slice(1) + '#essai'")
 })

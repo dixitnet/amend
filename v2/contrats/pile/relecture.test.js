@@ -143,6 +143,90 @@ test('commentaire du correcteur : l’ancre, posée par le serveur, se voit chez
   await fermer()
 })
 
+test('commentaire du correcteur dans une cellule de tableau : l’ancre se pose dans la cellule (audit complet du 29/11/2026)', async () => {
+  const doc = docTest('commentaire-tableau')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Avant le tableau.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('/tableau')
+  await p.locator('.bn-suggestion-menu-item').first().waitFor()
+  await p.keyboard.press('Enter')
+  await p.locator('.bn-editor table').waitFor()
+  await p.keyboard.press('Tab')
+  await p.keyboard.type('Une cour au soleil')
+  const c = await ouvrir('Carla', doc, { role: 'correcteur' })
+  await c.locator('.bn-editor table').getByText('Une cour au soleil').waitFor()
+  // « cour », dans la deuxième cellule de la première ligne.
+  await c.evaluate(() => {
+    const cellule = [...document.querySelectorAll('.bn-editor table td, .bn-editor table th')].find((e) =>
+      e.textContent.includes('Une cour au soleil'),
+    )
+    const t = document.createTreeWalker(cellule, NodeFilter.SHOW_TEXT).nextNode()
+    const i = t.textContent.indexOf('cour')
+    const r = document.createRange()
+    r.setStart(t, i)
+    r.setEnd(t, i + 4)
+    const s = window.getSelection()
+    s.removeAllRanges()
+    s.addRange(r)
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+  await attendre(800)
+  await c.locator('.bn-formatting-toolbar button[aria-label="Ajouter un commentaire"]').click()
+  await attendre(400)
+  await c.keyboard.type('Quelle cour ?')
+  await c.keyboard.press('Control+Enter')
+  for (const t0 = Date.now(); Date.now() - t0 < 10000; await attendre(200))
+    if ((await p.locator('.bn-thread-mark').count()) > 0) break
+  assert.deepEqual(
+    await p.evaluate(() => [...document.querySelectorAll('.bn-thread-mark')].map((e) => e.textContent)),
+    ['cour'],
+    'le passage commenté, dans la cellule',
+  )
+  assert.equal(
+    await c.getByText(/pas pu être rattaché|Sélectionnez d’abord|Le passage a changé/).count(),
+    0,
+    'aucun refus chez le correcteur',
+  )
+  await p.context().close()
+  await c.context().close()
+})
+
+test('compteur du bandeau : le texte de base, sans les ajouts suggérés, avec ce qu’une suppression suggérée garde (30/11/2026)', async () => {
+  const { p, c, fermer } = await relecture('compteur-suggestions')
+  const compteur = (page) =>
+    page
+      .locator('.amend-coquille-bandeau')
+      .getByText(/\d+ mots?$/)
+      .innerText()
+      .catch(() => '')
+  const attendreCompte = async (page, motif) => {
+    for (const t0 = Date.now(); Date.now() - t0 < 8000; await attendre(200))
+      if (motif.test(await compteur(page))) return
+  }
+  await attendreCompte(p, /^29 signes, 6 mots$/)
+  // Carla ajoute, puis supprime, en suggestions : le texte de base ne change pas.
+  await c.click('.bn-inline-content')
+  await c.keyboard.press('End')
+  await attendre(300)
+  await c.keyboard.type(' Ajout de Carla')
+  await attendrePanneau(p, /Carla ajoute/)
+  await c.keyboard.press('Home')
+  for (let i = 0; i < 3; i++) await c.keyboard.press('Shift+ArrowRight')
+  await c.keyboard.press('Delete')
+  await attendrePanneau(p, /Carla supprime/)
+  // Une frappe de Paule ailleurs fait recompter ; le compte suit le texte de base, chez l'une et chez l'autre.
+  await p.click('.bn-inline-content')
+  await p.keyboard.press('End')
+  await p.keyboard.type(' Fin.')
+  for (const page of [p, c]) {
+    await attendreCompte(page, /^34 signes, 7 mots$/)
+    assert.match(await compteur(page), /^34 signes, 7 mots$/)
+  }
+  await fermer()
+})
+
 test('présence : l’éditrice voit le correcteur ; le lecteur voit sans être vu', async () => {
   const { doc, p, c, fermer } = await relecture('presence')
   const l = await ouvrir('Lucie', doc, { role: 'lecteur' })

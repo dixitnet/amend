@@ -189,7 +189,9 @@ export function verifierModele(modele, regles) {
 /** Un modèle enregistré, complété par les valeurs d'un modèle de référence pour
  * ce qui lui manque (un réglage ajouté depuis qu'il a été enregistré). */
 export function completerModele(valeurs, defaut) {
-  const complet = fusionner(valeurs, defaut)
+  // Une copie : la fusion partage les objets du modèle de référence et des valeurs, que la suite modifie
+  // (audit complet du 29/11/2026, Domaine 1 : un appel altérait le modèle servi aux suivants).
+  const complet = structuredClone(fusionner(valeurs, defaut))
   // Un modèle compté en lignes (27/11/2026) n'a rien à reprendre de l'ancienne façon.
   if (estEnLignes(complet)) return complet
   // Un modèle enregistré en lignes par page (avant le 15/11/2026) : la marge

@@ -52,6 +52,9 @@
     "document": "{id} : « {titre} » (rôle : {role})",
     "introuvable": "document introuvable, ou que la personne ne peut pas lire",
     "interdit": "la personne n’a pas ce droit sur ce document",
+    "parametres": {
+      "document": "identifiant du document (outil « documents »)"
+    },
     "outils": {
       "documents": "La liste des documents de la personne : identifiant, titre et son rôle sur chacun. À appeler en premier.",
       "plan": "Le plan d’un document : nombre de blocs, de signes et de mots, et ses titres avec leur numéro de bloc.",

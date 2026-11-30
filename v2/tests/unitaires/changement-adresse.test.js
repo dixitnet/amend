@@ -89,7 +89,13 @@ test('changement d’adresse : le retour en arrière remet les deux fichiers d�
   try {
     assert.equal(m.lancer('--retour').code, 1, 'rien à remettre avant le changement')
     m.lancer()
-    const r = m.lancer('--retour')
+    // Sans « oui », rien n'est remis ; ce qui changerait est montré, les noms des réglages sans leur valeur.
+    const sans = m.lancer('--retour')
+    assert.equal(sans.code, 1, sans.sortie)
+    assert.match(sans.sortie, /réglages qui changeraient \(noms seuls\) : V2_ADRESSE V2_COLLAB_URL V2_ORIGINES/)
+    assert.doesNotMatch(sans.sortie, /V2_SECRET|abc/, 'aucune valeur de v2.env')
+    assert.notDeepEqual(m.lire(), { caddy: CADDY, env: ENV })
+    const r = m.lancer('--retour', '--oui')
     assert.equal(r.code, 0, r.sortie)
     assert.deepEqual(m.lire(), { caddy: CADDY, env: ENV })
   } finally {
@@ -110,6 +116,9 @@ test('changement d’adresse : après le 31/12/2026, le renvoi se retire ; jamai
     assert.doesNotMatch(caddy, /^v2\.amend\.ink \{/m)
     assert.match(caddy, /^app\.amend\.ink \{/m)
     assert.match(caddy, /^www\.amend\.ink \{/m)
+    // Les copies d'avant le changement, qui gardaient d'anciens réglages, sont supprimées.
+    assert.match(r.sortie, /copies \.avant-adresse supprimées/)
+    assert.equal(m.lancer('--retour', '--oui').code, 1, 'plus rien à remettre')
   } finally {
     m.fermer()
   }
@@ -168,6 +177,20 @@ test('changement d’adresse : un renvoi posé en 301 (avant le 21/11/2026) pass
     } finally {
       copie.fermer()
     }
+  } finally {
+    m.fermer()
+  }
+})
+
+test('changement d’adresse : l’ancienne adresse déjà en renvoi, sans bloc pour la nouvelle : refus, rien n’est écrit (audit du 29/11/2026)', () => {
+  const renvoi = 'v2.amend.ink {\n    redir https://app.amend.ink{uri} 308\n}\n'
+  const caddy = `www.amend.ink {\n    reverse_proxy localhost:3000\n}\n\n${renvoi}`
+  const m = monter(caddy)
+  try {
+    const r = m.lancer()
+    assert.equal(r.code, 1, r.sortie)
+    assert.match(r.sortie, /déjà un renvoi/)
+    assert.deepEqual(m.lire(), { caddy, env: ENV })
   } finally {
     m.fermer()
   }

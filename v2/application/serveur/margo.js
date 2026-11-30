@@ -340,7 +340,7 @@ export function creerMargo({
   }
 }
 
-export async function lireEtat(collaboration, docId, auteur = AUTEUR_MARGO) {
+async function lireEtat(collaboration, docId, auteur = AUTEUR_MARGO) {
   const [texte, suggestions] = await Promise.all([
     collaboration.lireTexte(docId),
     collaboration.lireSuggestions(docId, auteur),
