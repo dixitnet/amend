@@ -19,7 +19,7 @@ Docs joue une seule suite Playwright dans Chromium, WebKit et Firefox, les même
 - **Trois navigateurs** : Chromium, WebKit (Safari), Firefox.
 - **Trois formats d'écran** : L (Mac, 1 440 × 900), M (iPad en portrait, 820 × 1 180, tactile), S (iPhone, 390 × 844, tactile).
 - **Huit familles** de scénarios (`v2/exploitation/campagne/scenarios-<famille>.mjs`) : `editeur` (A), `suivi` (B), `correcteurs` (C), `commentaires` (D), `roles` (E), `robustesse` (F), `historique` (G), `complements` (H). Chaque scénario est joué **trois fois**, sur un document neuf (les défauts de synchronisation ne se montrent pas à chaque fois).
-- **En ligne** : les mêmes familles contre `v2.amend.ink`, avec les comptes d'essai, sous Chromium et en format L seulement, une famille à la fois (pour ne pas charger le VPS).
+- **En ligne** : les mêmes familles contre `app.amend.ink` (`v2.amend.ink` jusqu’au 21/11/2026), avec les comptes d’essai, sous Chromium et en format L seulement, une famille à la fois (pour ne pas charger le VPS).
 
 ## Les statuts d'un scénario
 
