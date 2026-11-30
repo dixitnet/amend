@@ -293,7 +293,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
       // Le numéro d'une page : son rang, décalé du premier numéro choisi ; zéro ou moins ne s'affiche pas, ni en bas
       // de page ni dans la table des matières (Sylvain, 30/11/2026 : « les numéros de page doivent pouvoir commencer
       // à 0 et même en négatif »). Le compteur de Typst ne descend pas sous zéro : on décale l'affichage.
-      `numbering: n => if n + ${decalage} > 0 { str(n + ${decalage}) }, ` +
+      (decalage ? `numbering: n => if n + ${decalage} > 0 { str(n + ${decalage}) }, ` : '') +
       `margin: (top: ${mm(marges.haut)}, bottom: ${mm(margeBas)} - ${pt(JEU)}, inside: ${mm(marges.interieure)}, outside: ${mm(marges.exterieure)}), ` +
       `footer-descent: amend-pas + ${pt(JEU)}, header-ascent: amend-pas, ` +
       (enBas

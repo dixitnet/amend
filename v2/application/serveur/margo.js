@@ -53,7 +53,9 @@ const RECHERCHE_MAX = 20
 const HISTORIQUE_MAX = 40
 
 /** Les blocs que Margo et Claude peuvent ajouter, en suggestions (30/11/2026) : les blocs à texte, dont l'ajout
- * s'accepte ou se refuse un à un (essai du 30/11/2026, `docs/v2-tests/essai-blocs-2026-11-30.md`). */
+ * s'accepte ou se refuse un à un (essai du 30/11/2026, `docs/v2-tests/essai-blocs-2026-11-30.md`).
+ * Leurs noms sont repris dans les consignes des outils (`outils.ajouter`, `connecteur.outils.ajouter`) :
+ * les tenir à jour ensemble (audit partiel du 30/11/2026). */
 const TYPES_AJOUTABLES = Object.freeze({
   paragraphe: { type: 'paragraph' },
   titre1: { type: 'heading', props: { level: 1 } },

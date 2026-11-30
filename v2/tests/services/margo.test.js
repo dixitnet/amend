@@ -371,6 +371,7 @@ t3('ajouter des blocs entiers (30/11/2026) : en suggestions, à leur place et av
   const doc = await nouveauDocument([
     { id: 'p1', type: 'paragraph', content: [tx('Premier paragraphe.')] },
     { id: 'p2', type: 'paragraph', content: [tx('Second paragraphe.')] },
+    { id: 'l1', type: 'bulletListItem', content: [tx('Un point')] },
   ])
   const recus = []
   scenario = [
@@ -388,6 +389,8 @@ t3('ajouter des blocs entiers (30/11/2026) : en suggestions, à leur place et av
               { apres: 1, type: 'tableau', texte: 'X' },
               { apres: 2, type: 'liste', texte: '  ' },
               { apres: 2, type: 'paragraphe', texte: 'Voir ⟦1⟧.' },
+              // Après un élément de liste : un autre, à sa suite.
+              { apres: 3, type: 'liste', texte: 'Un autre point' },
             ],
           },
         },
@@ -400,11 +403,11 @@ t3('ajouter des blocs entiers (30/11/2026) : en suggestions, à leur place et av
     recus[0],
     /^1\. posée\n2\. posée\n3\. posée\n4\. refusé : ce numéro de bloc n’existe pas\n5\. refusé : ce type de bloc ne s’ajoute pas[^\n]*\n6\. refusé : le texte à ajouter est vide\n7\. refusé : le texte proposé contient un repère de note/,
   )
-  assert.equal(fin(r.evenements).corrections, 3)
+  assert.equal(fin(r.evenements).corrections, 4)
   // Le texte principal ne change pas ; avec les suggestions, les blocs à leur place, dans l'ordre demandé, typographiés.
   assert.deepEqual(
     blocsATexteDe(await interne.lireTexte(doc)).map((b) => b.texte),
-    ['Premier paragraphe.', 'Second paragraphe.'],
+    ['Premier paragraphe.', 'Second paragraphe.', 'Un point'],
   )
   const propose = blocsATexteDe(await interne.lireTexte(doc), await interne.lireSuggestions(doc))
   assert.deepEqual(
@@ -416,6 +419,8 @@ t3('ajouter des blocs entiers (30/11/2026) : en suggestions, à leur place et av
       ['paragraph', null, 'Ligne une.'],
       ['paragraph', null, 'Ligne deux\u00a0: la suite'],
       ['paragraph', null, 'Second paragraphe.'],
+      ['bulletListItem', null, 'Un point'],
+      ['bulletListItem', null, 'Un autre point'],
     ],
   )
 })
