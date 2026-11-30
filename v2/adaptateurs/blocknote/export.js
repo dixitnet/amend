@@ -365,7 +365,14 @@ async function parcourir(exportateur, blocs, racine = true) {
         // Une image occupe toute la largeur de la page hors marges (Sylvain,
         // 14/11/2026, règle du gabarit) : on retire la largeur que BlockNote lui
         // donne (`previewWidth` de l'éditeur, en points, qui déborde de la page).
-        if (!vide) sortie.push(typst.replace(/(image\("[^"]+"), width: [^,)]+/g, '$1'))
+        // Les filets d'un tableau sont noirs, comme le texte (Sylvain, 30/11/2026 : « traits en noir ») :
+        // la couleur gris clair de BlockNote laisse la place à celle du gabarit (`amend-filet`).
+        if (!vide)
+          sortie.push(
+            typst
+              .replace(/(image\("[^"]+"), width: [^,)]+/g, '$1')
+              .replace(/(\bstroke: [^,)]*?)\s*\+\s*luma\(\d+\)/g, '$1 + amend-filet'),
+          )
       } catch {
         // Un bloc que BlockNote ne sait pas exporter est omis de même.
       }
