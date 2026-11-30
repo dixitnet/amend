@@ -203,6 +203,8 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
   const c2 = { debut: 'continuer', ...modele.ouverture2 }
   const ouvre2 = c2.debut !== 'continuer'
   const f = { position: 'bas-centre', depart: 1, ouverture: true, ouverture2: true, ...modele.folio }
+  // Le décalage du numéro de page : un premier numéro qui n'est pas un entier compte pour 1.
+  const decalage = (Number.isInteger(f.depart) ? f.depart : 1) - 1
   const enTete = { gauche: 'rien', droite: 'rien', italique: true, petitesCapitales: false, ...modele.enTete }
   const justifie = texte.alignement === 'justifie'
   const L = (n) => pt(n * pas)
@@ -288,6 +290,10 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#let amend-pas = ${pt(pas)}`,
     // L'en-tête et le numéro de page : sur la grille, à une ligne blanche du texte.
     `#set page(width: ${mm(page.largeur)}, height: ${mm(page.hauteur)}, ` +
+      // Le numéro d'une page : son rang, décalé du premier numéro choisi ; zéro ou moins ne s'affiche pas, ni en bas
+      // de page ni dans la table des matières (Sylvain, 30/11/2026 : « les numéros de page doivent pouvoir commencer
+      // à 0 et même en négatif »). Le compteur de Typst ne descend pas sous zéro : on décale l'affichage.
+      `numbering: n => if n + ${decalage} > 0 { str(n + ${decalage}) }, ` +
       `margin: (top: ${mm(marges.haut)}, bottom: ${mm(margeBas)} - ${pt(JEU)}, inside: ${mm(marges.interieure)}, outside: ${mm(marges.exterieure)}), ` +
       `footer-descent: amend-pas + ${pt(JEU)}, header-ascent: amend-pas, ` +
       (enBas
@@ -368,7 +374,6 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#show heading.where(level: 2): it => ${titreMesure('titre2', 'it.body', c2.debut)}`,
     `#show heading.where(level: 1): it => ${titreMesure('titre1', 'it.body', c.debut)}`,
   )
-  if (Number.isInteger(f.depart) && f.depart > 1) lignes.push(`#counter(page).update(${f.depart})`)
   return lignes.join('\n') + '\n'
 }
 
