@@ -28,4 +28,15 @@ test('site : ni script ni ressource externe, un texte piégé est échappé', ()
     assert.doesNotMatch(html, /<script|<link|<img|style=/i)
     assert.doesNotMatch(html, /[\u00A0\u202F]/, 'les espaces insécables sont en entités')
   }
+  // Un catalogue piégé : l'adresse de contact, celle de l'application et l'ancre d'une section sont
+  // échappées comme les textes (audit complet du 29/11/2026).
+  const piege = '"><script>x</script>'
+  const c = JSON.parse(readFileSync(new URL('../../i18n/site/fr.json', import.meta.url), 'utf8'))
+  c.contact = piege
+  c.application = piege
+  c.aide.sections[0].id = piege
+  for (const html of [accueil('fr', c), aide('fr', c)]) {
+    assert.doesNotMatch(html, /<script/)
+    assert.match(html, /&quot;&gt;&lt;script&gt;/)
+  }
 })
