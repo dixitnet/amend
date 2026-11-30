@@ -245,3 +245,10 @@ Sylvain (« comment sont traités le style des textes dans un tableau ? », puis
 
 Sylvain (« supprimer les lignes avant et après les images dans l'export pdf ») : une image occupe toujours un nombre entier de lignes, mais **sans la ligne de blanc** que le lot 1 répartissait autour (choix 2 du § 11) ; l'image est **calée en haut, sur la ligne**, et le complément nécessaire pour rester sur la grille (moins d'une ligne) passe **en dessous** (Sylvain, même jour : « l'image doit être alignée sur la ligne du haut, le blanc nécessaire jusqu'à la ligne suivante passe en dessous »). Les tableaux gardent leur ligne de blanc. Contrat : une ligne, une image de deux lignes, la ligne suivante trois lignes plus bas ; une image d'une ligne et demie commence juste sous la ligne qui la précède.
 
+## La marge de pied redevient le réglage (30/11/2026)
+
+Sylvain (« dans les marges du modèle, on devrait avoir la marge du bas + le nombre de lignes déduits », puis le choix « Régler la marge du bas ») : **la marge de pied se règle, dans « Marges », et le nombre de lignes par page s'en déduit** (autant de lignes entières qu'il en tient ; le reste, moins d'une ligne, s'ajoute au pied). Renverse le § 6 et la décision du 27/11/2026 (« le nombre de lignes par page redevient le réglage »). La ligne « Hauteur du texte » de la fiche disparaît ; le résumé des marges dit « tête …, intérieure …, extérieure …, pied … mm · N lignes par page ».
+
+- Reprise sans changement de page : un modèle enregistré avec son nombre de lignes reçoit la marge de pied qui le redonne (arrondie à 0,1 mm vers le bas), à la lecture et une fois pour toutes au démarrage du serveur ; les cinq modèles livrés aussi. Même nombre de lignes, même marge réelle : le livre de référence est inchangé.
+- La conversion des modèles en points produit désormais une marge de pied.
+

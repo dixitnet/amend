@@ -283,7 +283,9 @@ export function creerModeles(ctx) {
     const { regles } = await sources()
     let convertis = 0
     for (const m of tous) {
-      if (!m.valeurs || estEnLignes(m.valeurs)) continue
+      // À convertir : un modèle en points, ou en lignes mais encore réglé par son nombre de lignes par page
+      // (la marge de pied est le réglage depuis le 30/11/2026 ; `completerModele` la pose).
+      if (!m.valeurs || (estEnLignes(m.valeurs) && !Number.isFinite(m.valeurs.grille?.lignes))) continue
       const valeurs = completerModele(valeursEnLignes(m.valeurs, HAUTEUR_TITRE_DU_LIVRE), CODE.get(ID_CODE))
       const v = verifierModele(valeurs, regles)
       if (!v.ok) {

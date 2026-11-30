@@ -57,7 +57,8 @@ test('les réglages ouverts : sans doublon, chacun dans une rubrique, la même f
   )
   // Ce que la grille stricte ne règle plus (plan, § 7).
   for (const cle of [
-    'marges.bas',
+    // Le nombre de lignes par page ne se règle plus : il vient de la marge de pied (30/11/2026).
+    'grille.lignes',
     'folio.bas',
     'chapitre.ligneTitre',
     'enTete.police',
@@ -101,10 +102,16 @@ test('un blanc se règle par demi-ligne : une autre valeur est refusée', () => 
     reglage: 'styles.titre3.blancAvant',
   })
   assert.equal(regler({ 'styles.titre3.blancApres': -0.5 }).ok, false)
-  assert.equal(regler({ 'grille.lignes': 50.5 }).ok, false, 'un nombre entier de lignes par page')
-  // Plus de lignes que la page n'en contient : modèle impossible.
-  assert.deepEqual(regler({ 'grille.lignes': 80 }), { ok: false, code: 'modele-impossible', raison: 'lignes' })
-  assert.equal(regler({ 'marges.bas': 20 }).code, 'reglage-inconnu', 'la marge basse ne se règle plus')
+  // La marge de pied se règle (30/11/2026) ; le nombre de lignes s'en déduit, et ne se règle plus.
+  assert.equal(regler({ 'marges.bas': 36.7 }).ok, true)
+  assert.equal(grille(regler({ 'marges.bas': 36.7 }).modele).lignes, 48)
+  // Une marge de pied qui ne laisse aucune ligne : modèle impossible.
+  assert.deepEqual(regler({ 'page.hauteur': 100, 'marges.bas': 80 }), {
+    ok: false,
+    code: 'modele-impossible',
+    raison: 'lignes',
+  })
+  assert.equal(regler({ 'grille.lignes': 50 }).code, 'reglage-inconnu', 'le nombre de lignes ne se règle plus')
 })
 
 test('formats de base (Sylvain, 15/11/2026) : A5 et livre de poche, au format et à la grille standards', () => {

@@ -77,9 +77,8 @@ export function rubriquesDeLaFiche(champ) {
         {
           cle: 'marges',
           nom: t('modeles.fiche.marges'),
-          rangs: [rang('marges.haut', 'marges.interieure', 'marges.exterieure')],
+          rangs: [rang('marges.haut', 'marges.interieure', 'marges.exterieure', 'marges.bas')],
         },
-        { cle: 'hauteur', nom: t('modeles.fiche.hauteur'), rangs: [rang('grille.lignes')] },
       ],
     },
     {
@@ -166,20 +165,18 @@ export function lectureDeLaFiche(complet, regles, optionsDe) {
   }
   const resumes = {
     format: (v) => t('modeles.format', { largeur: v['page.largeur'], hauteur: v['page.hauteur'] }),
-    marges: (v) =>
-      t('modeles.fiche.resume.marges', {
+    // La marge de pied réglée, puis le nombre de lignes par page qui s'en déduit (Sylvain, 30/11/2026).
+    marges: (v) => {
+      const m = modeleDe(v)
+      const marges = t('modeles.fiche.resume.marges', {
         haut: v['marges.haut'],
         interieure: v['marges.interieure'],
         exterieure: v['marges.exterieure'],
-      }),
-    hauteur: (v) => {
-      const m = modeleDe(v)
+        bas: v['marges.bas'],
+      })
       return m
-        ? t('modeles.fiche.resume.hauteur', {
-            lignes: v['grille.lignes'],
-            pied: Math.round(grille(m).margeBas * 10) / 10,
-          })
-        : t('modeles.fiche.resume.lignes', { lignes: v['grille.lignes'] })
+        ? [marges, t('modeles.fiche.resume.lignes', { lignes: grille(m).lignes })].join(t('modeles.fiche.resume.puis'))
+        : marges
     },
     caractere: (v) =>
       t('modeles.fiche.resume.caractere', {
@@ -216,8 +213,10 @@ export function lectureDeLaFiche(complet, regles, optionsDe) {
           ]),
   }
   const notes = {
-    marges: () => [{ texte: t('modeles.fiche.note.pied') }],
-    hauteur: (v) => (modeleDe(v) ? [] : [{ texte: messageErreur(t, 'modele-impossible'), alerte: true }]),
+    marges: (v) => [
+      { texte: t('modeles.fiche.note.pied') },
+      ...(modeleDe(v) ? [] : [{ texte: messageErreur(t, 'modele-impossible'), alerte: true }]),
+    ],
     caractere: () => [{ texte: t('modeles.fiche.note.pas') }],
     paragraphes: () => [{ texte: t('modeles.fiche.note.alinea') }],
     enTetes: () => [{ texte: t('modeles.fiche.note.enTetes') }],

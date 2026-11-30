@@ -179,12 +179,10 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
   await page.getByRole('switch', { name: 'Numéro de page sur une page ouverte par un titre 2' }).waitFor()
   await ligne(/^En-têtes\s*à gauche.: rien · à droite.: rien/).click()
   await page.getByRole('group', { name: 'Allure' }).getByText('Petites capitales').waitFor()
-  // Plus de lignes que la page n'en contient : le modèle est impossible, la fiche le dit.
-  await ligne(/^Hauteur du texte\s*50 lignes par page · pied de/).click()
-  await page.getByRole('textbox', { name: 'Lignes par page' }).fill('90')
-  await page.getByText(/Ce modèle de mise en page est impossible/).waitFor()
-  await page.getByRole('textbox', { name: 'Lignes par page' }).fill('48')
-  await ligne(/^Hauteur du texte\s*48 lignes par page · pied de/).waitFor()
+  // La marge de pied se règle ; le nombre de lignes par page s'en déduit (30/11/2026).
+  await ligne(/^Marges\s*tête 23,2, intérieure 20, extérieure 20, pied 26,8 mm · 50 lignes par page/).click()
+  await page.getByRole('textbox', { name: 'Marge de pied (mm)' }).fill('36,7')
+  await ligne(/^Marges\s*tête 23,2, intérieure 20, extérieure 20, pied 36,7 mm · 48 lignes par page/).waitFor()
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   // De retour : le document, avec la liste des modèles rouverte.
   const liste = page.getByRole('dialog', { name: 'Modèles de mise en page' })
@@ -202,14 +200,14 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
   assert.equal(regle.ouverture2.debut, 'belle-page', 'le début du titre 2 est enregistré')
   assert.deepEqual(
     [
-      regle.grille.lignes,
+      regle.marges.bas,
       regle.styles.titre3.police,
       regle.styles.titre3.corps,
       regle.styles.titre3.blancAvant,
       regle.styles.titre3.blancApres,
     ],
-    [48, 'Inter', 13, 1.5, 0.5],
-    'les lignes par page, la police et les blancs du titre 3 sont enregistrés',
+    [36.7, 'Inter', 13, 1.5, 0.5],
+    'la marge de pied, la police et les blancs du titre 3 sont enregistrés',
   )
   assert.equal(vue.retenu, vue.choisi)
 })

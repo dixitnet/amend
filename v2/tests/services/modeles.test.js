@@ -12,6 +12,7 @@ import { ouvrirComptes } from '../../adaptateurs/postgres/comptes.js'
 import { ouvrirCommentaires } from '../../adaptateurs/postgres/index.js'
 import { creerCourrier } from '../../adaptateurs/courrier/index.js'
 import { REPRISE_EN_POINTS } from '../donnees/modeles-en-points.js'
+import { grille } from '../../domaine/index.js'
 
 let comptes, commentaires, serveur, base
 const courrier = creerCourrier({ expediteur: 'amend.ink <x@y.fr>' })
@@ -133,8 +134,8 @@ test('modèles d’équipe : le gestionnaire crée et règle ; les écarts sont 
   assert.equal(statut, 201)
   const refus = await appel('PUT', `${base}/${m.id}`, {
     cookie: gaelle.cookie,
-    // Soixante lignes de 14 pt ne tiennent pas dans 100 mm.
-    corps: { reglages: { 'page.hauteur': 100, 'grille.lignes': 60 } },
+    // Une marge de pied plus haute que la page ne laisse aucune ligne.
+    corps: { reglages: { 'page.hauteur': 100, 'marges.bas': 80 } },
   })
   assert.equal(refus.statut, 400)
   assert.deepEqual(refus.json, { code: 'modele-impossible', reglage: null, raison: 'lignes' })
@@ -299,7 +300,7 @@ test('modèles de l’instance : l’administrateur les crée et règle tout ; u
     ...a,
     corps: {
       reglages: {
-        'grille.lignes': 48,
+        'marges.bas': 36.7,
         'styles.titre1.blancAvant': 2.5,
         separateur: 'trait',
         'styles.legende.corps': 8,
@@ -314,7 +315,7 @@ test('modèles de l’instance : l’administrateur les crée et règle tout ; u
   assert.equal(hors.json.code, 'reglage-hors-bornes')
   let liste = (await appel('GET', '/api/admin/modeles', a)).json
   assert.equal(liste.modeleCode.id, 'a4')
-  assert.equal(liste.modeles.find((m) => m.id === i.id).complet.grille.lignes, 48)
+  assert.equal(grille(liste.modeles.find((m) => m.id === i.id).complet).lignes, 48)
   // Une équipe part du modèle de l'instance (une copie) et règle ce qu'elle veut.
   const { json: m } = await appel('POST', `/api/equipes/${eq.id}/modeles`, {
     ...g,
@@ -322,7 +323,7 @@ test('modèles de l’instance : l’administrateur les crée et règle tout ; u
   })
   await appel('PUT', `/api/equipes/${eq.id}/modeles/${m.id}`, {
     ...g,
-    corps: { reglages: { 'page.largeur': 150, 'grille.lignes': 46 } },
+    corps: { reglages: { 'page.largeur': 150, 'marges.bas': 46.6 } },
   })
   const vueEquipe = (await appel('GET', `/api/equipes/${eq.id}`, g)).json
   assert.ok(
@@ -331,12 +332,12 @@ test('modèles de l’instance : l’administrateur les crée et règle tout ; u
   )
   const complet = () => modelesDu(marc, doc.id).then((v) => v.modeles.find((x) => x.id === m.id).complet)
   assert.deepEqual(
-    await complet().then((c) => [c.page.largeur, c.grille.lignes, c.separateur, c.styles.legende.corps]),
+    await complet().then((c) => [c.page.largeur, grille(c).lignes, c.separateur, c.styles.legende.corps]),
     [150, 46, 'trait', 8],
   )
   // Après la copie, plus de filiation : une correction du modèle de l'instance n'atteint pas la copie.
-  await appel('PUT', `/api/admin/modeles/${i.id}`, { ...a, corps: { reglages: { 'grille.lignes': 44 } } })
-  assert.equal((await complet()).grille.lignes, 46)
+  await appel('PUT', `/api/admin/modeles/${i.id}`, { ...a, corps: { reglages: { 'marges.bas': 56.4 } } })
+  assert.equal(grille(await complet()).lignes, 46)
   // Le défaut de l'instance, puis sa suppression.
   const avant = await comptes.reglage('modeles.defaut')
   try {
@@ -364,8 +365,9 @@ test('un modèle enregistré en points est servi en lignes, puis converti une fo
     // Avant la conversion, le serveur l'envoie déjà compté en lignes.
     const vue = (await appel('GET', `/api/equipes/${eq.id}`, { cookie: gaelle.cookie })).json
     const servi = vue.modeles.find((x) => x.id === id).complet
-    assert.deepEqual([servi.regle, servi.grille.lignes, servi.styles.titre3.blancAvant], ['lignes', 33, 1.5])
-    assert.equal(servi.marges.bas, undefined)
+    assert.deepEqual([servi.regle, grille(servi).lignes, servi.styles.titre3.blancAvant], ['lignes', 33, 1.5])
+    // Le nombre de lignes est tenu par la marge de pied, le réglage depuis le 30/11/2026.
+    assert.equal(servi.grille.lignes, undefined)
     // Au démarrage, il est enregistré en lignes ; une seconde fois, rien ne change.
     await serveur.reprendreModeles()
     const converti = (await comptes.modele(id)).valeurs

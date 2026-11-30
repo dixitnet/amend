@@ -489,12 +489,12 @@
       "marges": {
         "haut": "Marge de tête (mm)",
         "interieure": "Marge intérieure (mm)",
-        "exterieure": "Marge extérieure (mm)"
+        "exterieure": "Marge extérieure (mm)",
+        "bas": "Marge de pied (mm)"
       },
       "grille": {
         "corps": "Corps du texte (pt)",
-        "interligne": "Interligne (pt)",
-        "lignes": "Lignes par page"
+        "interligne": "Interligne (pt)"
       },
       "chapitre": {
         "debut": "Titre 1\u00A0: début",
@@ -600,7 +600,6 @@
     "fiche": {
       "format": "Format",
       "marges": "Marges",
-      "hauteur": "Hauteur du texte",
       "caractere": "Caractère",
       "paragraphes": "Paragraphes",
       "enTetes": "En-têtes",
@@ -613,8 +612,7 @@
         "suite": ", ",
         "puis": " · ",
         "sansBlanc": "sans blanc",
-        "marges": "tête {haut, number}, intérieure {interieure, number}, extérieure {exterieure, number} mm",
-        "hauteur": "{lignes, plural, one {# ligne} other {# lignes}} par page · pied de {pied, number} mm",
+        "marges": "tête {haut, number}, intérieure {interieure, number}, extérieure {exterieure, number}, pied {bas, number} mm",
         "lignes": "{lignes, plural, one {# ligne} other {# lignes}} par page",
         "caractere": "{police}, {corps} / {interligne} pt",
         "cesure": "mots coupés",
@@ -627,7 +625,7 @@
         "sansOuverture": "pas sur les ouvertures"
       },
       "note": {
-        "pied": "La marge de pied ne se règle pas\u00A0: elle vient du nombre de lignes par page.",
+        "pied": "Le nombre de lignes par page vient de la marge de pied\u00A0: autant de lignes entières qu’il en tient, le reste s’ajoute au pied.",
         "pas": "L’interligne du texte est le pas de la grille\u00A0: toutes les lignes du livre s’y posent.",
         "alinea": "L’alinéa sert aussi de retrait à la citation et de retrait suspendu à la bibliographie.",
         "enTetes": "L’en-tête se pose à une ligne blanche du texte. Il n’y en a pas sur une page d’ouverture.",
