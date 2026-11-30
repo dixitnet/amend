@@ -55,8 +55,10 @@ const LIVRE =
   `#table(columns: (auto, auto), stroke: 0.5pt + luma(200), inset: 6pt, [#"Année"], [#"Titre"], [#"1967"], [#"Petit conte"])\n\n` +
   `#amend-legende[#"Tableau 1 : une légende."]\n\n` +
   p() +
-  // Un bloc d'une hauteur quelconque, à la place d'une image (même traitement : `amend-entier`).
+  // Un bloc d'une hauteur quelconque, à la place d'un tableau, puis d'une image (sans ligne de blanc).
   `#amend-entier(rect(width: 100%, height: 83pt))\n\n` +
+  p() +
+  `#amend-entier(rect(width: 100%, height: 83pt), blanc: 0, haut: true)\n\n` +
   p() +
   Array.from(
     { length: 18 },
@@ -115,6 +117,30 @@ test('notes de bas de page : hors grille, à leur propre interligne, plus serré
   } finally {
     rmSync(dossier, { recursive: true, force: true })
   }
+})
+
+test('image (30/11/2026) : sans ligne de blanc, calée en haut sur la ligne, le complément dessous, le texte qui suit sur la grille', async () => {
+  const m = MODELE_EN_LIGNES
+  const { pas } = grille(m)
+  // Une ligne de texte, une « image » d'exactement deux lignes, une ligne : la seconde est trois lignes plus bas.
+  const ligne = (n) => `#metadata(none)<l${n}>#"Ligne."\n\n`
+  const mesure =
+    `#context { let a = query(<l1>).first().location().position().y; let b = query(<l2>).first().location().position().y; ` +
+    `let n = (b - a) / ${pas}pt; assert(calc.abs(n - 3) < 0.01, message: "lignes entre les deux : " + str(calc.round(n, digits: 2))) }\n`
+  const source =
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+    ligne(1) +
+    `#amend-entier(rect(width: 100%, height: ${2 * pas}pt), blanc: 0, haut: true)\n\n` +
+    ligne(2) +
+    `#amend-entier([#rect(width: 100%, height: ${1.5 * pas}pt)<image-basse>], blanc: 0, haut: true)\n\n` +
+    ligne(3) +
+    mesure +
+    // Une image d'une ligne et demie : en haut, juste sous la ligne 2 ; la demi-ligne qui manque passe dessous.
+    `#context { let haut = query(<image-basse>).first().location().position().y; let l2 = query(<l2>).first().location().position().y; ` +
+    `let l3 = query(<l3>).first().location().position().y; ` +
+    `assert(calc.abs((haut - l2) / ${pas}pt - 1) < 0.01, message: "l'image n'est pas calée en haut : " + str((haut - l2) / ${pas}pt)); ` +
+    `assert(calc.abs((l3 - l2) / ${pas}pt - 3) < 0.01, message: "ligne suivante : " + str((l3 - l2) / ${pas}pt)) }\n`
+  await compilerPdf(source, { polices: polices(m), wasm: wasm() })
 })
 
 test('le contrôle mord : un bloc de cinq points glissé dans le livre met la suite hors grille', async () => {

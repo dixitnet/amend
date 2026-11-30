@@ -189,6 +189,24 @@ test('un modèle enregistré en lignes par page (avant le 15/11/2026) reçoit la
   assert.equal(double.grille.lignes, undefined)
 })
 
+test('un modèle en lignes enregistré avec son nombre de lignes par page : la marge de pied qui le redonne est posée (30/11/2026)', async () => {
+  const { MODELE_EN_LIGNES } = await import('../donnees/modele-en-lignes.js')
+  const avant = grille(MODELE_EN_LIGNES)
+  const c = completerModele(structuredClone(MODELE_EN_LIGNES), MODELE_EN_LIGNES)
+  assert.equal(c.grille.lignes, undefined, 'plus de nombre de lignes enregistré')
+  assert.ok(Number.isFinite(c.marges.bas))
+  const apres = grille(c)
+  assert.equal(apres.lignes, avant.lignes, 'même nombre de lignes')
+  assert.ok(Math.abs(apres.margeBas - avant.margeBas) < 1e-9, 'même marge de pied réelle : même page')
+  // Les deux à la fois (une donnée incohérente) : la marge de pied fait foi, c'est le réglage.
+  const lesDeux = { ...c, marges: { ...c.marges }, grille: { ...c.grille, lignes: avant.lignes + 5 } }
+  assert.equal(grille(lesDeux).lignes, avant.lignes)
+  assert.equal(completerModele(lesDeux, MODELE_EN_LIGNES).grille.lignes, undefined)
+  // Une marge de pied un peu plus grande : une ligne de moins, le reste s'ajoute au pied.
+  const moins = grille({ ...c, marges: { ...c.marges, bas: c.marges.bas + 2 } })
+  assert.equal(moins.lignes, avant.lignes - 1)
+})
+
 test('compléter un modèle ne modifie ni ses valeurs ni le modèle de référence (audit complet du 29/11/2026)', () => {
   // Un modèle de référence gelé en profondeur : toute écriture lèverait une erreur.
   const geler = (o) => {
@@ -247,6 +265,6 @@ test('un modèle enregistré avant le 19/11/2026 : ce qui lui manque se déduit 
   assert.equal(completerModele({ ...ancien, enTete: { ...ancien.enTete, corps: 8 } }, defaut).enTete.corps, 8)
   // Complété ainsi, il se convertit en un modèle en lignes valide, aux lignes par page d'alors.
   const enLignes = valeursEnLignes(c, 1.15)
-  assert.equal(enLignes.grille.lignes, lignesQuiTiennent(c))
+  assert.equal(grille(enLignes).lignes, lignesQuiTiennent(c))
   assert.doesNotThrow(() => grille(enLignes))
 })

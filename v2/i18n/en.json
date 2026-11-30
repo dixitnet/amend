@@ -489,12 +489,12 @@
       "marges": {
         "haut": "Top margin (mm)",
         "interieure": "Inside margin (mm)",
-        "exterieure": "Outside margin (mm)"
+        "exterieure": "Outside margin (mm)",
+        "bas": "Bottom margin (mm)"
       },
       "grille": {
         "corps": "Text size (pt)",
-        "interligne": "Line spacing (pt)",
-        "lignes": "Lines per page"
+        "interligne": "Line spacing (pt)"
       },
       "chapitre": {
         "debut": "Heading 1: start",
@@ -600,7 +600,6 @@
     "fiche": {
       "format": "Size",
       "marges": "Margins",
-      "hauteur": "Text height",
       "caractere": "Typeface",
       "paragraphes": "Paragraphs",
       "enTetes": "Running heads",
@@ -613,8 +612,7 @@
         "suite": ", ",
         "puis": " · ",
         "sansBlanc": "no space",
-        "marges": "top {haut, number}, inside {interieure, number}, outside {exterieure, number} mm",
-        "hauteur": "{lignes, plural, one {# line} other {# lines}} per page · bottom margin {pied, number} mm",
+        "marges": "top {haut, number}, inside {interieure, number}, outside {exterieure, number}, bottom {bas, number} mm",
         "lignes": "{lignes, plural, one {# line} other {# lines}} per page",
         "caractere": "{police}, {corps} / {interligne} pt",
         "cesure": "hyphenated",
@@ -627,7 +625,7 @@
         "sansOuverture": "not on opening pages"
       },
       "note": {
-        "pied": "The bottom margin is not set directly: it follows from the number of lines per page.",
+        "pied": "The number of lines per page follows from the bottom margin: as many whole lines as fit, the remainder is added to the bottom margin.",
         "pas": "The line spacing of the text is the step of the grid: every line of the book sits on it.",
         "alinea": "The indent is also the left indent of block quotes and the hanging indent of the bibliography.",
         "enTetes": "The running head sits one blank line above the text. Opening pages have none.",

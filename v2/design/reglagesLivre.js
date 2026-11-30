@@ -97,8 +97,8 @@ const REGLABLES = [
   mm('marges.haut', 'page'),
   mm('marges.interieure', 'page'),
   mm('marges.exterieure', 'page'),
-  // Le nombre de lignes par page : la marge de pied s'en déduit (Sylvain, 27/11/2026, qui renverse le 15/11).
-  { cle: 'grille.lignes', groupe: 'page', type: 'entier', min: 1, max: 200 },
+  // La marge de pied : le nombre de lignes par page s'en déduit (Sylvain, 30/11/2026, qui renverse le 27/11).
+  mm('marges.bas', 'page'),
   // Le texte courant : son corps est celui de la grille, son interligne en est le pas.
   { cle: 'styles.texte.police', groupe: 'texte', type: 'police' },
   { cle: 'grille.corps', groupe: 'texte', type: 'nombre', unite: 'pt', min: 5, max: 96, pas: 0.5 },
@@ -168,11 +168,12 @@ export const REGLAGES_LIVRE = {
         haut: 23.2,
         interieure: 20,
         exterieure: 20,
+        // 50 lignes par page (le nombre de lignes s'en déduit depuis le 30/11/2026).
+        bas: 26.8,
       },
       grille: {
         corps: 11,
         interligne: 14,
-        lignes: 50,
         hauteurTitre: HAUTEUR_TITRE,
       },
       folio: {
@@ -339,11 +340,12 @@ export const REGLAGES_LIVRE = {
           haut: 16.6,
           interieure: 13,
           exterieure: 13,
+          // 31 lignes par page (le nombre de lignes s'en déduit depuis le 30/11/2026).
+          bas: 27.7,
         },
         grille: {
           corps: 10.5,
           interligne: 12.4,
-          lignes: 31,
           hauteurTitre: HAUTEUR_TITRE,
         },
         folio: {
@@ -508,11 +510,12 @@ export const REGLAGES_LIVRE = {
           haut: 18.2,
           interieure: 20,
           exterieure: 15,
+          // 34 lignes par page (le nombre de lignes s'en déduit depuis le 30/11/2026).
+          bas: 23.8,
         },
         grille: {
           corps: 11,
           interligne: 14,
-          lignes: 34,
           hauteurTitre: HAUTEUR_TITRE,
         },
         folio: {
@@ -676,11 +679,12 @@ export const REGLAGES_LIVRE = {
           haut: 12.4,
           interieure: 15,
           exterieure: 11,
+          // 35 lignes par page (le nombre de lignes s'en déduit depuis le 30/11/2026).
+          bas: 17.4,
         },
         grille: {
           corps: 9.5,
           interligne: 12,
-          lignes: 35,
           hauteurTitre: HAUTEUR_TITRE,
         },
         folio: {
@@ -845,11 +849,12 @@ export const REGLAGES_LIVRE = {
           haut: 23.2,
           interieure: 21,
           exterieure: 18,
+          // 33 lignes par page (le nombre de lignes s'en déduit depuis le 30/11/2026).
+          bas: 33.8,
         },
         grille: {
           corps: 11,
           interligne: 14,
-          lignes: 33,
           hauteurTitre: HAUTEUR_TITRE,
         },
         folio: {

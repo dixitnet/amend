@@ -7,6 +7,7 @@ import {
   verifierModele,
   lignesQuiTiennent,
   estEnLignes,
+  grille,
 } from '../../domaine/index.js'
 import { REGLES_MODELES } from '../../design/livre.js'
 import { MODELES_EN_POINTS, REPRISE_EN_POINTS } from '../donnees/modeles-en-points.js'
@@ -19,15 +20,15 @@ test('« A4 simple » en points devient un modèle en lignes valide : mêmes lig
   const m = versModeleEnLignes(avant, 1.15)
   assert.equal(estEnLignes(m), true)
   assert.equal(verifierModele(m, REGLES_MODELES).ok, true)
-  assert.equal(m.grille.lignes, lignesQuiTiennent(avant))
+  assert.equal(grille(m).lignes, lignesQuiTiennent(avant))
   // Hier : la marge de tête plus 0,8 corps ; aujourd'hui : la marge de tête plus un pas.
   const mm = (pt) => pt / (72 / 25.4)
   assert.ok(Math.abs(m.marges.haut + mm(14) - (avant.marges.haut + mm(0.8 * 11))) < 0.06)
   // Un blanc en points : ce qu'il ajoutait à l'espace ordinaire (3 pt), en demi-lignes de 14 pt.
   assert.deepEqual([m.styles.titre3.blancAvant, m.styles.titre3.blancApres], [1, 0], '17 pt et 3 pt')
   assert.deepEqual([m.styles.titre.blancAvant, m.styles.titre.blancApres], [0.5, 1], '9,8 pt et 15,2 pt')
-  // Ce que la grille stricte ne règle plus n'est pas repris.
-  assert.equal(m.marges.bas, undefined)
+  // Les lignes par page sont tenues par la marge de pied (le réglage depuis le 30/11/2026).
+  assert.equal(m.grille.lignes, undefined)
   assert.equal(m.folio.bas, undefined)
   assert.equal(m.enTete.police, undefined)
   assert.equal(m.styles.citation.retrait, undefined)

@@ -7,7 +7,7 @@
 // les points que valait une ligne blanche. Le gabarit en points, lui, a été retiré.
 
 import { PT_PAR_MM, chaineTypst } from './ecritureTypst.js'
-import { estEnLignes, grilleEnLignes, gabaritEnLignes } from './miseEnPageLignes.js'
+import { estEnLignes, grilleEnLignes, gabaritEnLignes, margeBasPourLignesEnBriques } from './miseEnPageLignes.js'
 
 export { chaineTypst }
 
@@ -192,8 +192,14 @@ export function completerModele(valeurs, defaut) {
   // Une copie : la fusion partage les objets du modèle de référence et des valeurs, que la suite modifie
   // (audit complet du 29/11/2026, Domaine 1 : un appel altérait le modèle servi aux suivants).
   const complet = structuredClone(fusionner(valeurs, defaut))
-  // Un modèle compté en lignes (27/11/2026) n'a rien à reprendre de l'ancienne façon.
-  if (estEnLignes(complet)) return complet
+  // Un modèle compté en lignes (27/11/2026) n'a rien à reprendre de l'ancienne façon, sauf son nombre de lignes
+  // par page : depuis le 30/11/2026, la marge de pied est le réglage ; celle qui redonne ces lignes est posée.
+  if (estEnLignes(complet)) {
+    if (Number.isFinite(valeurs?.grille?.lignes) && !Number.isFinite(valeurs?.marges?.bas))
+      complet.marges.bas = margeBasPourLignesEnBriques(complet, valeurs.grille.lignes)
+    if (Number.isFinite(complet.marges?.bas)) delete complet.grille.lignes
+    return complet
+  }
   // Un modèle enregistré en lignes par page (avant le 15/11/2026) : la marge
   // basse qui laisse ce nombre de lignes remplace celle du modèle de référence.
   if (Number.isFinite(valeurs?.grille?.lignes)) {
