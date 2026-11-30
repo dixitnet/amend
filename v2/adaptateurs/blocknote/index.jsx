@@ -77,7 +77,7 @@ import {
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
 import { titresDe, titreCourant, allerAuTitre } from './plan.js'
-import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs } from './export.js'
+import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs, textesDuDocument } from './export.js'
 import { TYPE_TABLE } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
 import { dateDuJour, typographier, nfc, compter as compterTextes } from '../../domaine/index.js'
@@ -742,8 +742,12 @@ export function EditeurCollaboratif({
       const choisi = editeur.getSelectedText()
       surCompte({ total, selection: choisi.trim() ? compterTextes([choisi]) : null })
     }
+    // Lu sur le document affiché, sans conversion en blocs (30/11/2026 : la conversion d'un livre bloquait
+    // la page à chaque pause) ; l'historique montre une version, pas le texte : on recompte alors le texte.
     const recompter = () => {
-      total = compterBlocs(blocsDuTexte(editeur, contexte.fragment))
+      total = historique
+        ? compterBlocs(blocsDuTexte(editeur, contexte.fragment))
+        : compterTextes(textesDuDocument(editeur.prosemirrorState.doc))
       signaler()
     }
     recompter()
@@ -757,7 +761,7 @@ export function EditeurCollaboratif({
       arreterSelection()
       clearTimeout(minuterie)
     }
-  }, [editeur, contexte, surCompte])
+  }, [editeur, contexte, surCompte, historique])
 
   // Le nombre de fils ouverts, pour le compteur des tâches (Sylvain, 12/11/2026).
   useEffect(() => {

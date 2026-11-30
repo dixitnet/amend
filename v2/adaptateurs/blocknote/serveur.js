@@ -14,7 +14,7 @@ import { TYPE_NOTE } from '../../extensions/note/index.js'
 let editeur = null
 // Avec l'extension des commentaires, pour que le schéma ait leur marque
 // (`comment`) ; son magasin de fils ne sert à rien ici.
-const editeurSansVue = () =>
+export const editeurSansVue = () =>
   (editeur ??= BlockNoteEditor.create({
     schema: schemaLivre,
     extensions: [

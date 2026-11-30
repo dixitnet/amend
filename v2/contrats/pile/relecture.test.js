@@ -193,6 +193,40 @@ test('commentaire du correcteur dans une cellule de tableau : l’ancre se pose 
   await c.context().close()
 })
 
+test('compteur du bandeau : le texte de base, sans les ajouts suggérés, avec ce qu’une suppression suggérée garde (30/11/2026)', async () => {
+  const { p, c, fermer } = await relecture('compteur-suggestions')
+  const compteur = (page) =>
+    page
+      .locator('.amend-coquille-bandeau')
+      .getByText(/\d+ mots?$/)
+      .innerText()
+      .catch(() => '')
+  const attendreCompte = async (page, motif) => {
+    for (const t0 = Date.now(); Date.now() - t0 < 8000; await attendre(200))
+      if (motif.test(await compteur(page))) return
+  }
+  await attendreCompte(p, /^29 signes, 6 mots$/)
+  // Carla ajoute, puis supprime, en suggestions : le texte de base ne change pas.
+  await c.click('.bn-inline-content')
+  await c.keyboard.press('End')
+  await attendre(300)
+  await c.keyboard.type(' Ajout de Carla')
+  await attendrePanneau(p, /Carla ajoute/)
+  await c.keyboard.press('Home')
+  for (let i = 0; i < 3; i++) await c.keyboard.press('Shift+ArrowRight')
+  await c.keyboard.press('Delete')
+  await attendrePanneau(p, /Carla supprime/)
+  // Une frappe de Paule ailleurs fait recompter ; le compte suit le texte de base, chez l'une et chez l'autre.
+  await p.click('.bn-inline-content')
+  await p.keyboard.press('End')
+  await p.keyboard.type(' Fin.')
+  for (const page of [p, c]) {
+    await attendreCompte(page, /^34 signes, 7 mots$/)
+    assert.match(await compteur(page), /^34 signes, 7 mots$/)
+  }
+  await fermer()
+})
+
 test('présence : l’éditrice voit le correcteur ; le lecteur voit sans être vu', async () => {
   const { doc, p, c, fermer } = await relecture('presence')
   const l = await ouvrir('Lucie', doc, { role: 'lecteur' })

@@ -29,6 +29,9 @@ import { TYPE_TABLE, texteEnLigne, titresDesBlocs } from '../../extensions/table
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
 
 /** Les blocs du texte de base, lus dans son fragment Yjs. */
+/** La marque d'un ajout suggéré dans le document affiché (`@y/prosemirror`, mode suggestion). */
+const AJOUT_SUGGERE = 'y-attributed-insert'
+
 export const blocsDuTexte = (editeur, fragment) => yfragmentToBlocks(editeur, fragment)
 
 // L'exposant en Markdown : BlockNote passe par le HTML, dont la conversion
@@ -185,6 +188,30 @@ export function textesDesBlocs(blocs) {
 
 /** Signes (espaces compris) et mots du texte de base (domaine, `compter`). */
 export const compterBlocs = (blocs) => compter(textesDesBlocs(blocs))
+
+/**
+ * Les mêmes textes que `textesDesBlocs`, lus directement sur le document affiché par l'éditeur
+ * (ProseMirror), sans le convertir en blocs : la conversion d'un livre entier coûtait 130 ms à chaque
+ * pause de la frappe, et autour de 500 ms sur un processeur de téléphone (mesure du 30/11/2026 ; audit
+ * complet du 29/11/2026, BlockNote A11). Le texte de base : sans les ajouts suggérés, avec ce qu'une
+ * suppression suggérée garde encore ; un retour à la ligne compte comme dans les blocs (« \n »), une
+ * note de bas de page pour rien.
+ */
+export function textesDuDocument(doc) {
+  const textes = []
+  doc.descendants((n) => {
+    if (!n.isTextblock) return true
+    let t = ''
+    n.forEach((c) => {
+      if (c.isText) {
+        if (!c.marks.some((m) => m.type.name === AJOUT_SUGGERE)) t += c.text
+      } else if (c.type.name === 'hardBreak') t += '\n'
+    })
+    textes.push(t)
+    return false
+  })
+  return textes
+}
 
 /** Les correspondances Typst de BlockNote, plus l'exposant (`super` de Typst)
  * et la note de bas de page (`footnote` de Typst, 12/11/2026). */
