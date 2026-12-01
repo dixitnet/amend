@@ -171,13 +171,14 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
       libelle: t('documents.nomEquipe'),
       valider: (nom) => agir(() => envoyerJson('POST', '/api/equipes', { nom }))(),
     })
-  // « Nouveau document » : à côté du document ouvert, si l'on peut y écrire ;
-  // sinon à la racine de Mes documents.
-  const courant = tous.find((d) => d.id === docId)
-  const lieuCourant =
-    courant && courant.section !== 'partage' && modifiable(courant.equipe)
-      ? { equipe: courant.equipe, dossier: courant.dossier ?? null }
-      : { equipe: null, dossier: null }
+  // « Nouveau » du haut du volet : le document ou le dossier se crée à la racine de Mes documents, quel que
+  // soit le document ouvert (Sylvain, 01/12/2026 ; comme le « Nouveau doc » de Docs) ; ailleurs, par le menu
+  // « … » du lieu (Mes documents, une équipe, un dossier).
+  const MES_DOCUMENTS = { equipe: null, dossier: null }
+  const actionsMesDocuments = [
+    { cle: 'nouveau', libelle: t('documents.nouveau'), picto: 'nouveau', surClic: () => creerDocument(MES_DOCUMENTS) },
+    { cle: 'dossier', libelle: t('documents.nouveauDossier'), picto: 'dossier', surClic: () => creerDossier(null) },
+  ]
 
   const deplacerDocument = (d) => {
     const equipe = d.equipe
@@ -529,7 +530,14 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
             },
           ]
         : []),
-      { cle: 'mes', nom: t('documents.mesDocuments'), picto: 'moi', ouvert: true, enfants: mes.enfants },
+      {
+        cle: 'mes',
+        nom: t('documents.mesDocuments'),
+        picto: 'moi',
+        ouvert: true,
+        enfants: mes.enfants,
+        actions: actionsMesDocuments,
+      },
       ...Object.values(equipes)
         .sort((a, b) => a.equipe.nom.localeCompare(b.equipe.nom, t.langue))
         .map((v) => {
@@ -589,7 +597,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
               cle: 'nouveau',
               libelle: t('documents.nouveau'),
               picto: 'nouveau',
-              surClic: () => creerDocument(lieuCourant),
+              surClic: () => creerDocument(MES_DOCUMENTS),
             },
             { cle: 'note', libelle: t('documents.nouvelleNote'), picto: 'note', surClic: creerNote },
             {
