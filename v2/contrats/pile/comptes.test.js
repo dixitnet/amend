@@ -181,6 +181,13 @@ test('Mes documents (01/12/2026) : son menu « … » crée un document ou un do
   const parLeMenu = decodeURIComponent(new URL(p.url()).hash.slice(1))
   await (await voletDocuments(p)).locator(`a[href="#${parLeMenu}"]`).first().waitFor()
   assert.equal(await dossier.locator(`a[href="#${parLeMenu}"]`).count(), 0)
+  // Et un dossier, par le même menu.
+  const second = `Second ${randomUUID().slice(0, 4)}`
+  await (await voletDocuments(p)).getByRole('button', { name: 'Actions sur « Mes documents »' }).click()
+  await p.getByRole('menuitem', { name: 'Nouveau dossier' }).click()
+  await p.getByRole('textbox', { name: 'Nom du dossier' }).fill(second)
+  await p.getByRole('button', { name: 'Valider' }).click()
+  await (await voletDocuments(p)).getByRole('button', { name: second, exact: true }).waitFor()
   await p.context().close()
 })
 
