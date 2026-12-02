@@ -38,6 +38,12 @@ test('chaque message de chaque langue se formate (pseudo-langue comprise)', () =
     avant: 'loin',
     apres: 'à l’écart',
     titre: 'La gare',
+    jours: 30,
+    comptes: 12,
+    actifs7: 3,
+    actifs30: 7,
+    nouveaux7: 0,
+    total: 3,
     role: 'correcteur',
     nom: 'Carla',
     courriel: 'carla@exemple.fr',
@@ -113,6 +119,12 @@ test('la pseudo-langue allonge d’au moins 30 % et encadre chaque texte', () =>
       id: 'x',
       code: 'y',
       n: 2,
+      jours: 30,
+      comptes: 2,
+      actifs7: 1,
+      actifs30: 1,
+      nouveaux7: 1,
+      total: 3,
       e: 1,
       d: 3,
       famille: 'F',
@@ -931,4 +943,49 @@ test('courrier : une carte, un bouton, un seul lien ; les textes et l’adresse 
   assert.match(html, /message » &amp; plus/)
   assert.match(html, /a=1&amp;b=&quot;2&quot;/)
   assert.doesNotMatch(html, /<b>/)
+})
+
+test('back-office, personnes (02/12/2026) : une recherche étiquetée, une ligne par personne, sinon un état', () => {
+  const libelles = {
+    note: 'Sur 30 jours.',
+    recherche: 'Chercher une personne',
+    aucune: 'Personne.',
+    colonnes: {
+      personne: 'Personne',
+      inscription: 'Inscription',
+      activite: 'Dernière activité',
+      crees: 'Documents créés',
+      ouverts: 'Ouverts',
+      demandes: 'Demandes à Margo',
+      signes: 'Signes lus',
+    },
+  }
+  const ligne = {
+    cle: 'a',
+    nom: 'Léa',
+    courriel: 'lea@exemple.fr',
+    inscription: '1 déc. 2026',
+    activite: 'aujourd’hui',
+    crees: '3',
+    ouverts: '2',
+    demandes: '5',
+    signes: '12 345',
+  }
+  const html = rendre(
+    h(design.PanneauPersonnes, {
+      libelles,
+      recherche: 'lé',
+      surRecherche: () => {},
+      lignes: [ligne],
+      suite: '1 sur 2.',
+    }),
+  )
+  assert.match(html, /role="note"[^>]*>1 sur 2\.</)
+  assert.match(html, /<label[^>]*>Chercher une personne<\/label>/)
+  assert.match(html, /<input[^>]*type="search"[^>]*value="lé"/)
+  for (const t of Object.values(libelles.colonnes)) assert.match(html, new RegExp(`<th[^>]*>${t}</th>`))
+  assert.match(html, />Léa<[\s\S]*>lea@exemple\.fr<[\s\S]*>12 345</)
+  const vide = rendre(h(design.PanneauPersonnes, { libelles, recherche: 'x', surRecherche: () => {}, lignes: [] }))
+  assert.match(vide, /role="status"[^>]*>Personne\.</)
+  assert.doesNotMatch(vide, /<table/)
 })
