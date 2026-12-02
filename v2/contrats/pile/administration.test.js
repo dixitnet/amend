@@ -49,7 +49,7 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   const page = await ctx.newPage()
   await page.goto(`${pile.url}/#/admin`)
   await page.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
-  // Plus de menu de rubriques ; quatre rubriques, dix lignes, chacune avec son résumé.
+  // Plus de menu de rubriques ; quatre rubriques, onze lignes, chacune avec son résumé.
   assert.equal(await page.getByRole('navigation').count(), 0)
   for (const rubrique of ['Les personnes', 'L’instance', 'Les livres', 'Système'])
     await page.getByRole('heading', { name: rubrique, level: 2 }).waitFor()
@@ -58,6 +58,7 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
     /^Personnes et activité\s*\d[\d\s]* comptes? · \S+/,
     /^Apparence\s*.+, \S+/,
     /^IA \(Margo\)\s*\S+/,
+    /^Document de bienvenue\s*\S+/,
     /^Connecteur Claude\s*\S+/,
     /^Modèles de mise en page\s*\d+ modèles? · par défaut.: \S+/,
     /^Polices\s*\d+ familles, \d+ proposées · /,

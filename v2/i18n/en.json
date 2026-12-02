@@ -113,6 +113,7 @@
     "reglage-hors-bornes": "A value is outside the allowed limits: check the settings.",
     "reglages-invalides": "These settings are not valid.",
     "margo-indisponible": "Margo is unavailable at the moment.",
+    "bienvenue-invalide": "This address does not point to an amend.ink document.",
     "margo-plafond": "Margo has reached today’s limit for your account: she will be back tomorrow.",
     "plafond-invalide": "The cap must be a whole number of characters, at least {min}.",
     "margo-occupee": "Margo is already answering one of your requests: wait until she has finished.",
@@ -432,6 +433,15 @@
       "images": "orphan image analysis, on demand",
       "memoire": "server: {memoire}",
       "journal": "{n, plural, one {# line} other {# lines}}"
+    },
+    "bienvenue": {
+      "titre": "Welcome document",
+      "aucun": "none: new accounts start without a document",
+      "explicationLibelle": "How it works",
+      "explication": "On first sign-in, each new account receives a copy of this document, in their name, in “My documents”. Write it in amend.ink, then paste its address here. Leave empty: no welcome document.",
+      "adresse": "Address of the template document",
+      "enregistre": "Welcome document: “{titre}”.",
+      "retire": "No more welcome document."
     },
     "utilisateurs": {
       "rubrique": "People",

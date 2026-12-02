@@ -113,6 +113,7 @@
     "reglage-hors-bornes": "Une valeur est hors des limites permises\u00A0: vérifiez les réglages.",
     "reglages-invalides": "Ces réglages ne sont pas valides.",
     "margo-indisponible": "Margo est indisponible pour le moment.",
+    "bienvenue-invalide": "Cette adresse ne désigne pas un document d’amend.ink.",
     "margo-plafond": "Margo a atteint la limite du jour pour votre compte\u00A0: elle reprend demain.",
     "plafond-invalide": "Le plafond doit être un nombre entier de signes, d’au moins {min}.",
     "margo-occupee": "Margo répond déjà à l’une de vos demandes\u00A0: attendez qu’elle ait fini.",
@@ -432,6 +433,15 @@
       "images": "analyse des images orphelines, à la demande",
       "memoire": "serveur\u00A0: {memoire}",
       "journal": "{n, plural, one {# ligne} other {# lignes}}"
+    },
+    "bienvenue": {
+      "titre": "Document de bienvenue",
+      "aucun": "aucun\u00A0: les nouveaux comptes commencent sans document",
+      "explicationLibelle": "Principe",
+      "explication": "À sa première connexion, chaque nouveau compte reçoit une copie de ce document, à son nom, dans «\u00A0Mes documents\u00A0». Écrivez-le dans amend.ink, puis collez ici son adresse. Laisser vide\u00A0: pas de document de bienvenue.",
+      "adresse": "Adresse du document modèle",
+      "enregistre": "Document de bienvenue\u00A0: «\u00A0{titre}\u00A0».",
+      "retire": "Plus de document de bienvenue."
     },
     "utilisateurs": {
       "rubrique": "Les personnes",

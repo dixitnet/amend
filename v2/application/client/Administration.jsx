@@ -102,6 +102,26 @@ export function Administration({ surApparence, rubrique = null }) {
   }, [])
   const [apparence, setApparence] = useState(null)
   const [erreurApparence, setErreurApparence] = useState(null)
+  // Le document de bienvenue (02/12/2026) : chargé à part ; un refus remet le champ à la valeur enregistrée.
+  const [bienvenue, setBienvenue] = useState(null)
+  const [erreurBienvenue, setErreurBienvenue] = useState(null)
+  const [refusBienvenue, setRefusBienvenue] = useState(0)
+  useEffect(() => {
+    envoyerJson('GET', '/api/admin/bienvenue')
+      .then(setBienvenue)
+      .catch((e) => setErreurBienvenue(e.code || 'reseau'))
+  }, [])
+  const choisirBienvenue = (document) =>
+    envoyerJson('PUT', '/api/admin/bienvenue', { document: document || null })
+      .then((r) => {
+        setBienvenue(r)
+        setMessage(
+          r.document
+            ? t('admin.bienvenue.enregistre', { titre: r.document.titre || t('documents.sansTitre') })
+            : t('admin.bienvenue.retire'),
+        )
+      })
+      .catch((e) => (setMessage(messageErreur(t, e.code || 'reseau')), setRefusBienvenue((n) => n + 1)))
   // Les personnes et leur activité (02/12/2026) : chargées à part, comme les autres rubriques.
   const [personnes, setPersonnes] = useState(null)
   const [erreurPersonnes, setErreurPersonnes] = useState(null)
@@ -288,6 +308,29 @@ export function Administration({ surApparence, rubrique = null }) {
                       },
                     },
               ].filter(Boolean),
+            },
+            {
+              cle: 'bienvenue',
+              nom: t('admin.bienvenue.titre'),
+              resume: bienvenue
+                ? bienvenue.document
+                  ? bienvenue.document.titre || t('documents.sansTitre')
+                  : t('admin.bienvenue.aucun')
+                : attente(erreurBienvenue),
+              vide: attente(erreurBienvenue),
+              lignes: bienvenue
+                ? [
+                    { libelle: t('admin.bienvenue.explicationLibelle'), valeur: t('admin.bienvenue.explication') },
+                    {
+                      libelle: t('admin.bienvenue.adresse'),
+                      texte: {
+                        valeur: bienvenue.document ? `${location.origin}/#${bienvenue.document.id}` : '',
+                        surValider: choisirBienvenue,
+                        version: refusBienvenue,
+                      },
+                    },
+                  ]
+                : [],
             },
             {
               cle: 'connecteur',
