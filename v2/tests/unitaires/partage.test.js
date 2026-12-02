@@ -7,7 +7,9 @@ import {
   refusAcces,
   invitationValable,
   roleDuLienValide,
-  peutRecevoirLienDeConnexion,
+  INSCRIPTIONS_PAR_ORIGINE,
+  INSCRIPTIONS_TOTAL,
+  inscriptionPermise,
   adresseCourriel,
   DUREE_INVITATION_MS,
   INVITATIONS_MAX,
@@ -62,10 +64,11 @@ test('lien de partage : lecteur, correcteur ou éditeur, jamais propriétaire ; 
   for (const r of ['proprietaire', '', undefined, 'admin']) assert.ok(!roleDuLienValide(r), String(r))
 })
 
-test('service fermé : un lien de connexion seulement pour une adresse connue, invitée, ou venue par un lien', () => {
-  assert.ok(!peutRecevoirLienDeConnexion({}))
-  assert.ok(!peutRecevoirLienDeConnexion({ compte: 'oui' }))
-  for (const k of ['compte', 'invitation', 'lienDeDocument']) assert.ok(peutRecevoirLienDeConnexion({ [k]: true }), k)
+test('entrée libre : des demandes pour des adresses nouvelles, comptées par origine et en tout', () => {
+  assert.ok(inscriptionPermise({ parOrigine: 0, total: 0 }))
+  assert.ok(inscriptionPermise({ parOrigine: INSCRIPTIONS_PAR_ORIGINE - 1, total: INSCRIPTIONS_TOTAL - 1 }))
+  assert.ok(!inscriptionPermise({ parOrigine: INSCRIPTIONS_PAR_ORIGINE, total: 0 }))
+  assert.ok(!inscriptionPermise({ parOrigine: 0, total: INSCRIPTIONS_TOTAL }))
 })
 
 test('adresse de courriel : normalisée ; refusée avec un code', () => {

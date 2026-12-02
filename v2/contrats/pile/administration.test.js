@@ -24,7 +24,7 @@ after(async () => {
 
 /** Ouvre une session par le lien envoyé à une adresse, comme la page le fait : rend le cookie de session. */
 async function connexion(adresse) {
-  // Le service est fermé : un lien n'est envoyé qu'à une personne connue. On l'inscrit d'abord.
+  // On inscrit la personne d'abord : elle est dans le back-office avant sa première connexion.
   const comptes = await ouvrirComptes(POSTGRES)
   const personne = await comptes.personneOuNouvelle(adresse)
   await comptes.definirNom(personne.id, 'Ada')

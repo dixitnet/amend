@@ -85,12 +85,18 @@ export const nomAvecAdresse = (nom, courriel) => (nom && courriel ? `${nom} (${c
 export const roleDuLienValide = (role) => role === null || ROLES_DU_LIEN.includes(role)
 
 /**
- * Le service est fermé (arbitrage 1a) : reçoit un lien de connexion une
- * adresse déjà connue, invitée (invitation valable), ou arrivée par le lien
- * de partage d'un document ouvert (accès par lien, arbitrage 6b).
+ * L'entrée est libre (Sylvain, 02/12/2026, « ouvrir l'accès à la v2, sans liste d'attente » ; comme Docs, où le
+ * compte se crée à la première connexion) : toute adresse reçoit un lien. Pour qu'on ne puisse pas faire envoyer
+ * par amend.ink des courriels en nombre à des inconnus, les demandes pour une adresse qui n'a pas encore de compte
+ * sont comptées, par origine et en tout, sur une heure ; les seuils sont ceux des inscriptions de la v1.
  */
-export const peutRecevoirLienDeConnexion = ({ compte, invitation, lienDeDocument }) =>
-  compte === true || invitation === true || lienDeDocument === true
+export const INSCRIPTIONS_PAR_ORIGINE = 5
+export const INSCRIPTIONS_TOTAL = 100
+export const FENETRE_INSCRIPTIONS_MS = 60 * 60 * 1000
+
+/** Une demande de plus est-elle permise, après `parOrigine` et `total` dans la fenêtre ? */
+export const inscriptionPermise = ({ parOrigine, total }) =>
+  parOrigine < INSCRIPTIONS_PAR_ORIGINE && total < INSCRIPTIONS_TOTAL
 
 const LONGUEUR_MAX_COURRIEL = 254
 
