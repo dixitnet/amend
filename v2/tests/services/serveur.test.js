@@ -519,6 +519,63 @@ test('back-office, suivi : erreurs et refus inhabituels au journal, mémoire des
   assert.deepEqual([apres.journal.length, apres.mesures.length], [0, 0])
 })
 
+test('back-office, personnes (02/12/2026) : visites et ouvertures notées une fois par jour, activité sur 30 jours ; réservé aux administrateurs', async () => {
+  const marque = Date.now().toString(36)
+  const adresse = `admin-personnes-${marque}@exemple.fr`
+  const JETON = 'jeton-interne-des-personnes'
+  const base = await demarrer({ dev: false, administrateurs: adresse, jetonInterne: JETON })
+  const admin = await comptes.personneOuNouvelle(adresse)
+  const lea = await comptes.personneOuNouvelle(`lea-${marque}@exemple.fr`)
+  const essai = await comptes.personneOuNouvelle(`essai-${marque}@essai.amend.invalid`)
+  const cookie = (p) => `amend2_session=${creerJeton(BASE.secret, { id: p.id, nom: 'N' })}`
+  const lire = (p) => fetch(`${base}/api/admin/personnes`, p ? { headers: { cookie: cookie(p) } } : {})
+  assert.equal((await lire()).status, 401)
+  assert.equal((await lire(lea)).status, 403)
+  // Léa ouvre l'application deux fois, puis un document qu'elle a créé (la collaboration demande ses droits).
+  const doc = `t3-personnes-${marque}`
+  await comptes.creerDocument(doc, lea.id)
+  for (let i = 0; i < 2; i++) await fetch(`${base}/api/moi`, { headers: { cookie: cookie(lea) } })
+  const droits = () =>
+    fetch(`${base}/api/interne/droits?${new URLSearchParams({ document: doc, personne: lea.id, branche: 'main' })}`, {
+      headers: { 'x-amend-interne': JETON },
+    })
+  assert.equal((await droits()).status, 200)
+  assert.equal((await droits()).status, 200)
+  await fetch(`${base}/api/moi`, { headers: { cookie: cookie(essai) } })
+  await new Promise((r) => setTimeout(r, 200))
+  const r = await lire(admin)
+  assert.equal(r.status, 200)
+  const corps = await r.json()
+  assert.equal(corps.jours, 30)
+  const ligne = corps.personnes.find((p) => p.id === lea.id)
+  assert.equal(ligne.courriel, `lea-${marque}@exemple.fr`)
+  assert.deepEqual([ligne.documentsCrees, ligne.documentsOuverts, ligne.margoDemandes, ligne.margoSignes], [1, 1, 0, 0])
+  assert.ok(ligne.derniereActivite > Date.now() - 60_000 && ligne.inscription <= Date.now())
+  // La plus récemment active d'abord ; un compte d'essai n'y est jamais.
+  assert.ok(corps.personnes.findIndex((p) => p.id === lea.id) < corps.personnes.findIndex((p) => p.id === admin.id))
+  assert.equal(
+    corps.personnes.some((p) => p.id === essai.id),
+    false,
+  )
+  assert.ok(corps.resume.comptes === corps.personnes.length && corps.resume.actifs7 >= 1 && corps.resume.nouveaux7 >= 2)
+  // Une ligne par jour et par document, quel que soit le nombre de visites.
+  const sql = postgres(POSTGRES, { max: 1, onnotice: () => {} })
+  try {
+    const lignes = await sql`select document from amend.activite where personne = ${lea.id} order by document`
+    assert.deepEqual(
+      lignes.map((l) => l.document),
+      ['', doc],
+    )
+    // La purge efface l'activité, pas la dernière activité de la personne.
+    await comptes.purgerActivite(Date.now() + 2 * 24 * 3600 * 1000)
+    assert.equal((await sql`select count(*)::int as n from amend.activite where personne = ${lea.id}`)[0].n, 0)
+    const apres = (await (await lire(admin)).json()).personnes.find((p) => p.id === lea.id)
+    assert.deepEqual([apres.derniereActivite, apres.documentsOuverts], [ligne.derniereActivite, 0])
+  } finally {
+    await sql.end()
+  }
+})
+
 test('back-office, rubrique IA : le modèle de Margo, choisi par un administrateur, parmi ceux qui ont une clé', async (t) => {
   const adresse = `admin-ia-${Date.now().toString(36)}@exemple.fr`
   const ia = { disponible: (m) => m !== 'claude-fable-5-2', conversation: () => ({ tour: async () => ({}) }) }

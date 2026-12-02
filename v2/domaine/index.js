@@ -40,6 +40,8 @@ export {
   PAS_MESURE_MS,
   evenementDeReponse,
   mesureValable,
+  DUREE_ACTIVITE_JOURS,
+  resumeActivite,
 } from './administration.js'
 export { nfc } from './propre.js'
 export { compter, PROFONDEURS_TABLE, PROFONDEUR_TABLE_PAR_DEFAUT, profondeurTable, entreesTable } from './compteur.js'

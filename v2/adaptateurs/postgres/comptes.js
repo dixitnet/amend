@@ -16,7 +16,7 @@
 // méthodes sont réparties par domaine dans `comptes-personnes.js`,
 // `comptes-documents.js`, `comptes-dossiers.js`, `comptes-equipes.js`,
 // `comptes-modeles.js`, `comptes-acces.js`, `comptes-jetons.js`,
-// `comptes-reglages.js` et `comptes-suivi.js`.
+// `comptes-reglages.js`, `comptes-suivi.js` et `comptes-activite.js`.
 import { ouvrirBase } from './base.js'
 import { SCHEMA } from './schema-comptes.js'
 import { partiesPersonnes } from './comptes-personnes.js'
@@ -29,6 +29,7 @@ import { partiesAcces } from './comptes-acces.js'
 import { partiesJetons } from './comptes-jetons.js'
 import { partiesReglages } from './comptes-reglages.js'
 import { partiesSuivi } from './comptes-suivi.js'
+import { partiesActivite } from './comptes-activite.js'
 
 /** Ouvre le dépôt ; crée le schéma s'il manque. */
 export async function ouvrirComptes(url) {
@@ -55,6 +56,7 @@ export async function ouvrirComptes(url) {
       partiesJetons(base),
       partiesReglages(base),
       partiesSuivi(base),
+      partiesActivite(base),
     )
     return d
   }

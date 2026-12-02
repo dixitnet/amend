@@ -201,6 +201,8 @@ const signesMontres = (b) => signes(texteNu(b)) + (b.notes ?? []).reduce((n, not
  * @param {(res: any, statut: number, corps: any) => void} o.json
  * @param {(req: any, max?: number) => Promise<any>} o.lireCorps
  * @param {(ligne: object) => void} [o.journal]
+ * @param {(d: { personne: string, document: string, signes: number }) => void} [o.surDemande]  une demande finie,
+ *   et les signes que Margo a lus (son premier message compris), pour l'activité du back-office
  */
 export function creerMargo({
   personneDe,
@@ -215,6 +217,7 @@ export function creerMargo({
   json,
   lireCorps,
   journal = (l) => console.log(`[margo] ${JSON.stringify(l)}`),
+  surDemande = () => {},
 }) {
   /** Les personnes dont une demande est en cours : une à la fois par personne
    * (chaque demande relit le texte entier à chaque outil ; audit du 11/11/2026). */
@@ -375,6 +378,7 @@ export function creerMargo({
         ...compte,
         duree: Date.now() - debut,
       })
+      surDemande({ personne: p.id, document: docId, signes: compte.signesDemande + compte.signesLus })
       return true
     }
   }

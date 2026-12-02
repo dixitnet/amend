@@ -192,6 +192,19 @@ create table if not exists amend.mesures (
   memoire bigint not null
 );
 create index if not exists mesures_le on amend.mesures (le);
+-- L'activité des personnes, pour le back-office (Sylvain, 02/12/2026) : une ligne par jour, par personne et par
+-- document ouvert (document vide : une visite sans document), avec les demandes à Margo et les signes qu'elle a lus.
+-- Des nombres, jamais un mot d'un document. Gardée 30 jours ; la dernière activité reste sur la personne.
+create table if not exists amend.activite (
+  jour date not null default current_date,
+  personne uuid not null references amend.personnes (id) on delete cascade,
+  document text not null default '',
+  margo_demandes integer not null default 0,
+  margo_signes bigint not null default 0,
+  primary key (jour, personne, document)
+);
+create index if not exists activite_personne on amend.activite (personne, jour);
+alter table amend.personnes add column if not exists derniere_activite timestamptz;
 -- Les polices de l'instance (13/11/2026) : les fichiers qu'un administrateur
 -- envoie, pour les modèles de mise en page ; dans la base, comme les images,
 -- que la sauvegarde de la nuit emporte. La famille et le style sont lus dans

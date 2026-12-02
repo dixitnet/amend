@@ -12,6 +12,7 @@ import { creerComptes } from './comptes.js'
 import { creerConnecteur } from './connecteur.js'
 import { creerCommentaires } from './commentaires.js'
 import { creerMargo } from './margo.js'
+import { creerActivite } from './activite.js'
 import { ouvrirCommentaires } from '../../adaptateurs/postgres/index.js'
 import { ouvrirComptes } from '../../adaptateurs/postgres/comptes.js'
 import { creerCourrier } from '../../adaptateurs/courrier/index.js'
@@ -40,6 +41,8 @@ import {
   evenementDeReponse,
   mesureValable,
   DUREE_MESURES_MS,
+  DUREE_ACTIVITE_JOURS,
+  resumeActivite,
   PAS_MESURE_MS,
   DOMAINE_ESSAI,
 } from '../../domaine/index.js'
@@ -199,7 +202,7 @@ const REGLAGE_MODELE = 'margo.modele'
 /** La clé du réglage de l'apparence de l'instance (back-office, 11/11/2026). */
 const REGLAGE_APPARENCE = 'apparence'
 
-const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, ia, collaboration = null) => {
+const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, ia, collaboration, activite) => {
   const administrateurs = listeAdministrateurs(CONF.administrateurs)
   /** Une personne connectée est-elle administratrice de l'instance ? (son adresse, en base) */
   const administrateur = async (p) =>
@@ -253,6 +256,8 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
     'GET /api/moi': async (req, res) => {
       const p = await personneDe(req)
       if (!p) return json(res, 401, { code: 'session-absente' })
+      // Chaque page ouverte demande qui est là : c'est la visite du jour (une fois par jour).
+      activite.noter(p.id)
       return json(res, 200, { ...p, admin: await administrateur(p) })
     },
     // Back-office, rubrique Système : réservé aux administrateurs de l'instance.
@@ -278,6 +283,15 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       // lignes les plus récentes) ; le journal est gardé 30 jours dans la base.
       const depuis = Date.now() - DUREE_MESURES_MS
       json(res, 200, { journal: await comptes.journal(depuis), mesures: await comptes.mesures(depuis) })
+    },
+    // Back-office, les personnes (Sylvain, 02/12/2026) : une ligne par compte et son activité sur 30 jours,
+    // avec les chiffres de tête ; les comptes d'essai et de développement à part.
+    'GET /api/admin/personnes': async (req, res) => {
+      const p = await personneDe(req)
+      if (!p) return json(res, 401, { code: 'session-absente' })
+      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
+      const personnes = await comptes.activiteDesPersonnes(DUREE_ACTIVITE_JOURS)
+      json(res, 200, { jours: DUREE_ACTIVITE_JOURS, resume: resumeActivite(personnes, Date.now()), personnes })
     },
     // Back-office, rubrique IA (étape 8, « backoffice simple », Sylvain,
     // 11/11/2026) : le modèle de Margo, parmi ceux de l'adaptateur ; ceux dont
@@ -426,7 +440,10 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       const idPersonne = url.searchParams.get('personne')
       const branche = url.searchParams.get('branche')
       if (!docId || !idPersonne || !branche) return json(res, 400, { code: 'parametres-absents' })
-      json(res, 200, { acces: accesBranche(capacites(await roleSur(docId, idPersonne)), branche) })
+      const acces = accesBranche(capacites(await roleSur(docId, idPersonne)), branche)
+      // La collaboration demande les droits à l'ouverture d'un document : c'est une ouverture du jour.
+      if (acces) activite.noter(idPersonne, docId)
+      json(res, 200, { acces })
     },
     // Le contenu d'un document a changé (y/hub, après un compactage ; comme
     // \`content-updated\` de Docs) : la date de modification avance.
@@ -507,7 +524,8 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
       : null)
   const identite = creerIdentite(CONF, comptes)
   const ia = services.ia ?? creerIA({ cleAnthropic: CONF.cleAnthropic, cleScaleway: CONF.cleScaleway })
-  const routes = creerRoutes(CONF, comptes, identite, courrier, ia, collaboration)
+  const activite = creerActivite(comptes)
+  const routes = creerRoutes(CONF, comptes, identite, courrier, ia, collaboration, activite)
   const commentaires = creerCommentaires({
     personneDe: identite.personneDe,
     roleSur: async (docId, idPersonne) => roleEffectif(await comptes.rolesDe(docId, idPersonne)),
@@ -540,6 +558,7 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
     prevenirFils: commentaires.prevenir,
     json,
     lireCorps,
+    surDemande: ({ personne, document, signes }) => activite.margo(personne, document, signes),
   })
   const images = creerImages({
     personneDe: identite.personneDe,
