@@ -100,7 +100,13 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   await page.getByText('Aucun compte ne correspond.').waitFor()
   await recherche.fill(ADMIN.slice(0, 8).toUpperCase())
   await tableau.getByText(ADMIN, { exact: true }).waitFor()
-  // La base des essais garde des milliers de comptes : l'écran n'en montre qu'une partie, et le dit.
+  // Au-delà de 200 comptes, l'écran n'en montre qu'une partie, et le dit : on en crée assez (base vide en CI).
+  const comptes = await ouvrirComptes(POSTGRES)
+  const marque = Date.now().toString(36)
+  for (let i = 0; i < 201; i++) await comptes.personneOuNouvelle(`foule-${marque}-${i}@exemple.fr`)
+  await comptes.fermer()
+  await page.reload()
+  await ligne(/^Personnes et activité/).click()
   await recherche.fill('')
   await page.getByText(/^\d[\d\s]* comptes affichés sur \d[\d\s]*/).waitFor()
   // Au format S, la fiche tient dans la largeur.
