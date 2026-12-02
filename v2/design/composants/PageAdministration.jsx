@@ -13,6 +13,7 @@ import {
   Table,
   NativeSelect,
   NumberInput,
+  TextInput,
   SimpleGrid,
   Paper,
   Accordion,
@@ -42,7 +43,25 @@ function ChampNombre({ libelle, nombre }) {
   )
 }
 
-/** Une ligne en tableau : sa valeur, un choix ou un nombre. */
+/** Un texte à saisir (l'adresse du document de bienvenue, 02/12/2026) : validé en quittant le champ ou par
+ * Entrée, s'il a changé ; vide, il retire le réglage. */
+function ChampTexte({ libelle, texte }) {
+  const saisi = useRef(texte.valeur)
+  const valider = () => {
+    if (saisi.current.trim() !== texte.valeur) texte.surValider(saisi.current.trim())
+  }
+  return (
+    <TextInput
+      aria-label={libelle}
+      defaultValue={texte.valeur}
+      onChange={(e) => (saisi.current = e.currentTarget.value)}
+      onBlur={valider}
+      onKeyDown={(e) => (e.key === 'Enter' ? valider() : null)}
+    />
+  )
+}
+
+/** Une ligne en tableau : sa valeur, un choix, un nombre ou un texte. */
 function Lignes({ lignes }) {
   return (
     <Table>
@@ -69,6 +88,8 @@ function Lignes({ lignes }) {
                   libelle={l.libelle}
                   nombre={l.nombre}
                 />
+              ) : l.texte ? (
+                <ChampTexte key={`${l.texte.valeur}-${l.texte.version ?? 0}`} libelle={l.libelle} texte={l.texte} />
               ) : (
                 l.valeur
               )}
@@ -100,11 +121,11 @@ function Chiffres({ lignes }) {
  *   chiffres?: Array<{ libelle: string, valeur: string }>,
  *   rubriques: Array<{ titre: string, lignes: Array<{ cle: string, nom: string, resume: string, vide?: string, contenu?: any,
  *     courbes?: Array<{ libelle: string, legende?: string, points: Array<{ x: number, y: number }> }>,
- *     lignes?: Array<{ libelle: string, valeur?: string, choix?: object, nombre?: object }> }> }>,
+ *     lignes?: Array<{ libelle: string, valeur?: string, choix?: object, nombre?: object, texte?: object }> }> }>,
  *   ligneInitiale?: string | null }} p
  *   une ligne de la fiche : son nom, son résumé (ce qu'elle dit fermée), et ce qu'elle montre ouverte : des
  *   courbes, un tableau libellé / valeur (une valeur, ou un choix `{ options: [{ valeur, libelle, desactive? }],
- *   valeur, surChange }`, ou un nombre `{ valeur, min, separateur, surValider, version? }`), un contenu libre ; `vide` : le texte montré quand elle n'a rien de tout cela ;
+ *   valeur, surChange }`, ou un nombre `{ valeur, min, separateur, surValider, version? }`, ou un texte `{ valeur, surValider, version? }`), un contenu libre ; `vide` : le texte montré quand elle n'a rien de tout cela ;
  *   `ligneInitiale` : la ligne ouverte à l'arrivée
  */
 export function PageAdministration({

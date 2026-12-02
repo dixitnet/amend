@@ -1022,3 +1022,29 @@ test('back-office : une ligne ouverte peut porter un nombre (plafond de Margo), 
     /<input[^>]*aria-label="Plafond de Margo"[^>]*value="5 000 000"|<input[^>]*value="5 000 000"[^>]*aria-label="Plafond de Margo"/,
   )
 })
+
+test('back-office : une ligne ouverte peut porter un texte (document de bienvenue), étiqueté, à sa valeur', () => {
+  const html = rendre(
+    h(design.PageAdministration, {
+      titre: 'Administration',
+      ligneInitiale: 'bienvenue',
+      rubriques: [
+        {
+          titre: 'L’instance',
+          lignes: [
+            {
+              cle: 'bienvenue',
+              nom: 'Document de bienvenue',
+              resume: 'Bienvenue',
+              lignes: [{ libelle: 'Adresse du modèle', texte: { valeur: 'https://x/#abc', surValider: () => {} } }],
+            },
+          ],
+        },
+      ],
+    }),
+  )
+  assert.match(
+    html,
+    /<input[^>]*aria-label="Adresse du modèle"[^>]*value="https:\/\/x\/#abc"|<input[^>]*value="https:\/\/x\/#abc"[^>]*aria-label="Adresse du modèle"/,
+  )
+})
