@@ -1048,3 +1048,31 @@ test('back-office : une ligne ouverte peut porter un texte (document de bienvenu
     /<input[^>]*aria-label="Adresse du modèle"[^>]*value="https:\/\/x\/#abc"|<input[^>]*value="https:\/\/x\/#abc"[^>]*aria-label="Adresse du modèle"/,
   )
 })
+
+test('écran de connexion : les pages légales en bas, ouvertes à part (02/12/2026)', () => {
+  const html = rendre(
+    h(design.EcranCourriel, {
+      titre: 'Connexion',
+      explication: 'x',
+      libelleCourriel: 'Adresse',
+      libelleBouton: 'Recevoir un lien',
+      surEnvoyer: () => {},
+      liens: [
+        { cle: 'mentions', libelle: 'Mentions légales', adresse: 'https://x/m.html' },
+        { cle: 'confidentialite', libelle: 'Confidentialité', adresse: 'https://x/c.html' },
+      ],
+    }),
+  )
+  assert.match(html, /<nav[\s\S]*href="https:\/\/x\/m\.html"[^>]*>Mentions légales<[\s\S]*>Confidentialité</)
+  assert.match(html, /target="_blank"/)
+  const sans = rendre(
+    h(design.EcranCourriel, {
+      titre: 'C',
+      explication: 'x',
+      libelleCourriel: 'A',
+      libelleBouton: 'B',
+      surEnvoyer: () => {},
+    }),
+  )
+  assert.doesNotMatch(sans, /<nav/)
+})

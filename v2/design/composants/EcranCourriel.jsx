@@ -2,7 +2,8 @@
 // Mantine, avec les réglages de la page de connexion (titres). Il n'appelle rien : l'adresse remonte par `surEnvoyer`.
 // `message` (facultatif) : ce qui s'est passé (lien envoyé, erreur).
 // `nomApplication` (facultatif) : la marque en grand, comme l'écran de connexion.
-import { Stack, Title, Text, TextInput, Button } from '@mantine/core'
+// `liens` (facultatif) : les pages légales de l'instance, en bas (comme le pied de l'accueil de Docs).
+import { Stack, Group, Title, Text, TextInput, Button, Anchor } from '@mantine/core'
 import { Marque } from './Picto.jsx'
 import { REGLAGES } from '../reglages.js'
 
@@ -14,6 +15,7 @@ export function EcranCourriel({
   libelleBouton,
   message,
   surEnvoyer,
+  liens = [],
 }) {
   const soumettre = (e) => {
     e.preventDefault()
@@ -38,6 +40,15 @@ export function EcranCourriel({
         </Stack>
       </form>
       {message ? <Text role="status">{message}</Text> : null}
+      {liens.length ? (
+        <Group component="nav">
+          {liens.map((l) => (
+            <Anchor key={l.cle} href={l.adresse} target="_blank" rel="noopener">
+              {l.libelle}
+            </Anchor>
+          ))}
+        </Group>
+      ) : null}
     </Stack>
   )
 }
