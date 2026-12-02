@@ -44,6 +44,7 @@ test('chaque message de chaque langue se formate (pseudo-langue comprise)', () =
     actifs30: 7,
     nouveaux7: 0,
     total: 3,
+    plafond: '5 000 000',
     role: 'correcteur',
     nom: 'Carla',
     courriel: 'carla@exemple.fr',
@@ -125,6 +126,7 @@ test('la pseudo-langue allonge d’au moins 30 % et encadre chaque texte', () =>
       actifs30: 1,
       nouveaux7: 1,
       total: 3,
+      plafond: 'P',
       e: 1,
       d: 3,
       famille: 'F',
@@ -988,4 +990,35 @@ test('back-office, personnes (02/12/2026) : une recherche étiquetée, une ligne
   const vide = rendre(h(design.PanneauPersonnes, { libelles, recherche: 'x', surRecherche: () => {}, lignes: [] }))
   assert.match(vide, /role="status"[^>]*>Personne\.</)
   assert.doesNotMatch(vide, /<table/)
+})
+
+test('back-office : une ligne ouverte peut porter un nombre (plafond de Margo), étiqueté, avec son séparateur', () => {
+  const html = rendre(
+    h(design.PageAdministration, {
+      titre: 'Administration',
+      ligneInitiale: 'margo',
+      rubriques: [
+        {
+          titre: 'L’instance',
+          lignes: [
+            {
+              cle: 'margo',
+              nom: 'Margo (IA)',
+              resume: 'Modèle B',
+              lignes: [
+                {
+                  libelle: 'Plafond de Margo',
+                  nombre: { valeur: 5_000_000, min: 1000, separateur: ' ', surValider: () => {} },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  )
+  assert.match(
+    html,
+    /<input[^>]*aria-label="Plafond de Margo"[^>]*value="5 000 000"|<input[^>]*value="5 000 000"[^>]*aria-label="Plafond de Margo"/,
+  )
 })
