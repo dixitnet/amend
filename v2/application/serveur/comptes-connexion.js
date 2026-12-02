@@ -37,8 +37,12 @@ function creerCompteurInscriptions() {
   let total = []
   const recents = (liste, depuis) => liste.filter((m) => m > depuis)
   return {
-    /** Note la demande et rend \`true\` si elle est permise ; refusée, elle n'est pas comptée. */
-    essayer(origine, maintenant = Date.now()) {
+    /**
+     * Rend \`true\` si la demande est permise, et la compte si elle vise une adresse nouvelle (\`nouvelle\`) ;
+     * refusée, elle n'est pas comptée. Une origine qui a atteint sa limite est refusée pour toute adresse, connue
+     * ou non : la réponse ne dit pas qui a un compte (audit du 02/12/2026).
+     */
+    essayer(origine, nouvelle, maintenant = Date.now()) {
       const depuis = maintenant - FENETRE_INSCRIPTIONS_MS
       total = recents(total, depuis)
       for (const [o, l] of parOrigine) {
@@ -47,7 +51,8 @@ function creerCompteurInscriptions() {
         else parOrigine.delete(o)
       }
       const siens = parOrigine.get(origine) ?? []
-      if (!inscriptionPermise({ parOrigine: siens.length, total: total.length })) return false
+      if (!inscriptionPermise({ parOrigine: siens.length, total: nouvelle ? total.length : 0 })) return false
+      if (!nouvelle) return true
       parOrigine.set(origine, [...siens, maintenant])
       total.push(maintenant)
       return true
@@ -75,14 +80,13 @@ export function creerConnexion(ctx) {
       }
       if ((await comptes.jetonsRecents(a.courriel, FENETRE_LIENS_MS)) >= LIENS_MAX)
         return err(res, 429, 'trop-de-liens')
-      // Une adresse sans compte : la demande compte parmi les inscriptions de l'heure (domaine).
+      // Une adresse sans compte compte parmi les inscriptions de l'heure (domaine). La limite totale, elle, ne
+      // retient que les adresses nouvelles : quelqu'un qui l'atteindrait n'empêcherait pas les autres d'entrer.
       const origine = origineDe(req)
-      if (
-        origine !== null &&
-        (await comptes.personneParCourriel(a.courriel)) === null &&
-        !inscriptions.essayer(origine)
-      )
-        return err(res, 429, 'trop-d-inscriptions')
+      if (origine !== null) {
+        const nouvelle = (await comptes.personneParCourriel(a.courriel)) === null
+        if (!inscriptions.essayer(origine, nouvelle)) return err(res, 429, 'trop-de-demandes')
+      }
       const doc = document ? await comptes.document(document) : null
       await envoyerLien(a.courriel, doc ? doc.id : null, {
         dureeMs: DUREE_LIEN_CONNEXION_MS,
