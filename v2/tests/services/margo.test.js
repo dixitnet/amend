@@ -209,6 +209,7 @@ t3(
       scenario = []
       const r = await demander(doc, 'Paule', { demande: 'Bonjour' })
       assert.equal(r.statut, 200, JSON.stringify(r))
+      assert.equal(r.evenements.at(-1).type, 'fin')
     } finally {
       await sql`delete from amend.reglages where cle = 'margo.plafondJour'`
       await sql`delete from amend.activite where personne = ${cookies.Paule.id} and document = 'plafond'`

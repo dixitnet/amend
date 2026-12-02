@@ -45,6 +45,8 @@ export function Administration({ surApparence, rubrique = null }) {
   // Deux chargements indépendants : une panne de la rubrique IA ne cache pas
   // la rubrique Système (audit du 11/11/2026, 3).
   const [erreurIa, setErreurIa] = useState(null)
+  // Un plafond refusé : le champ se remet à la valeur enregistrée.
+  const [refusPlafond, setRefusPlafond] = useState(0)
   // Le suivi (mémoire, journal) : indépendant lui aussi ; `maintenant` est
   // l'heure du chargement, la fin de la période tracée.
   const [suivi, setSuivi] = useState(null)
@@ -170,7 +172,13 @@ export function Administration({ surApparence, rubrique = null }) {
           setMessage(t('admin.plafondEnregistre', { plafond: nombre.format(plafond) }))
         ),
       )
-      .catch((e) => setMessage(messageErreur(t, e.code || 'reseau')))
+      // Refusé : le message dit pourquoi, et le champ revient à la valeur enregistrée.
+      .catch(
+        (e) => (
+          setMessage(messageErreur(t, e.code || 'reseau', { min: nombre.format(PLAFOND_MARGO_MIN) })),
+          setRefusPlafond((n) => n + 1)
+        ),
+      )
   // L'apparence s'applique tout de suite à l'écran, et à toute l'instance.
   const choisirApparence = (champ) => (valeur) => {
     const nouvelle = { ...apparence.apparence, [champ]: valeur }
@@ -276,6 +284,7 @@ export function Administration({ surApparence, rubrique = null }) {
                         min: PLAFOND_MARGO_MIN,
                         separateur: nombre.formatToParts(1000).find((x) => x.type === 'group')?.value,
                         surValider: choisirPlafond,
+                        version: refusPlafond,
                       },
                     },
               ].filter(Boolean),

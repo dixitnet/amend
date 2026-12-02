@@ -114,7 +114,7 @@
     "reglages-invalides": "These settings are not valid.",
     "margo-indisponible": "Margo is unavailable at the moment.",
     "margo-plafond": "Margo has reached today’s limit for your account: she will be back tomorrow.",
-    "plafond-invalide": "The cap must be a whole number of characters, at least 1,000.",
+    "plafond-invalide": "The cap must be a whole number of characters, at least {min}.",
     "margo-occupee": "Margo is already answering one of your requests: wait until she has finished.",
     "trop-de-flux": "Too many windows open on this account: close a few of them.",
     "selection-absente": "Select the passage to correct first.",

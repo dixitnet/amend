@@ -114,7 +114,7 @@
     "reglages-invalides": "Ces réglages ne sont pas valides.",
     "margo-indisponible": "Margo est indisponible pour le moment.",
     "margo-plafond": "Margo a atteint la limite du jour pour votre compte\u00A0: elle reprend demain.",
-    "plafond-invalide": "Le plafond doit être un nombre entier de signes, d’au moins 1\u202F000.",
+    "plafond-invalide": "Le plafond doit être un nombre entier de signes, d’au moins {min}.",
     "margo-occupee": "Margo répond déjà à l’une de vos demandes\u00A0: attendez qu’elle ait fini.",
     "trop-de-flux": "Trop de fenêtres ouvertes sur ce compte\u00A0: fermez-en quelques-unes.",
     "selection-absente": "Sélectionnez d’abord le passage à corriger.",

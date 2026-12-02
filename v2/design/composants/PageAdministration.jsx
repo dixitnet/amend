@@ -63,7 +63,12 @@ function Lignes({ lignes }) {
                   }))}
                 />
               ) : l.nombre ? (
-                <ChampNombre libelle={l.libelle} nombre={l.nombre} />
+                // Remonté quand la valeur enregistrée change ou qu'un enregistrement est refusé (`version`).
+                <ChampNombre
+                  key={`${l.nombre.valeur}-${l.nombre.version ?? 0}`}
+                  libelle={l.libelle}
+                  nombre={l.nombre}
+                />
               ) : (
                 l.valeur
               )}
@@ -99,7 +104,7 @@ function Chiffres({ lignes }) {
  *   ligneInitiale?: string | null }} p
  *   une ligne de la fiche : son nom, son résumé (ce qu'elle dit fermée), et ce qu'elle montre ouverte : des
  *   courbes, un tableau libellé / valeur (une valeur, ou un choix `{ options: [{ valeur, libelle, desactive? }],
- *   valeur, surChange }`, ou un nombre `{ valeur, min, separateur, surValider }`), un contenu libre ; `vide` : le texte montré quand elle n'a rien de tout cela ;
+ *   valeur, surChange }`, ou un nombre `{ valeur, min, separateur, surValider, version? }`), un contenu libre ; `vide` : le texte montré quand elle n'a rien de tout cela ;
  *   `ligneInitiale` : la ligne ouverte à l'arrivée
  */
 export function PageAdministration({
