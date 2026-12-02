@@ -8,7 +8,7 @@ import { join, extname, normalize, sep } from 'node:path'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { NOM_COOKIE, creerJeton, lireJeton, lireCookie } from './session.js'
-import { creerComptes } from './comptes.js'
+import { creerComptes, REGLAGE_BIENVENUE } from './comptes.js'
 import { creerConnecteur } from './connecteur.js'
 import { creerCommentaires } from './commentaires.js'
 import { creerMargo } from './margo.js'
@@ -43,6 +43,7 @@ import {
   DUREE_MESURES_MS,
   DUREE_ACTIVITE_JOURS,
   resumeActivite,
+  identifiantDansAdresse,
   PLAFOND_MARGO_JOUR,
   plafondMargoValable,
   plafondMargoAtteint,
@@ -342,6 +343,34 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
     },
     // Back-office, rubrique Apparence (Sylvain, 11/11/2026) : le modèle
     // d'interface et la couleur de l'instance, parmi ceux du design.
+    // Back-office, document de bienvenue (Sylvain, 02/12/2026 ; Docs le désigne par une variable d'environnement,
+    // \`USER_ONBOARDING_SANDBOX_DOCUMENT\` ; ici un réglage du back-office, sans intervention sur le serveur) :
+    // un document que l'administrateur peut lire, désigné par son adresse ou son identifiant ; `null` le retire.
+    'GET /api/admin/bienvenue': async (req, res) => {
+      const p = await personneDe(req)
+      if (!p) return json(res, 401, { code: 'session-absente' })
+      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
+      const id = await comptes.reglage(REGLAGE_BIENVENUE)
+      const doc = typeof id === 'string' ? await comptes.document(id) : null
+      json(res, 200, { document: doc && !doc.supprimeLe ? { id: doc.id, titre: doc.titre ?? '' } : null })
+    },
+    'PUT /api/admin/bienvenue': async (req, res) => {
+      const p = await personneDe(req)
+      if (!p) return json(res, 401, { code: 'session-absente' })
+      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
+      const { document } = await lireCorps(req)
+      if (document === null || document === '') {
+        await comptes.definirReglage(REGLAGE_BIENVENUE, null, p.id)
+        return json(res, 200, { document: null })
+      }
+      const d = identifiantDansAdresse(document)
+      if (!d.ok) return json(res, 400, { code: 'bienvenue-invalide' })
+      const doc = await comptes.document(d.id)
+      if (!doc || doc.supprimeLe || !capacites(await roleSur(d.id, p.id)).includes('lire'))
+        return json(res, 404, { code: 'document-introuvable' })
+      await comptes.definirReglage(REGLAGE_BIENVENUE, doc.id, p.id)
+      json(res, 200, { document: { id: doc.id, titre: doc.titre ?? '' } })
+    },
     'GET /api/admin/apparence': async (req, res) => {
       const p = await personneDe(req)
       if (!p) return json(res, 401, { code: 'session-absente' })

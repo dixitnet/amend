@@ -799,3 +799,47 @@ test('supprimer son compte (règle de la v1) : aperçu, refus, puis documents co
   assert.equal((await commentaires.fils(confie)).length, 1, 'ses commentaires restent, sans son nom')
   assert.equal((await appel('GET', '/api/documents', { cookie: marc.cookie })).statut, 401, 'sa session ne vaut plus')
 })
+
+test('document de bienvenue (02/12/2026, comme Docs) : copié une fois pour un nouveau compte ; un modèle absent n’empêche pas d’entrer', async (t) => {
+  const paule = await personne('Paule')
+  const { json: modele } = await appel('POST', '/api/documents', {
+    cookie: paule.cookie,
+    corps: { titre: 'Bienvenue sur amend.ink' },
+  })
+  // Le réglage est commun à toute la base : on le retire après l'essai.
+  t.after(() => comptes.definirReglage('bienvenue.document', null))
+  const inviter = async (a) => {
+    const { json: doc } = await appel('POST', '/api/documents', { cookie: paule.cookie, corps: { titre: 'Partagé' } })
+    await appel('POST', `/api/documents/${doc.id}/acces`, {
+      cookie: paule.cookie,
+      corps: { courriel: a, role: 'lecteur' },
+    })
+  }
+  // Une adresse invitée entre : demande d'un lien, puis le lien suivi comme la page le fait.
+  const entrer = async (a) => {
+    await appel('POST', '/api/connexion', { corps: { courriel: a } })
+    assert.equal((await suivre(dernierLien(a))).statut, 200)
+  }
+  await comptes.definirReglage('bienvenue.document', modele.id)
+  const avant = copies.length
+  const a = adresse('nouvelle')
+  await inviter(a)
+  await entrer(a)
+  const nouvelle = await comptes.personneParCourriel(a)
+  assert.equal(copies.length, avant + 1)
+  const [source, cible, pour] = copies.at(-1)
+  assert.deepEqual([source, pour], [modele.id, nouvelle.id])
+  const copie = await comptes.document(cible)
+  assert.deepEqual([copie.titre, copie.creePar, copie.equipe ?? null], ['Bienvenue sur amend.ink', nouvelle.id, null])
+  // Une seconde connexion n'en donne pas une seconde.
+  await entrer(a)
+  assert.equal(copies.length, avant + 1)
+  // Un modèle introuvable : on entre quand même, et le journal le dit.
+  await comptes.definirReglage('bienvenue.document', randomUUID())
+  const a2 = adresse('nouvelle-sans-modele')
+  await inviter(a2)
+  await entrer(a2)
+  assert.equal(copies.length, avant + 1)
+  const journal = await comptes.journal(Date.now() - 60_000)
+  assert.ok(journal.some((j) => j.code === 'bienvenue-introuvable'))
+})

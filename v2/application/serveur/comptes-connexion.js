@@ -18,7 +18,7 @@ const FENETRE_LIENS_MS = 15 * 60 * 1000
 
 /** @param {any} ctx  les aides et dépendances de `creerComptes` */
 export function creerConnexion(ctx) {
-  const { comptes, lireCorps, json, t, err, ok, envoyerLien, cookieDeSession } = ctx
+  const { comptes, lireCorps, json, t, err, ok, envoyerLien, cookieDeSession, offrirBienvenue } = ctx
 
   /** Rend `undefined` quand la requête n'est pas une route de connexion. */
   async function connexion(req, res, racine, segments, methode) {
@@ -67,7 +67,10 @@ export function creerConnexion(ctx) {
     if (racine === 'connexion' && segments.length === 1 && methode === 'POST') {
       const j = await comptes.consommerJeton(segments[0])
       if (!j) return err(res, 400, LIEN_INVALIDE)
+      const nouvelle = (await comptes.personneParCourriel(j.courriel)) === null
       const p = await comptes.personneOuNouvelle(j.courriel)
+      // Un nouveau compte reçoit le document de bienvenue de l'instance (comme Docs, à la création du compte).
+      if (nouvelle) await offrirBienvenue(p.id).catch((e) => console.error('[serveur] bienvenue :', e.message))
       // Les invitations valables deviennent des accès (comme Docs, à la connexion).
       for (const i of await comptes.invitationsDe(j.courriel)) {
         // Le dépôt refuse de retirer son rôle au dernier propriétaire : une invitation

@@ -17,6 +17,14 @@ export function identifiantDocument(brut) {
   return { ok: true, id }
 }
 
+/** Le document désigné par une adresse de l'application (« https://app.amend.ink/#abc ») ou par son seul
+ * identifiant : ce qui suit le dernier « # », jusqu'à « / » ou « ? » (back-office, document de bienvenue). */
+export function identifiantDansAdresse(brut) {
+  const texte = String(brut ?? '').trim()
+  const apres = texte.includes('#') ? texte.slice(texte.lastIndexOf('#') + 1) : texte
+  return identifiantDocument(apres.replace(/^\/+/, '').split(/[/?]/)[0])
+}
+
 /** La langue d'un document, tant qu'elle n'est pas enregistrée avec lui
  * (étape 6) : le français (décision de Sylvain, étape 4). Elle règle la
  * typographie, et plus tard les exports et Margo ; elle n'est pas la langue

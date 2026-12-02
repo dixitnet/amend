@@ -615,6 +615,42 @@ test('back-office, rubrique IA : le plafond de Margo, 5 000 000 par défaut, ré
   assert.equal((await lire()).plafond, 2_000_000)
 })
 
+test('back-office, document de bienvenue (02/12/2026) : désigné par son adresse, lisible par l’administrateur ; retirable', async (t) => {
+  const marque = Date.now().toString(36)
+  const adresse = `admin-bienvenue-${marque}@exemple.fr`
+  const base = await demarrer({ dev: false, administrateurs: adresse })
+  const admin = await comptes.personneOuNouvelle(adresse)
+  const autre = await comptes.personneOuNouvelle(`autre-bienvenue-${marque}@exemple.fr`)
+  const cookie = (p) => `amend2_session=${creerJeton(BASE.secret, { id: p.id, nom: 'N' })}`
+  t.after(() => comptes.definirReglage('bienvenue.document', null))
+  const sien = `t3-bienvenue-${marque}`
+  const pasSien = `t3-bienvenue-autre-${marque}`
+  await comptes.creerDocument(sien, admin.id, 'Bienvenue sur amend.ink')
+  await comptes.creerDocument(pasSien, autre.id, 'Privé')
+  const lire = async (p = admin) => fetch(`${base}/api/admin/bienvenue`, { headers: { cookie: cookie(p) } })
+  const choisir = (document, p = admin) =>
+    fetch(`${base}/api/admin/bienvenue`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: cookie(p) },
+      body: JSON.stringify({ document }),
+    })
+  assert.equal((await lire(autre)).status, 403)
+  assert.equal((await choisir(sien, autre)).status, 403)
+  await comptes.definirReglage('bienvenue.document', null)
+  assert.deepEqual(await (await lire()).json(), { document: null })
+  // Par son adresse dans l'application, ou par son identifiant.
+  const r = await choisir(`https://app.amend.ink/#${sien}`)
+  assert.equal(r.status, 200)
+  assert.deepEqual(await (await lire()).json(), { document: { id: sien, titre: 'Bienvenue sur amend.ink' } })
+  assert.equal((await choisir(sien)).status, 200)
+  // Un document que l'administrateur ne peut pas lire, ou qui n'existe pas : refusé, comme une adresse invalide.
+  assert.equal((await choisir(pasSien)).status, 404)
+  assert.equal((await choisir(`t3-inconnu-${marque}`)).status, 404)
+  assert.deepEqual([(await choisir('https://app.amend.ink/#')).status], [400])
+  assert.equal((await choisir(null)).status, 200)
+  assert.deepEqual(await (await lire()).json(), { document: null })
+})
+
 test('back-office, rubrique IA : le modèle de Margo, choisi par un administrateur, parmi ceux qui ont une clé', async (t) => {
   const adresse = `admin-ia-${Date.now().toString(36)}@exemple.fr`
   const ia = { disponible: (m) => m !== 'claude-fable-5-2', conversation: () => ({ tour: async () => ({}) }) }
