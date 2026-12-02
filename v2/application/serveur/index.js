@@ -358,7 +358,10 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
       const id = await comptes.reglage(REGLAGE_BIENVENUE)
       const doc = typeof id === 'string' ? await comptes.document(id) : null
-      json(res, 200, { document: doc && !doc.supprimeLe ? { id: doc.id, titre: doc.titre ?? '' } : null })
+      if (!doc || doc.supprimeLe) return json(res, 200, { document: null })
+      // Le titre seulement pour qui peut lire le document (un autre administrateur l'a peut-être choisi).
+      const lisible = capacites(await roleSur(doc.id, p.id)).includes('lire')
+      json(res, 200, { document: { id: doc.id, titre: lisible ? (doc.titre ?? '') : '' } })
     },
     'PUT /api/admin/bienvenue': async (req, res) => {
       const p = await personneDe(req)

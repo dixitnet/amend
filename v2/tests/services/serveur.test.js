@@ -657,6 +657,17 @@ test('back-office, document de bienvenue (02/12/2026) : désigné par son adress
   assert.equal((await choisir(pasSien)).status, 404)
   assert.equal((await choisir(`t3-inconnu-${marque}`)).status, 404)
   assert.deepEqual([(await choisir('https://app.amend.ink/#')).status], [400])
+  // Un autre administrateur voit qu'un document est choisi, sans son titre s'il ne peut pas le lire.
+  const adresse2 = `admin2-bienvenue-${marque}@exemple.fr`
+  const base2 = await demarrer({ dev: false, administrateurs: `${adresse},${adresse2}` })
+  const admin2 = await comptes.personneOuNouvelle(adresse2)
+  const vu = await fetch(`${base2}/api/admin/bienvenue`, { headers: { cookie: cookie(admin2) } })
+  assert.deepEqual(await vu.json(), { document: { id: sien, titre: '' } })
+  // À la corbeille : refusé, et un réglage déjà fait n'est plus montré.
+  await comptes.mettreALaCorbeille(sien, true)
+  assert.deepEqual(await (await lire()).json(), { document: null })
+  assert.equal((await choisir(sien)).status, 404)
+  await comptes.mettreALaCorbeille(sien, false)
   assert.equal((await choisir(null)).status, 200)
   assert.deepEqual(await (await lire()).json(), { document: null })
 })

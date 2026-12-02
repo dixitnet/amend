@@ -40,6 +40,7 @@ t3('personnes : une par adresse ; nom ; noms d’une liste', async () => {
   const p1 = await depot.personneOuNouvelle(a)
   const p2 = await depot.personneOuNouvelle(a)
   assert.equal(p1.id, p2.id)
+  assert.deepEqual([p1.nouvelle, p2.nouvelle], [true, false])
   await depot.definirNom(p1.id, 'Alice')
   assert.equal((await depot.personne(p1.id)).nom, 'Alice')
   assert.deepEqual(
