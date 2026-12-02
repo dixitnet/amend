@@ -414,6 +414,16 @@ test('config : l’adresse de l’aide, seulement si elle est valable (V2_AIDE_U
   assert.equal((await (await fetch(`${mauvaise}/api/config`)).json()).aide, null)
 })
 
+test('config : les pages légales (02/12/2026), seulement si leurs adresses sont valables', async () => {
+  const c = await demarrer({
+    dev: false,
+    mentions: 'https://www.amend.ink/mentions-legales.html',
+    confidentialite: 'javascript:alert(1)',
+  })
+  const { mentions, confidentialite } = await (await fetch(`${c}/api/config`)).json()
+  assert.deepEqual([mentions, confidentialite], ['https://www.amend.ink/mentions-legales.html', null])
+})
+
 test('comptes d’essai : seulement avec la clé (assez longue), seulement en @essai.amend.invalid', async () => {
   const CLE = 'e'.repeat(40)
   const enLigne = await demarrer({ dev: false, jetonEssai: CLE })

@@ -65,6 +65,10 @@ const confDepuisEnv = () => ({
   administrateurs: process.env.V2_ADMINS || '',
   // L'adresse de l'aide (pages statiques, lot du 11/11/2026) ; vide : pas d'entrée « Aide ».
   aide: process.env.V2_AIDE_URL || '',
+  // Les pages légales (02/12/2026 ; comme les \`legal_links\` de Docs, réglables par instance) : par défaut celles
+  // du site public d'amend.ink ; une variable vide retire le lien.
+  mentions: process.env.V2_MENTIONS_URL ?? 'https://www.amend.ink/mentions-legales.html',
+  confidentialite: process.env.V2_CONFIDENTIALITE_URL ?? 'https://www.amend.ink/confidentialite.html',
   dev: process.env.V2_DEV === '1',
   // En ligne (HTTPS derrière Caddy), le cookie de session n'est envoyé qu'en HTTPS.
   cookieSecure: process.env.V2_COOKIE_SECURE === '1',
@@ -249,6 +253,8 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
         dev: CONF.dev,
         version: VERSION.commit,
         aide: adresseAide(CONF.aide),
+        mentions: adresseAide(CONF.mentions),
+        confidentialite: adresseAide(CONF.confidentialite),
         apparence,
       })
     },
