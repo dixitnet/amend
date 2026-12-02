@@ -25,7 +25,7 @@
         "texte": "Un PDF prêt à imprimer, mis en page selon votre modèle, ou un texte Markdown propre."
       }
     ],
-    "invitation": "L’accès se fait sur invitation.",
+    "acces": "L’accès est libre\u202F: votre adresse électronique suffit.",
     "pied": "amend.ink est publié par dixit.net, Nantes. Contact\u00A0: {contact}"
   },
   "aide": {
@@ -39,7 +39,7 @@
         "titre": "Se connecter",
         "blocs": [
           {
-            "p": "amend.ink n’a pas de mot de passe. Saisissez votre adresse électronique\u202F: vous recevez un lien de connexion, valable quinze minutes et utilisable une seule fois. L’accès se fait sur invitation\u202F: seules les adresses déjà connues ou invitées reçoivent un lien."
+            "p": "amend.ink n’a pas de mot de passe. Saisissez votre adresse électronique\u202F: vous recevez un lien de connexion, valable quinze minutes et utilisable une seule fois. Toute adresse reçoit un lien\u202F: le compte se crée à la première connexion."
           }
         ]
       },
