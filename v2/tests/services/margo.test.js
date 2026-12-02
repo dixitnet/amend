@@ -190,6 +190,33 @@ t3('activité du back-office (02/12/2026) : chaque demande compte, avec les sign
   }
 })
 
+t3(
+  'plafond du jour (02/12/2026) : atteint, Margo refuse (429 margo-plafond) ; le plafond se règle au back-office',
+  async () => {
+    const doc = await nouveauDocument(LIVRE)
+    const sql = postgres(POSTGRES, { max: 1, onnotice: () => {} })
+    const d = new Date()
+    const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    try {
+      await sql`insert into amend.reglages (cle, valeur) values ('margo.plafondJour', ${sql.json(1000)})
+              on conflict (cle) do update set valeur = excluded.valeur`
+      await sql`insert into amend.activite (jour, personne, document, margo_signes)
+              values (${jour}::date, ${cookies.Paule.id}, 'plafond', 1000)
+              on conflict (jour, personne, document) do update set margo_signes = 1000`
+      assert.deepEqual(await demander(doc, 'Paule', { demande: 'Bonjour' }), { statut: 429, code: 'margo-plafond' })
+      // Plus haut, la demande passe.
+      await sql`update amend.reglages set valeur = ${sql.json(10_000_000)} where cle = 'margo.plafondJour'`
+      scenario = []
+      const r = await demander(doc, 'Paule', { demande: 'Bonjour' })
+      assert.equal(r.statut, 200, JSON.stringify(r))
+    } finally {
+      await sql`delete from amend.reglages where cle = 'margo.plafondJour'`
+      await sql`delete from amend.activite where personne = ${cookies.Paule.id} and document = 'plafond'`
+      await sql.end()
+    }
+  },
+)
+
 t3('sans le modèle configuré (clé absente) : 503 margo-indisponible', async () => {
   const s = await demarrer(iaSimulee, 'claude-haiku-5-5')
   try {

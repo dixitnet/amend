@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   GARDE_FOUS_MARGO,
+  PLAFOND_MARGO_JOUR,
+  plafondMargoValable,
+  plafondMargoAtteint,
   signes,
   texteNumerote,
   porteeMargo,
@@ -151,4 +154,13 @@ test('repères de note (27/11/2026) : montrés ⟦k⟧, ramenés au signe du blo
     ]),
     '[5] Un fait⟦3⟧.\n    ⟦3⟧ Source.\n[6] (titre 2) Suite.',
   )
+})
+
+test('plafond de Margo (02/12/2026) : très large par défaut, réglable en signes entiers, atteint au seuil', () => {
+  assert.equal(PLAFOND_MARGO_JOUR, 5_000_000)
+  for (const n of [1000, 5_000_000, 12_345_678]) assert.ok(plafondMargoValable(n), String(n))
+  for (const n of [999, 0, -5, 1500.5, '5000000', null, Number.MAX_SAFE_INTEGER + 2])
+    assert.ok(!plafondMargoValable(n), String(n))
+  assert.equal(plafondMargoAtteint(4_999_999, 5_000_000), false)
+  assert.equal(plafondMargoAtteint(5_000_000, 5_000_000), true)
 })

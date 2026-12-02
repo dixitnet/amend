@@ -43,6 +43,9 @@ import {
   DUREE_MESURES_MS,
   DUREE_ACTIVITE_JOURS,
   resumeActivite,
+  PLAFOND_MARGO_JOUR,
+  plafondMargoValable,
+  plafondMargoAtteint,
   PAS_MESURE_MS,
   DOMAINE_ESSAI,
 } from '../../domaine/index.js'
@@ -199,8 +202,16 @@ const DEMARRAGE = Date.now()
 
 /** La clé du réglage du modèle de Margo (back-office). */
 const REGLAGE_MODELE = 'margo.modele'
+/** La clé du réglage du plafond de Margo, en signes lus par personne et par jour (02/12/2026). */
+const REGLAGE_PLAFOND = 'margo.plafondJour'
 /** La clé du réglage de l'apparence de l'instance (back-office, 11/11/2026). */
 const REGLAGE_APPARENCE = 'apparence'
+
+/** Le plafond de Margo retenu : le réglage du back-office s'il est valable, sinon celui du domaine. */
+async function plafondMargo(comptes) {
+  const n = await comptes.reglage(REGLAGE_PLAFOND)
+  return plafondMargoValable(n) ? n : PLAFOND_MARGO_JOUR
+}
 
 const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, ia, collaboration, activite) => {
   const administrateurs = listeAdministrateurs(CONF.administrateurs)
@@ -302,6 +313,8 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
       const choisi = await comptes.reglage(REGLAGE_MODELE)
       json(res, 200, {
+        plafond: await plafondMargo(comptes),
+        plafondParDefaut: PLAFOND_MARGO_JOUR,
         modele: typeof choisi === 'string' && MODELES[choisi] ? choisi : null,
         defaut: MODELES[CONF.margoModele] ? CONF.margoModele : MODELE_PAR_DEFAUT,
         modeles: Object.keys(MODELES).map((id) => ({ id, disponible: ia.disponible(id) })),
@@ -311,7 +324,15 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       const p = await personneDe(req)
       if (!p) return json(res, 401, { code: 'session-absente' })
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
-      const { modele } = await lireCorps(req)
+      const corps = await lireCorps(req)
+      // Le plafond de Margo (02/12/2026) : un nombre entier de signes, réglé seul.
+      if (Object.hasOwn(corps, 'plafond')) {
+        if (!plafondMargoValable(corps.plafond)) return json(res, 400, { code: 'plafond-invalide' })
+        await comptes.definirReglage(REGLAGE_PLAFOND, corps.plafond, p.id)
+        console.log(`[admin] plafond de Margo : ${corps.plafond} signes par personne et par jour`)
+        return json(res, 200, { plafond: corps.plafond })
+      }
+      const { modele } = corps
       if (typeof modele !== 'string' || !Object.hasOwn(MODELES, modele))
         return json(res, 400, { code: 'modele-inconnu' })
       if (!ia.disponible(modele)) return json(res, 409, { code: 'modele-sans-cle' })
@@ -559,6 +580,16 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
     json,
     lireCorps,
     surDemande: ({ personne, document, signes }) => activite.margo(personne, document, signes),
+    // Un plafond illisible (base en panne) ne bloque pas Margo : il est journalisé, la demande passe.
+    plafondAtteint: async (personne) => {
+      try {
+        return plafondMargoAtteint(await activite.signesMargoDuJour(personne), await plafondMargo(comptes))
+      } catch (err) {
+        console.error('[margo] plafond illisible :', err.code ?? err.message)
+        comptes.noter('erreur', 'plafond-illisible').catch(() => {})
+        return false
+      }
+    },
   })
   const images = creerImages({
     personneDe: identite.personneDe,

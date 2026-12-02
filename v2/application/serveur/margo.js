@@ -203,6 +203,8 @@ const signesMontres = (b) => signes(texteNu(b)) + (b.notes ?? []).reduce((n, not
  * @param {(ligne: object) => void} [o.journal]
  * @param {(d: { personne: string, document: string, signes: number }) => void} [o.surDemande]  une demande finie,
  *   et les signes que Margo a lus (son premier message compris), pour l'activité du back-office
+ * @param {(personne: string) => Promise<boolean>} [o.plafondAtteint]  la personne a-t-elle atteint le plafond
+ *   du jour ? (refus 429 `margo-plafond`)
  */
 export function creerMargo({
   personneDe,
@@ -218,6 +220,7 @@ export function creerMargo({
   lireCorps,
   journal = (l) => console.log(`[margo] ${JSON.stringify(l)}`),
   surDemande = () => {},
+  plafondAtteint = async () => false,
 }) {
   /** Les personnes dont une demande est en cours : une à la fois par personne
    * (chaque demande relit le texte entier à chaque outil ; audit du 11/11/2026). */
@@ -245,6 +248,8 @@ export function creerMargo({
     const modele = typeof modeleDeMargo === 'function' ? await modeleDeMargo() : modeleDeMargo
     if (!ia.disponible(modele)) return (json(res, 503, { code: 'margo-indisponible' }), true)
 
+    // Le plafond du jour (contre les abus manifestes), vérifié avant de réserver la place de la demande.
+    if (await plafondAtteint(p.id)) return (json(res, 429, { code: 'margo-plafond' }), true)
     if (enCours.has(p.id)) return (json(res, 429, { code: 'margo-occupee' }), true)
     enCours.add(p.id)
     try {

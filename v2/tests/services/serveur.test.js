@@ -585,6 +585,36 @@ test('back-office, personnes (02/12/2026) : visites et ouvertures notées une fo
   }
 })
 
+test('back-office, rubrique IA : le plafond de Margo, 5 000 000 par défaut, réglé en signes entiers (02/12/2026)', async (t) => {
+  const adresse = `admin-plafond-${Date.now().toString(36)}@exemple.fr`
+  const ia = { disponible: () => true, conversation: () => ({ tour: async () => ({}) }) }
+  const base = await demarrer({ dev: false, administrateurs: adresse }, { ia })
+  const admin = await comptes.personneOuNouvelle(adresse)
+  const simple = await comptes.personneOuNouvelle(`simple-plafond-${Date.now().toString(36)}@exemple.fr`)
+  const cookie = (p) => `amend2_session=${creerJeton(BASE.secret, { id: p.id, nom: 'N' })}`
+  const sql = postgres(POSTGRES, { max: 1, onnotice: () => {} })
+  t.after(async () => {
+    await sql`delete from amend.reglages where cle = 'margo.plafondJour'`
+    await sql.end()
+  })
+  await sql`delete from amend.reglages where cle = 'margo.plafondJour'`
+  const lire = async () => (await fetch(`${base}/api/admin/ia`, { headers: { cookie: cookie(admin) } })).json()
+  const regler = (p, plafond) =>
+    fetch(`${base}/api/admin/ia`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: cookie(p) },
+      body: JSON.stringify({ plafond }),
+    })
+  assert.deepEqual([(await lire()).plafond, (await lire()).plafondParDefaut], [5_000_000, 5_000_000])
+  assert.equal((await regler(simple, 2_000_000)).status, 403)
+  for (const faux of [999, 1500.5, '2000000', -1, null]) {
+    const r = await regler(admin, faux)
+    assert.deepEqual([r.status, (await r.json()).code], [400, 'plafond-invalide'], String(faux))
+  }
+  assert.equal((await regler(admin, 2_000_000)).status, 200)
+  assert.equal((await lire()).plafond, 2_000_000)
+})
+
 test('back-office, rubrique IA : le modèle de Margo, choisi par un administrateur, parmi ceux qui ont une clé', async (t) => {
   const adresse = `admin-ia-${Date.now().toString(36)}@exemple.fr`
   const ia = { disponible: (m) => m !== 'claude-fable-5-2', conversation: () => ({ tour: async () => ({}) }) }

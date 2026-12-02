@@ -31,6 +31,16 @@ export const GARDE_FOUS_MARGO = Object.freeze({
 export const MARGO_DEMANDE_MAX_SIGNES = 4000
 export const MARGO_HISTORIQUE_MAX_SIGNES = 20000
 
+/** Le plafond de Margo contre les abus manifestes (Sylvain, 02/12/2026, « très large ») : les signes qu'elle
+ * lit pour une personne en une journée, son premier message compris. Par défaut 5 000 000 (dix relectures
+ * entières d'un livre de 500 000 signes) ; réglable au back-office. */
+export const PLAFOND_MARGO_JOUR = 5_000_000
+/** Un plafond réglable : un nombre entier de signes, d'au moins 1 000. */
+export const PLAFOND_MARGO_MIN = 1000
+export const plafondMargoValable = (n) => Number.isSafeInteger(n) && n >= PLAFOND_MARGO_MIN
+/** La personne a-t-elle atteint le plafond du jour ? (`lus` : signes déjà lus par Margo pour elle ce jour) */
+export const plafondMargoAtteint = (lus, plafond) => lus >= plafond
+
 /** Les signes d'un texte, espaces compris (règle 5 de CLAUDE.md : la seule unité). */
 export const signes = (texte) => [...nfc(String(texte ?? ''))].length
 
