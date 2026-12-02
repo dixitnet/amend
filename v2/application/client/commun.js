@@ -44,6 +44,13 @@ export async function seDeconnecter() {
   location.reload()
 }
 
+/** Les pages légales de l'instance, quand elle en a (mentions légales, confidentialité). */
+export const liensLegaux = (config) =>
+  [
+    { cle: 'mentions', libelle: t('interface.mentions'), adresse: config?.mentions },
+    { cle: 'confidentialite', libelle: t('interface.confidentialite'), adresse: config?.confidentialite },
+  ].filter((l) => l.adresse)
+
 /** Le compte, dans le bandeau : l'administration (administrateurs de
  * l'instance), l'aide quand l'instance en a une (pages statiques, lot du
  * 11/11/2026 ; comme le lien de documentation de Docs, `HelpMenu.tsx`) et un
@@ -75,6 +82,13 @@ export function compteDe(personne, config) {
             },
           ]
         : []),
+      // Les pages légales (02/12/2026), comme le menu d'aide de Docs (\`legal_links\`).
+      ...liensLegaux(config).map((l) => ({
+        cle: l.cle,
+        libelle: l.libelle,
+        picto: 'lien',
+        surClic: () => window.open(l.adresse, '_blank', 'noopener'),
+      })),
       { cle: 'sortir', libelle: t('documents.deconnexion'), picto: 'deconnexion', surClic: sortir },
       {
         cle: 'supprimer',

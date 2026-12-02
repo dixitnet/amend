@@ -478,6 +478,8 @@
     "lienNonCopie": "The link could not be copied: {lien}"
   },
   "interface": {
+    "mentions": "Legal notice",
+    "confidentialite": "Privacy",
     "voletDroit": "Corrections, comments and Margo (AI)",
     "compte": "My account",
     "presence": "People on this document",

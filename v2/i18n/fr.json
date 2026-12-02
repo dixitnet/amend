@@ -478,6 +478,8 @@
     "lienNonCopie": "Le lien n’a pas pu être copié\u00A0: {lien}"
   },
   "interface": {
+    "mentions": "Mentions légales",
+    "confidentialite": "Confidentialité",
     "voletDroit": "Corrections, commentaires et Margo (IA)",
     "compte": "Mon compte",
     "presence": "Personnes sur ce document",
