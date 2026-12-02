@@ -53,6 +53,7 @@
 // `comptes-connexion.js`, `comptes-moi.js`, `comptes-dossiers.js`,
 // `comptes-equipes.js`, `comptes-modeles.js`, `comptes-documents.js`,
 // `comptes-acces.js`.
+import { randomUUID } from 'node:crypto'
 import {
   identifiantDocument,
   capacites,
@@ -78,6 +79,9 @@ import { creerEquipes } from './comptes-equipes.js'
 import { creerModeles } from './comptes-modeles.js'
 import { creerDocuments } from './comptes-documents.js'
 import { creerAcces } from './comptes-acces.js'
+
+/** La clé du réglage du document de bienvenue, choisi au back-office (02/12/2026). */
+export const REGLAGE_BIENVENUE = 'bienvenue.document'
 
 /**
  * @param {object} o
@@ -202,6 +206,32 @@ export function creerComptes({
         .supprimerDocument(docId)
         .catch((e) => console.error(`[serveur] suppression dans y/hub de ${docId} :`, e))
   }
+  /**
+   * Le document de bienvenue (Sylvain, 02/12/2026 ; comme le « bac à sable » de Docs,
+   * \`USER_ONBOARDING_SANDBOX_DOCUMENT\`) : à la création d'un compte, une copie du document modèle choisi au
+   * back-office, rangée dans ses documents, à son nom, sous le titre du modèle. Un modèle absent ou un échec
+   * n'empêche jamais d'entrer : il est noté au journal du back-office, et rien n'est laissé à moitié.
+   */
+  async function offrirBienvenue(idPersonne) {
+    const choisi = await comptes.reglage(REGLAGE_BIENVENUE)
+    if (typeof choisi !== 'string' || !collaboration) return
+    const modele = await comptes.document(choisi)
+    if (!modele || modele.supprimeLe) {
+      console.error('[serveur] document de bienvenue introuvable')
+      await comptes.noter('erreur', 'bienvenue-introuvable').catch(() => {})
+      return
+    }
+    const id = randomUUID()
+    await comptes.creerDocument(id, idPersonne, modele.titre, null)
+    try {
+      await comptes.heriterImages(id, modele.id)
+      await collaboration.copierTexte(modele.id, id, idPersonne)
+    } catch (e) {
+      console.error('[serveur] document de bienvenue :', e.code ?? e.message)
+      await effacer(id).catch(() => {})
+      await comptes.noter('erreur', 'bienvenue-echec').catch(() => {})
+    }
+  }
   /** L'équipe visée par une requête : `null` (Mes documents) ou un identifiant. */
   const equipeVisee = (v) => (v === undefined || v === null ? null : String(v))
 
@@ -234,6 +264,7 @@ export function creerComptes({
     effacerContenu,
     equipeVisee,
     administrateur,
+    offrirBienvenue,
   }
   const connexion = creerConnexion(ctx)
   const moi = creerMoi(ctx)

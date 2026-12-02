@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { EcranMessage, PageAdministration, Bouton, PanneauConnecteur } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
+import { PLAFOND_MARGO_MIN } from '../../domaine/index.js'
 import { t, envoyerJson, nomDuModele } from './commun.js'
 import { courbeDeMemoire } from './suivi.js'
 import { ModelesInstance, PolicesInstance, nomDuModeleDeMiseEnPage } from './Modeles.jsx'
@@ -44,6 +45,8 @@ export function Administration({ surApparence, rubrique = null }) {
   // Deux chargements indépendants : une panne de la rubrique IA ne cache pas
   // la rubrique Système (audit du 11/11/2026, 3).
   const [erreurIa, setErreurIa] = useState(null)
+  // Un plafond refusé : le champ se remet à la valeur enregistrée.
+  const [refusPlafond, setRefusPlafond] = useState(0)
   // Le suivi (mémoire, journal) : indépendant lui aussi ; `maintenant` est
   // l'heure du chargement, la fin de la période tracée.
   const [suivi, setSuivi] = useState(null)
@@ -99,6 +102,26 @@ export function Administration({ surApparence, rubrique = null }) {
   }, [])
   const [apparence, setApparence] = useState(null)
   const [erreurApparence, setErreurApparence] = useState(null)
+  // Le document de bienvenue (02/12/2026) : chargé à part ; un refus remet le champ à la valeur enregistrée.
+  const [bienvenue, setBienvenue] = useState(null)
+  const [erreurBienvenue, setErreurBienvenue] = useState(null)
+  const [refusBienvenue, setRefusBienvenue] = useState(0)
+  useEffect(() => {
+    envoyerJson('GET', '/api/admin/bienvenue')
+      .then(setBienvenue)
+      .catch((e) => setErreurBienvenue(e.code || 'reseau'))
+  }, [])
+  const choisirBienvenue = (document) =>
+    envoyerJson('PUT', '/api/admin/bienvenue', { document: document || null })
+      .then((r) => {
+        setBienvenue(r)
+        setMessage(
+          r.document
+            ? t('admin.bienvenue.enregistre', { titre: r.document.titre || t('documents.sansTitre') })
+            : t('admin.bienvenue.retire'),
+        )
+      })
+      .catch((e) => (setMessage(messageErreur(t, e.code || 'reseau')), setRefusBienvenue((n) => n + 1)))
   // Les personnes et leur activité (02/12/2026) : chargées à part, comme les autres rubriques.
   const [personnes, setPersonnes] = useState(null)
   const [erreurPersonnes, setErreurPersonnes] = useState(null)
@@ -161,6 +184,21 @@ export function Administration({ surApparence, rubrique = null }) {
         () => (setIa((i) => ({ ...i, modele })), setMessage(t('admin.modeleEnregistre', { nom: nomDuModele(modele) }))),
       )
       .catch((e) => setMessage(messageErreur(t, e.code || 'reseau')))
+  const choisirPlafond = (plafond) =>
+    envoyerJson('PUT', '/api/admin/ia', { plafond })
+      .then(
+        () => (
+          setIa((i) => ({ ...i, plafond })),
+          setMessage(t('admin.plafondEnregistre', { plafond: nombre.format(plafond) }))
+        ),
+      )
+      // Refusé : le message dit pourquoi, et le champ revient à la valeur enregistrée.
+      .catch(
+        (e) => (
+          setMessage(messageErreur(t, e.code || 'reseau', { min: nombre.format(PLAFOND_MARGO_MIN) })),
+          setRefusPlafond((n) => n + 1)
+        ),
+      )
   // L'apparence s'applique tout de suite à l'écran, et à toute l'instance.
   const choisirApparence = (champ) => (valeur) => {
     const nouvelle = { ...apparence.apparence, [champ]: valeur }
@@ -233,7 +271,12 @@ export function Administration({ surApparence, rubrique = null }) {
             {
               cle: 'margo',
               nom: t('admin.ia'),
-              resume: erreurIa ? messageErreur(t, erreurIa) : nomDuModele(ia.modele ?? ia.defaut),
+              resume: erreurIa
+                ? messageErreur(t, erreurIa)
+                : t('admin.resume.ia', {
+                    modele: nomDuModele(ia.modele ?? ia.defaut),
+                    plafond: nombre.format(ia.plafond),
+                  }),
               lignes: [
                 erreurIa
                   ? { libelle: t('admin.modeleMargo'), valeur: messageErreur(t, erreurIa) }
@@ -251,7 +294,43 @@ export function Administration({ surApparence, rubrique = null }) {
                         })),
                       },
                     },
-              ],
+                // Le plafond du jour, contre les abus manifestes (Sylvain, 02/12/2026).
+                erreurIa
+                  ? null
+                  : {
+                      libelle: t('admin.plafondMargo'),
+                      nombre: {
+                        valeur: ia.plafond,
+                        min: PLAFOND_MARGO_MIN,
+                        separateur: nombre.formatToParts(1000).find((x) => x.type === 'group')?.value,
+                        surValider: choisirPlafond,
+                        version: refusPlafond,
+                      },
+                    },
+              ].filter(Boolean),
+            },
+            {
+              cle: 'bienvenue',
+              nom: t('admin.bienvenue.titre'),
+              resume: bienvenue
+                ? bienvenue.document
+                  ? bienvenue.document.titre || t('documents.sansTitre')
+                  : t('admin.bienvenue.aucun')
+                : attente(erreurBienvenue),
+              vide: attente(erreurBienvenue),
+              lignes: bienvenue
+                ? [
+                    { libelle: t('admin.bienvenue.explicationLibelle'), valeur: t('admin.bienvenue.explication') },
+                    {
+                      libelle: t('admin.bienvenue.adresse'),
+                      texte: {
+                        valeur: bienvenue.document ? `${location.origin}/#${bienvenue.document.id}` : '',
+                        surValider: choisirBienvenue,
+                        version: refusBienvenue,
+                      },
+                    },
+                  ]
+                : [],
             },
             {
               cle: 'connecteur',

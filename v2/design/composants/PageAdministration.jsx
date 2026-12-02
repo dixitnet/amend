@@ -3,13 +3,65 @@
 // l'instance en cartes (d'après « StatsGrid », ui.mantine.dev, MIT), puis des lignes en clair sous des rubriques.
 // Chaque ligne dit son état et s'ouvre pour être réglée, une à la fois (Accordion de Mantine, comme la fiche d'un
 // modèle). Mantine seul ; réglages `admin.*` et `fiche.*` (ADR 0008) ; textes traduits.
-import { useState } from 'react'
-import { Container, Stack, Group, Title, Text, Table, NativeSelect, SimpleGrid, Paper, Accordion } from '@mantine/core'
+import { useRef, useState } from 'react'
+import {
+  Container,
+  Stack,
+  Group,
+  Title,
+  Text,
+  Table,
+  NativeSelect,
+  NumberInput,
+  TextInput,
+  SimpleGrid,
+  Paper,
+  Accordion,
+} from '@mantine/core'
 import { REGLAGES } from '../reglages.js'
 import { Marque } from './Picto.jsx'
 import { Courbe } from './Courbe.jsx'
 
-/** Une ligne en tableau : sa valeur, ou un choix. */
+/** Un nombre à saisir (le plafond de Margo, 02/12/2026) : validé en quittant le champ ou par Entrée, s'il a changé. */
+function ChampNombre({ libelle, nombre }) {
+  const saisi = useRef(nombre.valeur)
+  const valider = () => {
+    if (typeof saisi.current === 'number' && saisi.current !== nombre.valeur) nombre.surValider(saisi.current)
+  }
+  return (
+    <NumberInput
+      aria-label={libelle}
+      defaultValue={nombre.valeur}
+      min={nombre.min}
+      allowDecimal={false}
+      allowNegative={false}
+      thousandSeparator={nombre.separateur}
+      onChange={(v) => (saisi.current = v)}
+      onBlur={valider}
+      onKeyDown={(e) => (e.key === 'Enter' ? valider() : null)}
+    />
+  )
+}
+
+/** Un texte à saisir (l'adresse du document de bienvenue, 02/12/2026) : validé en quittant le champ ou par
+ * Entrée, s'il a changé ; vide, il retire le réglage. */
+function ChampTexte({ libelle, texte }) {
+  const saisi = useRef(texte.valeur)
+  const valider = () => {
+    if (saisi.current.trim() !== texte.valeur) texte.surValider(saisi.current.trim())
+  }
+  return (
+    <TextInput
+      aria-label={libelle}
+      defaultValue={texte.valeur}
+      onChange={(e) => (saisi.current = e.currentTarget.value)}
+      onBlur={valider}
+      onKeyDown={(e) => (e.key === 'Enter' ? valider() : null)}
+    />
+  )
+}
+
+/** Une ligne en tableau : sa valeur, un choix, un nombre ou un texte. */
 function Lignes({ lignes }) {
   return (
     <Table>
@@ -29,6 +81,15 @@ function Lignes({ lignes }) {
                     disabled: o.desactive === true,
                   }))}
                 />
+              ) : l.nombre ? (
+                // Remonté quand la valeur enregistrée change ou qu'un enregistrement est refusé (`version`).
+                <ChampNombre
+                  key={`${l.nombre.valeur}-${l.nombre.version ?? 0}`}
+                  libelle={l.libelle}
+                  nombre={l.nombre}
+                />
+              ) : l.texte ? (
+                <ChampTexte key={`${l.texte.valeur}-${l.texte.version ?? 0}`} libelle={l.libelle} texte={l.texte} />
               ) : (
                 l.valeur
               )}
@@ -60,11 +121,11 @@ function Chiffres({ lignes }) {
  *   chiffres?: Array<{ libelle: string, valeur: string }>,
  *   rubriques: Array<{ titre: string, lignes: Array<{ cle: string, nom: string, resume: string, vide?: string, contenu?: any,
  *     courbes?: Array<{ libelle: string, legende?: string, points: Array<{ x: number, y: number }> }>,
- *     lignes?: Array<{ libelle: string, valeur?: string, choix?: object }> }> }>,
+ *     lignes?: Array<{ libelle: string, valeur?: string, choix?: object, nombre?: object, texte?: object }> }> }>,
  *   ligneInitiale?: string | null }} p
  *   une ligne de la fiche : son nom, son résumé (ce qu'elle dit fermée), et ce qu'elle montre ouverte : des
  *   courbes, un tableau libellé / valeur (une valeur, ou un choix `{ options: [{ valeur, libelle, desactive? }],
- *   valeur, surChange }`), un contenu libre ; `vide` : le texte montré quand elle n'a rien de tout cela ;
+ *   valeur, surChange }`, ou un nombre `{ valeur, min, separateur, surValider, version? }`, ou un texte `{ valeur, surValider, version? }`), un contenu libre ; `vide` : le texte montré quand elle n'a rien de tout cela ;
  *   `ligneInitiale` : la ligne ouverte à l'arrivée
  */
 export function PageAdministration({

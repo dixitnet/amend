@@ -26,6 +26,13 @@ export function partiesActivite(sql) {
                   margo_signes = amend.activite.margo_signes + excluded.margo_signes`
       await sql`update amend.personnes set derniere_activite = now() where id = ${personne}`
     },
+    /** Les signes lus par Margo pour une personne ce `jour` (« 2026-12-02 »), tous documents confondus. */
+    async signesMargoDuJour(jour, personne) {
+      if (!estUuid(personne)) return 0
+      const [r] = await sql`select coalesce(sum(margo_signes), 0)::bigint as n from amend.activite
+                            where jour = ${jour}::date and personne = ${personne}`
+      return Number(r.n)
+    },
     /**
      * Une ligne par personne (les comptes d'essai et de développement, en .invalid, à part), la plus récemment
      * active d'abord : inscription, dernière activité, documents créés (hors corbeille), et sur les `jours`

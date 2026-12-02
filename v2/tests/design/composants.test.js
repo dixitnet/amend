@@ -44,6 +44,7 @@ test('chaque message de chaque langue se formate (pseudo-langue comprise)', () =
     actifs30: 7,
     nouveaux7: 0,
     total: 3,
+    plafond: '5 000 000',
     role: 'correcteur',
     nom: 'Carla',
     courriel: 'carla@exemple.fr',
@@ -125,6 +126,7 @@ test('la pseudo-langue allonge d’au moins 30 % et encadre chaque texte', () =>
       actifs30: 1,
       nouveaux7: 1,
       total: 3,
+      plafond: 'P',
       e: 1,
       d: 3,
       famille: 'F',
@@ -988,4 +990,89 @@ test('back-office, personnes (02/12/2026) : une recherche étiquetée, une ligne
   const vide = rendre(h(design.PanneauPersonnes, { libelles, recherche: 'x', surRecherche: () => {}, lignes: [] }))
   assert.match(vide, /role="status"[^>]*>Personne\.</)
   assert.doesNotMatch(vide, /<table/)
+})
+
+test('back-office : une ligne ouverte peut porter un nombre (plafond de Margo), étiqueté, avec son séparateur', () => {
+  const html = rendre(
+    h(design.PageAdministration, {
+      titre: 'Administration',
+      ligneInitiale: 'margo',
+      rubriques: [
+        {
+          titre: 'L’instance',
+          lignes: [
+            {
+              cle: 'margo',
+              nom: 'Margo (IA)',
+              resume: 'Modèle B',
+              lignes: [
+                {
+                  libelle: 'Plafond de Margo',
+                  nombre: { valeur: 5_000_000, min: 1000, separateur: ' ', surValider: () => {} },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  )
+  assert.match(
+    html,
+    /<input[^>]*aria-label="Plafond de Margo"[^>]*value="5 000 000"|<input[^>]*value="5 000 000"[^>]*aria-label="Plafond de Margo"/,
+  )
+})
+
+test('back-office : une ligne ouverte peut porter un texte (document de bienvenue), étiqueté, à sa valeur', () => {
+  const html = rendre(
+    h(design.PageAdministration, {
+      titre: 'Administration',
+      ligneInitiale: 'bienvenue',
+      rubriques: [
+        {
+          titre: 'L’instance',
+          lignes: [
+            {
+              cle: 'bienvenue',
+              nom: 'Document de bienvenue',
+              resume: 'Bienvenue',
+              lignes: [{ libelle: 'Adresse du modèle', texte: { valeur: 'https://x/#abc', surValider: () => {} } }],
+            },
+          ],
+        },
+      ],
+    }),
+  )
+  assert.match(
+    html,
+    /<input[^>]*aria-label="Adresse du modèle"[^>]*value="https:\/\/x\/#abc"|<input[^>]*value="https:\/\/x\/#abc"[^>]*aria-label="Adresse du modèle"/,
+  )
+})
+
+test('écran de connexion : les pages légales en bas, ouvertes à part (02/12/2026)', () => {
+  const html = rendre(
+    h(design.EcranCourriel, {
+      titre: 'Connexion',
+      explication: 'x',
+      libelleCourriel: 'Adresse',
+      libelleBouton: 'Recevoir un lien',
+      surEnvoyer: () => {},
+      liens: [
+        { cle: 'mentions', libelle: 'Mentions légales', adresse: 'https://x/m.html' },
+        { cle: 'confidentialite', libelle: 'Confidentialité', adresse: 'https://x/c.html' },
+      ],
+    }),
+  )
+  assert.match(html, /<nav[\s\S]*href="https:\/\/x\/m\.html"[^>]*>Mentions légales<[\s\S]*>Confidentialité</)
+  assert.match(html, /target="_blank"/)
+  const sans = rendre(
+    h(design.EcranCourriel, {
+      titre: 'C',
+      explication: 'x',
+      libelleCourriel: 'A',
+      libelleBouton: 'B',
+      surEnvoyer: () => {},
+    }),
+  )
+  assert.doesNotMatch(sans, /<nav/)
 })

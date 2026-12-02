@@ -8,7 +8,7 @@ import { join, extname, normalize, sep } from 'node:path'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { NOM_COOKIE, creerJeton, lireJeton, lireCookie } from './session.js'
-import { creerComptes } from './comptes.js'
+import { creerComptes, REGLAGE_BIENVENUE } from './comptes.js'
 import { creerConnecteur } from './connecteur.js'
 import { creerCommentaires } from './commentaires.js'
 import { creerMargo } from './margo.js'
@@ -43,6 +43,10 @@ import {
   DUREE_MESURES_MS,
   DUREE_ACTIVITE_JOURS,
   resumeActivite,
+  identifiantDansAdresse,
+  PLAFOND_MARGO_JOUR,
+  plafondMargoValable,
+  plafondMargoAtteint,
   PAS_MESURE_MS,
   DOMAINE_ESSAI,
 } from '../../domaine/index.js'
@@ -61,6 +65,10 @@ const confDepuisEnv = () => ({
   administrateurs: process.env.V2_ADMINS || '',
   // L'adresse de l'aide (pages statiques, lot du 11/11/2026) ; vide : pas d'entrée « Aide ».
   aide: process.env.V2_AIDE_URL || '',
+  // Les pages légales (02/12/2026 ; comme les \`legal_links\` de Docs, réglables par instance) : par défaut celles
+  // du site public d'amend.ink ; une variable vide retire le lien.
+  mentions: process.env.V2_MENTIONS_URL ?? 'https://www.amend.ink/mentions-legales.html',
+  confidentialite: process.env.V2_CONFIDENTIALITE_URL ?? 'https://www.amend.ink/confidentialite.html',
   dev: process.env.V2_DEV === '1',
   // En ligne (HTTPS derrière Caddy), le cookie de session n'est envoyé qu'en HTTPS.
   cookieSecure: process.env.V2_COOKIE_SECURE === '1',
@@ -199,8 +207,16 @@ const DEMARRAGE = Date.now()
 
 /** La clé du réglage du modèle de Margo (back-office). */
 const REGLAGE_MODELE = 'margo.modele'
+/** La clé du réglage du plafond de Margo, en signes lus par personne et par jour (02/12/2026). */
+const REGLAGE_PLAFOND = 'margo.plafondJour'
 /** La clé du réglage de l'apparence de l'instance (back-office, 11/11/2026). */
 const REGLAGE_APPARENCE = 'apparence'
+
+/** Le plafond de Margo retenu : le réglage du back-office s'il est valable, sinon celui du domaine. */
+async function plafondMargo(comptes) {
+  const n = await comptes.reglage(REGLAGE_PLAFOND)
+  return plafondMargoValable(n) ? n : PLAFOND_MARGO_JOUR
+}
 
 const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, ia, collaboration, activite) => {
   const administrateurs = listeAdministrateurs(CONF.administrateurs)
@@ -237,6 +253,8 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
         dev: CONF.dev,
         version: VERSION.commit,
         aide: adresseAide(CONF.aide),
+        mentions: adresseAide(CONF.mentions),
+        confidentialite: adresseAide(CONF.confidentialite),
         apparence,
       })
     },
@@ -302,6 +320,8 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
       const choisi = await comptes.reglage(REGLAGE_MODELE)
       json(res, 200, {
+        plafond: await plafondMargo(comptes),
+        plafondParDefaut: PLAFOND_MARGO_JOUR,
         modele: typeof choisi === 'string' && MODELES[choisi] ? choisi : null,
         defaut: MODELES[CONF.margoModele] ? CONF.margoModele : MODELE_PAR_DEFAUT,
         modeles: Object.keys(MODELES).map((id) => ({ id, disponible: ia.disponible(id) })),
@@ -311,7 +331,15 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       const p = await personneDe(req)
       if (!p) return json(res, 401, { code: 'session-absente' })
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
-      const { modele } = await lireCorps(req)
+      const corps = await lireCorps(req)
+      // Le plafond de Margo (02/12/2026) : un nombre entier de signes, réglé seul.
+      if (Object.hasOwn(corps, 'plafond')) {
+        if (!plafondMargoValable(corps.plafond)) return json(res, 400, { code: 'plafond-invalide' })
+        await comptes.definirReglage(REGLAGE_PLAFOND, corps.plafond, p.id)
+        console.log(`[admin] plafond de Margo : ${corps.plafond} signes par personne et par jour`)
+        return json(res, 200, { plafond: corps.plafond })
+      }
+      const { modele } = corps
       if (typeof modele !== 'string' || !Object.hasOwn(MODELES, modele))
         return json(res, 400, { code: 'modele-inconnu' })
       if (!ia.disponible(modele)) return json(res, 409, { code: 'modele-sans-cle' })
@@ -321,6 +349,37 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
     },
     // Back-office, rubrique Apparence (Sylvain, 11/11/2026) : le modèle
     // d'interface et la couleur de l'instance, parmi ceux du design.
+    // Back-office, document de bienvenue (Sylvain, 02/12/2026 ; Docs le désigne par une variable d'environnement,
+    // \`USER_ONBOARDING_SANDBOX_DOCUMENT\` ; ici un réglage du back-office, sans intervention sur le serveur) :
+    // un document que l'administrateur peut lire, désigné par son adresse ou son identifiant ; `null` le retire.
+    'GET /api/admin/bienvenue': async (req, res) => {
+      const p = await personneDe(req)
+      if (!p) return json(res, 401, { code: 'session-absente' })
+      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
+      const id = await comptes.reglage(REGLAGE_BIENVENUE)
+      const doc = typeof id === 'string' ? await comptes.document(id) : null
+      if (!doc || doc.supprimeLe) return json(res, 200, { document: null })
+      // Le titre seulement pour qui peut lire le document (un autre administrateur l'a peut-être choisi).
+      const lisible = capacites(await roleSur(doc.id, p.id)).includes('lire')
+      json(res, 200, { document: { id: doc.id, titre: lisible ? (doc.titre ?? '') : '' } })
+    },
+    'PUT /api/admin/bienvenue': async (req, res) => {
+      const p = await personneDe(req)
+      if (!p) return json(res, 401, { code: 'session-absente' })
+      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
+      const { document } = await lireCorps(req)
+      if (document === null || document === '') {
+        await comptes.definirReglage(REGLAGE_BIENVENUE, null, p.id)
+        return json(res, 200, { document: null })
+      }
+      const d = identifiantDansAdresse(document)
+      if (!d.ok) return json(res, 400, { code: 'bienvenue-invalide' })
+      const doc = await comptes.document(d.id)
+      if (!doc || doc.supprimeLe || !capacites(await roleSur(d.id, p.id)).includes('lire'))
+        return json(res, 404, { code: 'document-introuvable' })
+      await comptes.definirReglage(REGLAGE_BIENVENUE, doc.id, p.id)
+      json(res, 200, { document: { id: doc.id, titre: doc.titre ?? '' } })
+    },
     'GET /api/admin/apparence': async (req, res) => {
       const p = await personneDe(req)
       if (!p) return json(res, 401, { code: 'session-absente' })
@@ -559,6 +618,16 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
     json,
     lireCorps,
     surDemande: ({ personne, document, signes }) => activite.margo(personne, document, signes),
+    // Un plafond illisible (base en panne) ne bloque pas Margo : il est journalisé, la demande passe.
+    plafondAtteint: async (personne) => {
+      try {
+        return plafondMargoAtteint(await activite.signesMargoDuJour(personne), await plafondMargo(comptes))
+      } catch (err) {
+        console.error('[margo] plafond illisible :', err.code ?? err.message)
+        comptes.noter('erreur', 'plafond-illisible').catch(() => {})
+        return false
+      }
+    },
   })
   const images = creerImages({
     personneDe: identite.personneDe,

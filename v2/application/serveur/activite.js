@@ -31,6 +31,8 @@ export function creerActivite(comptes) {
         echec(e)
       })
     },
+    /** Les signes lus par Margo pour une personne aujourd'hui (pour son plafond). */
+    signesMargoDuJour: (personne) => comptes.signesMargoDuJour(jourDe(new Date()), personne),
     /** Une demande à Margo, et les signes qu'elle a lus. */
     margo(personne, document, signes) {
       comptes.noterMargo(jourDe(new Date()), personne, document, signes).catch(echec)

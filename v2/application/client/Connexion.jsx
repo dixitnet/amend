@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { CadreConnexion, EcranConnexion, EcranCourriel } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
-import { t, envoyerJson } from './commun.js'
+import { t, envoyerJson, liensLegaux } from './commun.js'
 
 /** La connexion : un lien par courriel (le document visé l'accompagne, pour
  * l'accès par lien) ; en développement, aussi un simple nom. */
@@ -37,6 +37,7 @@ export function Connexion({ config, visee, surEntrerEnDev }) {
         libelleBouton={t('connexion.envoyer')}
         message={message}
         surEnvoyer={envoyer}
+        liens={liensLegaux(config)}
       />
     </CadreConnexion>
   )

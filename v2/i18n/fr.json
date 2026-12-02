@@ -113,6 +113,9 @@
     "reglage-hors-bornes": "Une valeur est hors des limites permises\u00A0: vérifiez les réglages.",
     "reglages-invalides": "Ces réglages ne sont pas valides.",
     "margo-indisponible": "Margo est indisponible pour le moment.",
+    "bienvenue-invalide": "Cette adresse ne désigne pas un document d’amend.ink.",
+    "margo-plafond": "Margo a atteint la limite du jour pour votre compte\u00A0: elle reprend demain.",
+    "plafond-invalide": "Le plafond doit être un nombre entier de signes, d’au moins {min}.",
     "margo-occupee": "Margo répond déjà à l’une de vos demandes\u00A0: attendez qu’elle ait fini.",
     "trop-de-flux": "Trop de fenêtres ouvertes sur ce compte\u00A0: fermez-en quelques-unes.",
     "selection-absente": "Sélectionnez d’abord le passage à corriger.",
@@ -314,6 +317,8 @@
     },
     "ia": "IA (Margo)",
     "modeleMargo": "Modèle de Margo",
+    "plafondMargo": "Plafond de Margo (signes lus par personne et par jour)",
+    "plafondEnregistre": "Plafond de Margo enregistré\u00A0: {plafond} signes par personne et par jour.",
     "modeleSansCle": "{nom} (clé absente)",
     "modeleEnregistre": "Modèle de Margo enregistré\u00A0: {nom}.",
     "suivi": "Mémoire sur sept jours",
@@ -421,12 +426,22 @@
       "livres": "Les livres"
     },
     "resume": {
+      "ia": "{modele} · plafond\u00A0: {plafond} signes par personne et par jour",
       "apparence": "{modele}, {couleur}",
       "modeles": "{n, plural, one {# modèle} other {# modèles}} · par défaut\u00A0: {defaut}",
       "polices": "{n, plural, one {# famille} other {# familles}}, {a, plural, =0 {aucune proposée} one {# proposée} other {# proposées}} · {i, plural, =0 {aucune ajoutée par l’instance} one {# ajoutée par l’instance} other {# ajoutées par l’instance}}",
       "images": "analyse des images orphelines, à la demande",
       "memoire": "serveur\u00A0: {memoire}",
       "journal": "{n, plural, one {# ligne} other {# lignes}}"
+    },
+    "bienvenue": {
+      "titre": "Document de bienvenue",
+      "aucun": "aucun\u00A0: les nouveaux comptes commencent sans document",
+      "explicationLibelle": "Principe",
+      "explication": "À sa première connexion, chaque nouveau compte reçoit une copie de ce document, à son nom, dans «\u00A0Mes documents\u00A0». Écrivez-le dans amend.ink, puis collez ici son adresse. Laisser vide\u00A0: pas de document de bienvenue.",
+      "adresse": "Adresse du document modèle",
+      "enregistre": "Document de bienvenue\u00A0: «\u00A0{titre}\u00A0».",
+      "retire": "Plus de document de bienvenue."
     },
     "utilisateurs": {
       "rubrique": "Les personnes",
@@ -463,6 +478,8 @@
     "lienNonCopie": "Le lien n’a pas pu être copié\u00A0: {lien}"
   },
   "interface": {
+    "mentions": "Mentions légales",
+    "confidentialite": "Confidentialité",
     "voletDroit": "Corrections, commentaires et Margo (IA)",
     "compte": "Mon compte",
     "presence": "Personnes sur ce document",

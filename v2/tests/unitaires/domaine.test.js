@@ -1,7 +1,7 @@
 // T1 : règles du domaine, rejouées sur les données piégées.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { identifiantDocument, nomPersonne } from '../../domaine/index.js'
+import { identifiantDocument, identifiantDansAdresse, nomPersonne } from '../../domaine/index.js'
 import piegees from '../donnees/piegees.json' with { type: 'json' }
 
 test('identifiant de document : cas nominaux', () => {
@@ -52,4 +52,14 @@ test('nom : trait d’union conditionnel et opérateurs invisibles refusés, lia
   for (const c of ['\u00AD', '\u2061', '\u2062', '\u2063', '\u2064'])
     assert.equal(nomPersonne(`Ali${c}ce`).code, 'nom-caracteres', JSON.stringify(c))
   assert.equal(nomPersonne('👩🏽\u200D💻').ok, true)
+})
+
+test('identifiant dans une adresse (document de bienvenue, 02/12/2026) : après le dernier « # », sinon tel quel', () => {
+  const id = (x) => identifiantDansAdresse(x)
+  assert.deepEqual(id('https://app.amend.ink/#abc-12_3'), { ok: true, id: 'abc-12_3' })
+  assert.deepEqual(id(' abc '), { ok: true, id: 'abc' })
+  assert.deepEqual(id('https://app.amend.ink/#/abc/suite?x=1'), { ok: true, id: 'abc' })
+  assert.equal(id('https://app.amend.ink/#').ok, false)
+  assert.equal(id('').ok, false)
+  assert.equal(id('https://app.amend.ink/#a b').ok, false)
 })

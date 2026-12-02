@@ -49,7 +49,7 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   const page = await ctx.newPage()
   await page.goto(`${pile.url}/#/admin`)
   await page.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
-  // Plus de menu de rubriques ; quatre rubriques, dix lignes, chacune avec son résumé.
+  // Plus de menu de rubriques ; quatre rubriques, onze lignes, chacune avec son résumé.
   assert.equal(await page.getByRole('navigation').count(), 0)
   for (const rubrique of ['Les personnes', 'L’instance', 'Les livres', 'Système'])
     await page.getByRole('heading', { name: rubrique, level: 2 }).waitFor()
@@ -58,6 +58,7 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
     /^Personnes et activité\s*\d[\d\s]* comptes? · \S+/,
     /^Apparence\s*.+, \S+/,
     /^IA \(Margo\)\s*\S+/,
+    /^Document de bienvenue\s*\S+/,
     /^Connecteur Claude\s*\S+/,
     /^Modèles de mise en page\s*\d+ modèles? · par défaut.: \S+/,
     /^Polices\s*\d+ familles, \d+ proposées · /,
@@ -70,6 +71,11 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   // Les chiffres de l'instance, en cartes.
   for (const chiffre of ['Comptes', 'Documents', 'Équipes', 'Comptes d’essai et de développement'])
     await page.getByText(chiffre, { exact: true }).first().waitFor()
+  // Le plafond de Margo (02/12/2026) : 5 000 000 signes par défaut, dans la rubrique IA.
+  await ligne(/^IA \(Margo\)\s*.+plafond.: 5\s000\s000 signes/).click()
+  const plafond = page.getByRole('textbox', { name: 'Plafond de Margo (signes lus par personne et par jour)' })
+  assert.match(await plafond.inputValue(), /^5\s000\s000$/)
+  await ligne(/^IA \(Margo\)/).click()
   // Fermée, une ligne ne montre pas ses commandes ; ouverte, si. Une seule à la fois.
   assert.equal(await page.getByRole('combobox', { name: 'Couleur' }).count(), 0)
   await ligne(/^Apparence/).click()

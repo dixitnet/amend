@@ -113,6 +113,9 @@
     "reglage-hors-bornes": "A value is outside the allowed limits: check the settings.",
     "reglages-invalides": "These settings are not valid.",
     "margo-indisponible": "Margo is unavailable at the moment.",
+    "bienvenue-invalide": "This address does not point to an amend.ink document.",
+    "margo-plafond": "Margo has reached today’s limit for your account: she will be back tomorrow.",
+    "plafond-invalide": "The cap must be a whole number of characters, at least {min}.",
     "margo-occupee": "Margo is already answering one of your requests: wait until she has finished.",
     "trop-de-flux": "Too many windows open on this account: close a few of them.",
     "selection-absente": "Select the passage to correct first.",
@@ -314,6 +317,8 @@
     },
     "ia": "AI (Margo)",
     "modeleMargo": "Margo’s model",
+    "plafondMargo": "Margo’s cap (characters read per person per day)",
+    "plafondEnregistre": "Margo’s cap saved: {plafond} characters per person per day.",
     "modeleSansCle": "{nom} (no key)",
     "modeleEnregistre": "Margo’s model saved: {nom}.",
     "suivi": "Memory over seven days",
@@ -421,12 +426,22 @@
       "livres": "Books"
     },
     "resume": {
+      "ia": "{modele} · cap: {plafond} characters per person per day",
       "apparence": "{modele}, {couleur}",
       "modeles": "{n, plural, one {# template} other {# templates}} · default: {defaut}",
       "polices": "{n, plural, one {# family} other {# families}}, {a, plural, =0 {none offered} one {# offered} other {# offered}} · {i, plural, =0 {none added by the instance} one {# added by the instance} other {# added by the instance}}",
       "images": "orphan image analysis, on demand",
       "memoire": "server: {memoire}",
       "journal": "{n, plural, one {# line} other {# lines}}"
+    },
+    "bienvenue": {
+      "titre": "Welcome document",
+      "aucun": "none: new accounts start without a document",
+      "explicationLibelle": "How it works",
+      "explication": "On first sign-in, each new account receives a copy of this document, in their name, in “My documents”. Write it in amend.ink, then paste its address here. Leave empty: no welcome document.",
+      "adresse": "Address of the template document",
+      "enregistre": "Welcome document: “{titre}”.",
+      "retire": "No more welcome document."
     },
     "utilisateurs": {
       "rubrique": "People",
@@ -463,6 +478,8 @@
     "lienNonCopie": "The link could not be copied: {lien}"
   },
   "interface": {
+    "mentions": "Legal notice",
+    "confidentialite": "Privacy",
     "voletDroit": "Corrections, comments and Margo (AI)",
     "compte": "My account",
     "presence": "People on this document",

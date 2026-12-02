@@ -18,13 +18,14 @@ export function partiesPersonnes(sql) {
       const [p] = await sql`select * from amend.personnes where id = ${id}`
       return personneDe(p)
     },
-    /** La personne de cette adresse, créée si besoin. */
+    /** La personne de cette adresse, créée si besoin ; \`nouvelle\` : créée par cet appel (en une seule écriture,
+     * \`xmax = 0\` pour une ligne insérée, non pour une ligne mise à jour par le conflit). */
     async personneOuNouvelle(courriel) {
       const [p] = await sql`
         insert into amend.personnes (courriel) values (${courriel})
         on conflict (courriel) do update set courriel = excluded.courriel
-        returning *`
-      return personneDe(p)
+        returning *, (xmax = 0) as nouvelle`
+      return { ...personneDe(p), nouvelle: p.nouvelle === true }
     },
     definirNom: (id, nom) => sql`update amend.personnes set nom = ${nom} where id = ${id}`.then(() => {}),
     /** Les noms d'une liste de personnes (identifiants inconnus omis). */

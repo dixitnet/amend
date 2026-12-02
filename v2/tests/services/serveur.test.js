@@ -414,6 +414,16 @@ test('config : l’adresse de l’aide, seulement si elle est valable (V2_AIDE_U
   assert.equal((await (await fetch(`${mauvaise}/api/config`)).json()).aide, null)
 })
 
+test('config : les pages légales (02/12/2026), seulement si leurs adresses sont valables', async () => {
+  const c = await demarrer({
+    dev: false,
+    mentions: 'https://www.amend.ink/mentions-legales.html',
+    confidentialite: 'javascript:alert(1)',
+  })
+  const { mentions, confidentialite } = await (await fetch(`${c}/api/config`)).json()
+  assert.deepEqual([mentions, confidentialite], ['https://www.amend.ink/mentions-legales.html', null])
+})
+
 test('comptes d’essai : seulement avec la clé (assez longue), seulement en @essai.amend.invalid', async () => {
   const CLE = 'e'.repeat(40)
   const enLigne = await demarrer({ dev: false, jetonEssai: CLE })
@@ -583,6 +593,83 @@ test('back-office, personnes (02/12/2026) : visites et ouvertures notées une fo
   } finally {
     await sql.end()
   }
+})
+
+test('back-office, rubrique IA : le plafond de Margo, 5 000 000 par défaut, réglé en signes entiers (02/12/2026)', async (t) => {
+  const adresse = `admin-plafond-${Date.now().toString(36)}@exemple.fr`
+  const ia = { disponible: () => true, conversation: () => ({ tour: async () => ({}) }) }
+  const base = await demarrer({ dev: false, administrateurs: adresse }, { ia })
+  const admin = await comptes.personneOuNouvelle(adresse)
+  const simple = await comptes.personneOuNouvelle(`simple-plafond-${Date.now().toString(36)}@exemple.fr`)
+  const cookie = (p) => `amend2_session=${creerJeton(BASE.secret, { id: p.id, nom: 'N' })}`
+  const sql = postgres(POSTGRES, { max: 1, onnotice: () => {} })
+  t.after(async () => {
+    await sql`delete from amend.reglages where cle = 'margo.plafondJour'`
+    await sql.end()
+  })
+  await sql`delete from amend.reglages where cle = 'margo.plafondJour'`
+  const lire = async () => (await fetch(`${base}/api/admin/ia`, { headers: { cookie: cookie(admin) } })).json()
+  const regler = (p, plafond) =>
+    fetch(`${base}/api/admin/ia`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: cookie(p) },
+      body: JSON.stringify({ plafond }),
+    })
+  assert.deepEqual([(await lire()).plafond, (await lire()).plafondParDefaut], [5_000_000, 5_000_000])
+  assert.equal((await regler(simple, 2_000_000)).status, 403)
+  for (const faux of [999, 1500.5, '2000000', -1, null]) {
+    const r = await regler(admin, faux)
+    assert.deepEqual([r.status, (await r.json()).code], [400, 'plafond-invalide'], String(faux))
+  }
+  assert.equal((await regler(admin, 2_000_000)).status, 200)
+  assert.equal((await lire()).plafond, 2_000_000)
+})
+
+test('back-office, document de bienvenue (02/12/2026) : désigné par son adresse, lisible par l’administrateur ; retirable', async (t) => {
+  const marque = Date.now().toString(36)
+  const adresse = `admin-bienvenue-${marque}@exemple.fr`
+  const base = await demarrer({ dev: false, administrateurs: adresse })
+  const admin = await comptes.personneOuNouvelle(adresse)
+  const autre = await comptes.personneOuNouvelle(`autre-bienvenue-${marque}@exemple.fr`)
+  const cookie = (p) => `amend2_session=${creerJeton(BASE.secret, { id: p.id, nom: 'N' })}`
+  t.after(() => comptes.definirReglage('bienvenue.document', null))
+  const sien = `t3-bienvenue-${marque}`
+  const pasSien = `t3-bienvenue-autre-${marque}`
+  await comptes.creerDocument(sien, admin.id, 'Bienvenue sur amend.ink')
+  await comptes.creerDocument(pasSien, autre.id, 'Privé')
+  const lire = async (p = admin) => fetch(`${base}/api/admin/bienvenue`, { headers: { cookie: cookie(p) } })
+  const choisir = (document, p = admin) =>
+    fetch(`${base}/api/admin/bienvenue`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: cookie(p) },
+      body: JSON.stringify({ document }),
+    })
+  assert.equal((await lire(autre)).status, 403)
+  assert.equal((await choisir(sien, autre)).status, 403)
+  await comptes.definirReglage('bienvenue.document', null)
+  assert.deepEqual(await (await lire()).json(), { document: null })
+  // Par son adresse dans l'application, ou par son identifiant.
+  const r = await choisir(`https://app.amend.ink/#${sien}`)
+  assert.equal(r.status, 200)
+  assert.deepEqual(await (await lire()).json(), { document: { id: sien, titre: 'Bienvenue sur amend.ink' } })
+  assert.equal((await choisir(sien)).status, 200)
+  // Un document que l'administrateur ne peut pas lire, ou qui n'existe pas : refusé, comme une adresse invalide.
+  assert.equal((await choisir(pasSien)).status, 404)
+  assert.equal((await choisir(`t3-inconnu-${marque}`)).status, 404)
+  assert.deepEqual([(await choisir('https://app.amend.ink/#')).status], [400])
+  // Un autre administrateur voit qu'un document est choisi, sans son titre s'il ne peut pas le lire.
+  const adresse2 = `admin2-bienvenue-${marque}@exemple.fr`
+  const base2 = await demarrer({ dev: false, administrateurs: `${adresse},${adresse2}` })
+  const admin2 = await comptes.personneOuNouvelle(adresse2)
+  const vu = await fetch(`${base2}/api/admin/bienvenue`, { headers: { cookie: cookie(admin2) } })
+  assert.deepEqual(await vu.json(), { document: { id: sien, titre: '' } })
+  // À la corbeille : refusé, et un réglage déjà fait n'est plus montré.
+  await comptes.mettreALaCorbeille(sien, true)
+  assert.deepEqual(await (await lire()).json(), { document: null })
+  assert.equal((await choisir(sien)).status, 404)
+  await comptes.mettreALaCorbeille(sien, false)
+  assert.equal((await choisir(null)).status, 200)
+  assert.deepEqual(await (await lire()).json(), { document: null })
 })
 
 test('back-office, rubrique IA : le modèle de Margo, choisi par un administrateur, parmi ceux qui ont une clé', async (t) => {
