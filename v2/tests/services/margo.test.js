@@ -167,6 +167,29 @@ t3('droits : ni le correcteur ni le lecteur ; une demande vide ou « Corriger »
   })
 })
 
+t3('activité du back-office (02/12/2026) : chaque demande compte, avec les signes que Margo a lus', async () => {
+  const doc = await nouveauDocument(LIVRE)
+  scenario = []
+  await demander(doc, 'Paule', { demande: 'Dis bonjour' })
+  await demander(doc, 'Paule', { demande: 'Encore' })
+  const sql = postgres(POSTGRES, { max: 1, onnotice: () => {} })
+  try {
+    // La note part sans être attendue : on lui laisse le temps d'arriver.
+    for (let i = 0; i < 20; i++) {
+      const [a] = await sql`select margo_demandes, margo_signes from amend.activite
+                            where personne = ${cookies.Paule.id} and document = ${doc}`
+      if (a?.margo_demandes === 2) {
+        assert.ok(Number(a.margo_signes) > 'Dis bonjour'.length + 'Encore'.length, String(a.margo_signes))
+        return
+      }
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    assert.fail('les deux demandes ne sont pas comptées')
+  } finally {
+    await sql.end()
+  }
+})
+
 t3('sans le modèle configuré (clé absente) : 503 margo-indisponible', async () => {
   const s = await demarrer(iaSimulee, 'claude-haiku-5-5')
   try {

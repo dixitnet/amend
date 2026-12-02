@@ -15,7 +15,7 @@ import { PageModele } from './Modeles.jsx'
 
 /** Ce que vise l'adresse : `#` vide, mes documents ; `#/dossiers/id`, l'un
  * de mes dossiers ; `#/partages`, Partagé avec moi ; `#/equipes/id` et
- * `#/equipes/id/dossiers/id`, une équipe et ses dossiers ; `#/equipes/id/modeles/id`, le réglage d'un modèle de mise en page de l'équipe (`#/admin/modeles` et `#/admin/modeles/id` au back-office) ; `#/admin`, le
+ * `#/equipes/id/dossiers/id`, une équipe et ses dossiers ; `#/equipes/id/modeles/id`, le réglage d'un modèle de mise en page de l'équipe (`#/admin/modeles` et `#/admin/modeles/id` au back-office ; `#/admin/personnes`, les personnes) ; `#/admin`, le
  * back-office (administrateurs de l'instance) ; `#!code`, un message ;
  * `#/connexion/jeton`, un lien de connexion reçu par courriel ;
  * `#id`, un document (jamais de `/` dans son identifiant) ; `null` si
@@ -32,6 +32,7 @@ function viseeDansAdresse() {
   if (h === '/admin') return { admin: true }
   // Les modèles de mise en page (13/11/2026) : la liste du back-office, et la page de réglage d'un modèle.
   if (h === '/admin/modeles') return { admin: true, rubrique: 'modeles' }
+  if (h === '/admin/personnes') return { admin: true, rubrique: 'personnes' }
   const am = h.match(/^\/admin\/modeles\/([^/]+)$/)
   if (am) return { pageModele: { equipe: null, modele: am[1] } }
   if (h === '/compte') return { compte: true }

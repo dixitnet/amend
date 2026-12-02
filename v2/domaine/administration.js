@@ -76,3 +76,24 @@ export function evenementDeReponse(statut, code) {
 /** Un relevé de mémoire reçu d'un processus est-il valable ? (processus connu, octets plausibles) */
 export const mesureValable = (processus, memoire) =>
   PROCESSUS_SUIVIS.includes(processus) && Number.isSafeInteger(memoire) && memoire > 0 && memoire < 2 ** 40
+
+// --- L'activité des personnes (back-office, Sylvain, 02/12/2026) ---
+/** L'activité se garde et se lit sur 30 jours ; la dernière activité de chaque personne reste. */
+export const DUREE_ACTIVITE_JOURS = 30
+const JOUR_MS = 24 * 3600 * 1000
+
+/**
+ * Les chiffres de tête de l'écran des personnes, sans note ni catégorie : les comptes, ceux qui sont venus
+ * dans les 7 et les 30 derniers jours, et ceux qui se sont inscrits dans les 7 derniers jours.
+ * @param {Array<{ inscription: number, derniereActivite: number | null }>} personnes
+ * @param {number} maintenant  ms
+ */
+export function resumeActivite(personnes, maintenant) {
+  const depuis = (jours, t) => t !== null && t > maintenant - jours * JOUR_MS
+  return {
+    comptes: personnes.length,
+    actifs7: personnes.filter((p) => depuis(7, p.derniereActivite)).length,
+    actifs30: personnes.filter((p) => depuis(DUREE_ACTIVITE_JOURS, p.derniereActivite)).length,
+    nouveaux7: personnes.filter((p) => depuis(7, p.inscription)).length,
+  }
+}

@@ -6,6 +6,7 @@ import { t, envoyerJson, nomDuModele } from './commun.js'
 import { courbeDeMemoire } from './suivi.js'
 import { ModelesInstance, PolicesInstance, nomDuModeleDeMiseEnPage } from './Modeles.jsx'
 import { ImagesInstance } from './ImagesAdmin.jsx'
+import { PersonnesInstance } from './PersonnesAdmin.jsx'
 import { useConfirmation } from './fenetres.jsx'
 
 /** La période du suivi (le serveur garde sept jours de relevés). */
@@ -98,7 +99,13 @@ export function Administration({ surApparence, rubrique = null }) {
   }, [])
   const [apparence, setApparence] = useState(null)
   const [erreurApparence, setErreurApparence] = useState(null)
+  // Les personnes et leur activité (02/12/2026) : chargées à part, comme les autres rubriques.
+  const [personnes, setPersonnes] = useState(null)
+  const [erreurPersonnes, setErreurPersonnes] = useState(null)
   useEffect(() => {
+    envoyerJson('GET', '/api/admin/personnes')
+      .then(setPersonnes)
+      .catch((e) => setErreurPersonnes(e.code || 'reseau'))
     envoyerJson('GET', '/api/admin/suivi')
       .then(setSuivi)
       .catch((e) => setErreurSuivi(e.code || 'reseau'))
@@ -186,7 +193,7 @@ export function Administration({ surApparence, rubrique = null }) {
       titre={t('admin.titre')}
       actions={<Bouton libelle={t('document.mesDocuments')} surClic={() => (location.hash = '#')} />}
       message={message}
-      ligneInitiale={rubrique === 'modeles' ? 'modeles' : null}
+      ligneInitiale={rubrique === 'modeles' || rubrique === 'personnes' ? rubrique : null}
       chiffres={[
         { libelle: t('admin.personnes'), valeur: nombre.format(c.personnes) },
         { libelle: t('admin.documents'), valeur: nombre.format(c.documents) },
@@ -194,6 +201,18 @@ export function Administration({ surApparence, rubrique = null }) {
         { libelle: t('admin.essai'), valeur: nombre.format(c.essai) },
       ]}
       rubriques={[
+        {
+          titre: t('admin.utilisateurs.rubrique'),
+          lignes: [
+            {
+              cle: 'personnes',
+              nom: t('admin.utilisateurs.titre'),
+              resume: personnes ? t('admin.utilisateurs.resume', personnes.resume) : attente(erreurPersonnes),
+              vide: attente(erreurPersonnes),
+              contenu: personnes ? <PersonnesInstance donnees={personnes} /> : null,
+            },
+          ],
+        },
         {
           titre: t('admin.rubriques.instance'),
           lignes: [

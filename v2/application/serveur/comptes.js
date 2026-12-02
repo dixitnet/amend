@@ -60,6 +60,7 @@ import {
   DUREE_CORBEILLE_MS,
   DUREE_INVITATION_MS,
   DUREE_JOURNAL_MS,
+  DUREE_ACTIVITE_JOURS,
   DUREE_MESURES_MS,
   FENETRE_INVITATIONS_MS,
   plafondInvitationsAtteint,
@@ -254,6 +255,8 @@ export function creerComptes({
       journalAvant: maintenant - DUREE_JOURNAL_MS,
       mesuresAvant: maintenant - DUREE_MESURES_MS,
     })
+    // L'activité des personnes, au-delà de ce que montre le back-office (durée : domaine).
+    await comptes.purgerActivite(maintenant - DUREE_ACTIVITE_JOURS * 24 * 3600 * 1000)
   }
 
   return Object.assign(traiter, { purger, reprendreModeles: reprendre, modelesUtilisant })

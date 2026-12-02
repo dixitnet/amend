@@ -49,12 +49,13 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   const page = await ctx.newPage()
   await page.goto(`${pile.url}/#/admin`)
   await page.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
-  // Plus de menu de rubriques ; trois rubriques, neuf lignes, chacune avec son résumé.
+  // Plus de menu de rubriques ; quatre rubriques, dix lignes, chacune avec son résumé.
   assert.equal(await page.getByRole('navigation').count(), 0)
-  for (const rubrique of ['L’instance', 'Les livres', 'Système'])
+  for (const rubrique of ['Les personnes', 'L’instance', 'Les livres', 'Système'])
     await page.getByRole('heading', { name: rubrique, level: 2 }).waitFor()
   const ligne = (motif) => page.getByRole('button', { name: motif })
   for (const motif of [
+    /^Personnes et activité\s*\d[\d\s]* comptes? · \S+/,
     /^Apparence\s*.+, \S+/,
     /^IA \(Margo\)\s*\S+/,
     /^Connecteur Claude\s*\S+/,
@@ -90,6 +91,24 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   // Les polices : la famille, puis son usage.
   await ligne(/^Polices/).click()
   await page.getByRole('rowheader', { name: /^EB Garamond/ }).waitFor()
+  // Les personnes (02/12/2026) : l'administratrice y est, active aujourd'hui ; la recherche filtre.
+  await ligne(/^Personnes et activité/).click()
+  const tableau = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Dernière activité' }) })
+  await tableau.getByText(ADMIN, { exact: true }).waitFor()
+  const recherche = page.getByRole('searchbox', { name: 'Chercher par adresse ou par nom' })
+  await recherche.fill('personne-qui-n-existe-pas')
+  await page.getByText('Aucun compte ne correspond.').waitFor()
+  await recherche.fill(ADMIN.slice(0, 8).toUpperCase())
+  await tableau.getByText(ADMIN, { exact: true }).waitFor()
+  // Au-delà de 200 comptes, l'écran n'en montre qu'une partie, et le dit : on en crée assez (base vide en CI).
+  const comptes = await ouvrirComptes(POSTGRES)
+  const marque = Date.now().toString(36)
+  for (let i = 0; i < 201; i++) await comptes.personneOuNouvelle(`foule-${marque}-${i}@exemple.fr`)
+  await comptes.fermer()
+  await page.reload()
+  await ligne(/^Personnes et activité/).click()
+  await recherche.fill('')
+  await page.getByText(/^\d[\d\s]* comptes affichés sur \d[\d\s]*/).waitFor()
   // Au format S, la fiche tient dans la largeur.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(300)
