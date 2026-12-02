@@ -431,7 +431,7 @@
     "utilisateurs": {
       "rubrique": "Les personnes",
       "titre": "Personnes et activité",
-      "resume": "{comptes, plural, one {# compte} other {# comptes}} · {actifs7, plural, =0 {aucun actif sur 7 jours} one {# actif sur 7 jours} other {# actifs sur 7 jours}}, {actifs30} sur 30 · {nouveaux7, plural, =0 {aucun nouveau cette semaine} one {# nouveau cette semaine} other {# nouveaux cette semaine}}",
+      "resume": "{comptes, plural, one {# compte} other {# comptes}} · actifs sur 7\u00A0jours\u00A0: {actifs7}, sur 30\u00A0jours\u00A0: {actifs30} · nouveaux cette semaine\u00A0: {nouveaux7}",
       "note": "Une ligne par compte, le plus récemment actif d’abord, sans les comptes d’essai et de développement. L’activité porte sur les {jours} derniers jours\u00A0: une visite, un document ouvert, une demande à Margo et les signes qu’elle a lus (espaces compris).",
       "recherche": "Chercher par adresse ou par nom",
       "aucune": "Aucun compte ne correspond.",

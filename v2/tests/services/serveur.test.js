@@ -566,11 +566,20 @@ test('back-office, personnes (02/12/2026) : visites et ouvertures notées une fo
       lignes.map((l) => l.document),
       ['', doc],
     )
-    // La purge efface l'activité, pas la dernière activité de la personne.
-    await comptes.purgerActivite(Date.now() + 2 * 24 * 3600 * 1000)
-    assert.equal((await sql`select count(*)::int as n from amend.activite where personne = ${lea.id}`)[0].n, 0)
+    // Un jour vieux de 40 jours : hors de la période lue, puis effacé par la purge (durée du domaine), qui
+    // laisse l'activité récente et la dernière activité de la personne.
+    await sql`insert into amend.activite (jour, personne, document, margo_demandes, margo_signes)
+              values (current_date - 40, ${lea.id}, 'ancien', 3, 999)`
+    const avant = (await (await lire(admin)).json()).personnes.find((p) => p.id === lea.id)
+    assert.deepEqual([avant.documentsOuverts, avant.margoDemandes, avant.margoSignes], [1, 0, 0])
+    await comptes.purgerActivite(Date.now() - 30 * 24 * 3600 * 1000)
+    const restent = await sql`select document from amend.activite where personne = ${lea.id} order by document`
+    assert.deepEqual(
+      restent.map((l) => l.document),
+      ['', doc],
+    )
     const apres = (await (await lire(admin)).json()).personnes.find((p) => p.id === lea.id)
-    assert.deepEqual([apres.derniereActivite, apres.documentsOuverts], [ligne.derniereActivite, 0])
+    assert.equal(apres.derniereActivite, ligne.derniereActivite)
   } finally {
     await sql.end()
   }

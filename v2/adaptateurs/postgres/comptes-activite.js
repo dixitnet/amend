@@ -8,20 +8,19 @@ import { estUuid } from './base.js'
 /** @param {any} sql  la connexion de `ouvrirBase` */
 export function partiesActivite(sql) {
   return {
-    /** Note qu'une personne est venue aujourd'hui, sur un document (`''` : sans document). */
-    async noterActivite(personne, document = '') {
+    /** Note qu'une personne est venue ce `jour` (« 2026-12-02 »), sur un document (`''` : sans document). */
+    async noterActivite(jour, personne, document = '') {
       if (!estUuid(personne)) return
-      await sql`insert into amend.activite (personne, document) values (${personne}, ${document})
+      await sql`insert into amend.activite (jour, personne, document) values (${jour}::date, ${personne}, ${document})
                 on conflict (jour, personne, document) do nothing`
-      await sql`update amend.personnes set derniere_activite = now()
-                where id = ${personne} and (derniere_activite is null or derniere_activite < date_trunc('day', now()))`
+      await sql`update amend.personnes set derniere_activite = now() where id = ${personne}`
     },
-    /** Ajoute une demande à Margo, et les signes qu'elle a lus, à la journée de cette personne sur ce document. */
-    async noterMargo(personne, document, signes) {
+    /** Ajoute une demande à Margo, et les signes qu'elle a lus, à ce `jour` de cette personne sur ce document. */
+    async noterMargo(jour, personne, document, signes) {
       if (!estUuid(personne)) return
       const n = Number.isSafeInteger(signes) && signes > 0 ? signes : 0
-      await sql`insert into amend.activite (personne, document, margo_demandes, margo_signes)
-                values (${personne}, ${document}, 1, ${n})
+      await sql`insert into amend.activite (jour, personne, document, margo_demandes, margo_signes)
+                values (${jour}::date, ${personne}, ${document}, 1, ${n})
                 on conflict (jour, personne, document) do update set
                   margo_demandes = amend.activite.margo_demandes + 1,
                   margo_signes = amend.activite.margo_signes + excluded.margo_signes`

@@ -431,7 +431,7 @@
     "utilisateurs": {
       "rubrique": "People",
       "titre": "People and activity",
-      "resume": "{comptes, plural, one {# account} other {# accounts}} · {actifs7, plural, =0 {none active in 7 days} one {# active in 7 days} other {# active in 7 days}}, {actifs30} in 30 · {nouveaux7, plural, =0 {none new this week} one {# new this week} other {# new this week}}",
+      "resume": "{comptes, plural, one {# account} other {# accounts}} · active in 7 days: {actifs7}, in 30 days: {actifs30} · new this week: {nouveaux7}",
       "note": "One row per account, most recently active first, without test and development accounts. Activity covers the last {jours} days: a visit, an opened document, a request to Margo and the characters she read (spaces included).",
       "recherche": "Search by address or name",
       "aucune": "No account matches.",
