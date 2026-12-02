@@ -91,7 +91,7 @@
     "role-invalide": "Ce rôle n’existe pas.",
     "dernier-proprietaire": "Un document garde toujours au moins un propriétaire.",
     "trop-de-liens": "Trop de liens demandés\u00A0: réessayez dans un quart d’heure.",
-    "trop-d-inscriptions": "Trop d’inscriptions en ce moment\u00A0: réessayez dans une heure.",
+    "trop-de-demandes": "Trop de demandes en ce moment\u00A0: réessayez dans une heure.",
     "trop-d-invitations": "Trop d’invitations envoyées pour le moment\u00A0: réessayez dans une heure.",
     "courrier-non-envoye": "Le courrier n’a pas pu être envoyé. Réessayez dans un moment.",
     "titre-invalide": "Ce titre n’est pas valide.",
