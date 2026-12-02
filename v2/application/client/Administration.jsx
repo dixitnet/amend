@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { EcranMessage, PageAdministration, Bouton, PanneauConnecteur } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
+import { PLAFOND_MARGO_MIN } from '../../domaine/index.js'
 import { t, envoyerJson, nomDuModele } from './commun.js'
 import { courbeDeMemoire } from './suivi.js'
 import { ModelesInstance, PolicesInstance, nomDuModeleDeMiseEnPage } from './Modeles.jsx'
@@ -161,6 +162,15 @@ export function Administration({ surApparence, rubrique = null }) {
         () => (setIa((i) => ({ ...i, modele })), setMessage(t('admin.modeleEnregistre', { nom: nomDuModele(modele) }))),
       )
       .catch((e) => setMessage(messageErreur(t, e.code || 'reseau')))
+  const choisirPlafond = (plafond) =>
+    envoyerJson('PUT', '/api/admin/ia', { plafond })
+      .then(
+        () => (
+          setIa((i) => ({ ...i, plafond })),
+          setMessage(t('admin.plafondEnregistre', { plafond: nombre.format(plafond) }))
+        ),
+      )
+      .catch((e) => setMessage(messageErreur(t, e.code || 'reseau')))
   // L'apparence s'applique tout de suite à l'écran, et à toute l'instance.
   const choisirApparence = (champ) => (valeur) => {
     const nouvelle = { ...apparence.apparence, [champ]: valeur }
@@ -233,7 +243,12 @@ export function Administration({ surApparence, rubrique = null }) {
             {
               cle: 'margo',
               nom: t('admin.ia'),
-              resume: erreurIa ? messageErreur(t, erreurIa) : nomDuModele(ia.modele ?? ia.defaut),
+              resume: erreurIa
+                ? messageErreur(t, erreurIa)
+                : t('admin.resume.ia', {
+                    modele: nomDuModele(ia.modele ?? ia.defaut),
+                    plafond: nombre.format(ia.plafond),
+                  }),
               lignes: [
                 erreurIa
                   ? { libelle: t('admin.modeleMargo'), valeur: messageErreur(t, erreurIa) }
@@ -251,7 +266,19 @@ export function Administration({ surApparence, rubrique = null }) {
                         })),
                       },
                     },
-              ],
+                // Le plafond du jour, contre les abus manifestes (Sylvain, 02/12/2026).
+                erreurIa
+                  ? null
+                  : {
+                      libelle: t('admin.plafondMargo'),
+                      nombre: {
+                        valeur: ia.plafond,
+                        min: PLAFOND_MARGO_MIN,
+                        separateur: nombre.formatToParts(1000).find((x) => x.type === 'group')?.value,
+                        surValider: choisirPlafond,
+                      },
+                    },
+              ].filter(Boolean),
             },
             {
               cle: 'connecteur',
