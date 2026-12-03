@@ -32,16 +32,30 @@ test('le défaut amont (y-prosemirror#245) : la frappe contre une correction ne 
   assert.equal(de(texte).toString(), 'Il faisait nuit.', 'la frappe reste du côté des suggestions')
 })
 
-test('corrections en attente : une trace morte ne laisse rien à arbitrer ; la correction acceptée, plus rien', () => {
-  const { texte, cote, correctrice, de, enAttente } = monter()
+test('corrections en attente : une trace morte de l’ancien correctif ne laisse rien à arbitrer, même à la réouverture', () => {
+  const { texte, cote, correctrice, de, afficheur, enAttente } = monter()
   assert.equal(enAttente(), true, 'la correction attend')
-  // Une trace morte : ajoutée contre la correction, puis effacée, du seul côté des suggestions.
+  // Une trace morte, comme les laissait l'ancien correctif : ajoutée contre la correction puis
+  // effacée du seul côté des suggestions, la recopie de l'afficheur étant retenue.
   const fin = de(cote).toString().length
+  const origines = afficheur.suggestionOrigins
+  afficheur.suggestionOrigins = []
   de(cote).insert(fin, 'X')
   de(cote).delete(fin, 1)
+  afficheur.suggestionOrigins = origines
   assert.equal(enAttente(), true, 'elle attend toujours')
+  // La correction acceptée, il ne reste que la trace : l'afficheur la compte encore, pas nous.
   Y.applyUpdate(texte, Y.encodeStateAsUpdate(correctrice))
+  assert.equal(afficheur.attributed.isEmpty(), false, 'l’afficheur compte encore la trace')
   assert.equal(enAttente(), false, 'plus rien à arbitrer, malgré la trace')
+  // À la réouverture du document (documents et afficheur neufs), de même.
+  const texte2 = new Y.Doc()
+  const cote2 = new Y.Doc({ isSuggestionDoc: true })
+  const afficheur2 = Y.createDiffRenderer(texte2, cote2)
+  Y.applyUpdate(texte2, Y.encodeStateAsUpdate(texte))
+  Y.applyUpdate(cote2, Y.encodeStateAsUpdate(cote))
+  assert.equal(afficheur2.attributed.isEmpty(), false, 'la trace est toujours là')
+  assert.equal(correctionsEnAttente({ suggestions: { doc: cote2 } }, afficheur2), false)
 })
 
 test('corrections en attente : une suppression suggérée d’un passage du texte reste à arbitrer', () => {
