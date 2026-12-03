@@ -29,6 +29,35 @@ async function auteursDesSuggestions(api, docId) {
   }
 }
 
+/** Une transaction de Yjs finit-elle son nettoyage ? Sinon (une exception dans le ramassage ou la
+ * fusion des éléments, 03/12/2026), sa mise à jour n'est pas émise, et sans le correctif local de
+ * Yjs le document n'en émet plus aucune : ce qui est écrit dans l'onglet ne part plus. Par les
+ * événements publics du document : chaque `beforeTransaction` est suivi, dans la même tâche, de
+ * son `afterTransactionCleanup`. `rappel` est appelé une fois, à la première qui ne finit pas.
+ * Limite connue : une exception levée plus tard dans ce nettoyage (un autre écouteur de cet
+ * événement, ou de `update`) n'est pas vue d'ici. */
+function surveillerLesTransactions(doc, rappel) {
+  let ouvertes = 0
+  let minuteur = null
+  let dit = false
+  const verifier = () => {
+    minuteur = null
+    if (ouvertes > 0 && !dit) ((dit = true), rappel())
+  }
+  const avant = () => {
+    ouvertes++
+    minuteur ??= setTimeout(verifier, 0)
+  }
+  const apres = () => ouvertes--
+  doc.on('beforeTransaction', avant)
+  doc.on('afterTransactionCleanup', apres)
+  return () => {
+    doc.off('beforeTransaction', avant)
+    doc.off('afterTransactionCleanup', apres)
+    clearTimeout(minuteur)
+  }
+}
+
 /**
  * @param {{ url: string, api: string, docId: string, personne: { id: string, nom: string, couleur: string }, suggestions?: boolean }} o
  *   url : adresse WebSocket de la collaboration, sans le nom du document ;
@@ -80,6 +109,32 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
       fournisseur.on('status', f)
       rappel(fournisseur.wsconnected ? 'connecte' : 'connexion')
       return () => fournisseur.off('status', f)
+    },
+    /** L'enregistrement de ce qui est écrit dans cet onglet (texte et suggestions) :
+     * `enregistre` ; `en-retard` : connecté, mais le serveur n'a pas confirmé une modification
+     * dans le délai que tolère `@y/websocket` (son état « rouge ») ; `en-panne`, définitif : une
+     * transaction du document n'a pas fini (voir `surveillerLesTransactions`), il faut recharger.
+     * Hors connexion, c'est `surEtat` qui parle. */
+    surEnregistrement(rappel) {
+      const fournisseurs = [fournisseur, sugg?.fournisseur].filter(Boolean)
+      let panne = false
+      let dernier = null
+      const dire = () => {
+        const retard = fournisseurs.some((x) => {
+          const e = x.syncStatus
+          return e.connected && !e.localUpdatesSynced && e.status === 'red'
+        })
+        const etat = panne ? 'en-panne' : retard ? 'en-retard' : 'enregistre'
+        if (etat !== dernier) rappel((dernier = etat))
+      }
+      const enPanne = () => ((panne = true), dire())
+      const fins = [doc, sugg?.doc].filter(Boolean).map((d) => surveillerLesTransactions(d, enPanne))
+      for (const x of fournisseurs) x.on('sync-status', dire)
+      dire()
+      return () => {
+        fins.forEach((f) => f())
+        fournisseurs.forEach((x) => x.off('sync-status', dire))
+      }
     },
     /** Rappelé avec les autres personnes présentes sur le document
      * (`[{ cle, nom }]`, une fois chacune même ouverte deux fois, d'après

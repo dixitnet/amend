@@ -487,6 +487,8 @@
     "modificationsCorrecteur": "Vos corrections sont proposées aux éditeurs du document, qui les acceptent ou les refusent.",
     "margo": "Margo (IA)",
     "horsLigne": "Hors ligne\u00A0: vos modifications sont gardées et partiront au retour de la connexion.",
+    "nonEnregistre": "Vos dernières modifications ne sont pas encore enregistrées\u00A0: le serveur tarde à répondre. Ne fermez pas cette page.",
+    "enPanne": "Ce que vous écrivez dans cet onglet ne s’enregistre plus. Copiez vos dernières modifications, puis rechargez la page.",
     "largeurVolet": "Largeur du volet",
     "fermer": "Fermer",
     "valider": "Valider",
