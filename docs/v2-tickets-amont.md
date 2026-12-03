@@ -6,16 +6,17 @@ Chaque ticket est écrit en anglais, sur les versions installées le 11/11/2026,
 
 ## Où en est chaque ticket
 
-| N°  | Dépôt                                           | Sujet                                                                                                    | État     | Vérifié comment                                                                                                              |
-| --- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1   | handlewithcarecollective/prosemirror-inputrules | `undoInputRule` réinsère le texte tapé                                                                   | **prêt** | cas minimal sans BlockNote ni Yjs, rejoué dans Chromium : « a » puis « -- » donne « a— », l'annulation donne « a--- »        |
-| 2   | handlewithcarecollective/prosemirror-inputrules | « Applying a mismatched transaction » quand un greffon réagit dans sa vue (mode suggestion de BlockNote) | **prêt** | même cas minimal, avec un greffon qui marque le texte tapé depuis sa vue : l'erreur se produit, la règle n'est pas appliquée |
-| 3   | TypeCellOS/BlockNote                            | `getSuggestionAtSelection` cherche des marques qui n'existent pas                                        | **prêt** | lecture du code livré (`@blocknote/core/dist/y.js`) : les autres fonctions de la même extension utilisent les bons noms      |
-| 4   | TypeCellOS/BlockNote                            | un fil résolu lève une erreur tant que le nom de qui l'a résolu n'est pas chargé                         | **prêt** | lecture du code livré (`Comments.tsx`) : la ligne suivante prévoit déjà l'état « loading »                                   |
-| 5   | yjs/y-prosemirror                               | une mise en forme suggérée (gras) n'est pas marquée comme suggestion                                     | **prêt** | reproduit sur la démo publique de y-prosemirror (sources identiques à 2.0.0-15) ; captures                                   |
-| 6   | yjs/y-prosemirror                               | une touche morte sur une sélection, en mode suggestion, laisse le « ^ » dans le texte                    | **prêt** | reproduit sur la démo, par simulation de la composition (outils de Chromium), deux fois sur deux ; captures                  |
-| 7   | yjs/y-prosemirror                               | les remplacements sont découpés au caractère (question, pas un défaut)                                   | **prêt** | reproduit sur la démo ; captures                                                                                             |
+| N°  | Dépôt                                           | Sujet                                                                                                                                                                                      | État                       | Vérifié comment                                                                                                                                                                                   |
+| --- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | handlewithcarecollective/prosemirror-inputrules | `undoInputRule` réinsère le texte tapé                                                                                                                                                     | **prêt**                   | cas minimal sans BlockNote ni Yjs, rejoué dans Chromium : « a » puis « -- » donne « a— », l'annulation donne « a--- »                                                                             |
+| 2   | handlewithcarecollective/prosemirror-inputrules | « Applying a mismatched transaction » quand un greffon réagit dans sa vue (mode suggestion de BlockNote)                                                                                   | **prêt**                   | même cas minimal, avec un greffon qui marque le texte tapé depuis sa vue : l'erreur se produit, la règle n'est pas appliquée                                                                      |
+| 3   | TypeCellOS/BlockNote                            | `getSuggestionAtSelection` cherche des marques qui n'existent pas                                                                                                                          | **prêt**                   | lecture du code livré (`@blocknote/core/dist/y.js`) : les autres fonctions de la même extension utilisent les bons noms                                                                           |
+| 4   | TypeCellOS/BlockNote                            | un fil résolu lève une erreur tant que le nom de qui l'a résolu n'est pas chargé                                                                                                           | **prêt**                   | lecture du code livré (`Comments.tsx`) : la ligne suivante prévoit déjà l'état « loading »                                                                                                        |
+| 5   | yjs/y-prosemirror                               | une mise en forme suggérée (gras) n'est pas marquée comme suggestion                                                                                                                       | **prêt**                   | reproduit sur la démo publique de y-prosemirror (sources identiques à 2.0.0-15) ; captures                                                                                                        |
+| 6   | yjs/y-prosemirror                               | une touche morte sur une sélection, en mode suggestion, laisse le « ^ » dans le texte                                                                                                      | **prêt**                   | reproduit sur la démo, par simulation de la composition (outils de Chromium), deux fois sur deux ; captures                                                                                       |
+| 7   | yjs/y-prosemirror                               | les remplacements sont découpés au caractère (question, pas un défaut)                                                                                                                     | **prêt**                   | reproduit sur la démo ; captures                                                                                                                                                                  |
 | 8   | yjs/y-prosemirror                               | commentaire sur #245 : avec les suggestions affichées, la frappe directe au contact d'une suggestion s'y mêle (attribution à la mauvaise personne, suggestion effacée par un remplacement) | **à vérifier sur la démo** | reproduit dans amend.ink (montage de l'exemple `12-multi-doc-versioning` de BlockNote, `viewSuggestions` et frappe permise), essai du 12/11/2026 ; pas encore rejoué sur la démo de y-prosemirror |
+| 9   | yjs/yjs                                         | une exception pendant le nettoyage d'une transaction rend le document muet                                                                                                                 | **prêt**                   | cas minimal sans éditeur (`v2/contrats/statiques/correctifs-yjs.test.js`, second test), rc.29 et rc.30                                                                                            | 03/12/2026 |
 
 Non préparés, et pourquoi :
 
@@ -378,3 +379,66 @@ Versions: `@y/prosemirror` 2.0.0-15, `@y/y` 14.0.0-rc.29, `@blocknote/core` 0.57
 We now block direct edits within the suggestion and the words touching it in that mode, as a workaround. A fix in the binding (direct edits never attributed, and never extending a suggestion) would let us remove it.
 ```
 
+---
+
+## 9. Yjs 14 : une exception pendant le nettoyage d'une transaction rend le document muet
+
+Dépôt : https://github.com/yjs/yjs (voisins : #799, #802, #803). Préparé le 03/12/2026, après la perte silencieuse constatée en production (cause première corrigée par l'auteur, commit `ee37f0a`). Correctif local en place chez nous (`v2/correctifs/`, `docs/v2-veille.md`).
+
+**Titre** : `cleanupTransactions: an exception during cleanup leaves doc._transactionCleanups non-empty, the doc never emits updates again`
+
+**Corps** :
+
+````markdown
+### Summary
+
+In `cleanupTransactions` (`src/utils/Transaction.js`), everything after the observer calls runs in a `finally` block: gc, `tryMerge`, the `afterTransactionCleanup` / `update` / `updateV2` events, subdocs. `doc._transactionCleanups = []` is the last statement of that block. If anything before it throws (we hit `Unexpected case` in `tryMerge`, fixed since by ee37f0a; a throwing `update` listener does the same), the queue is never reset. Every later `transact` then sees a non-empty queue, pushes its transaction and returns without running the cleanup: observers are not called and no `update` is emitted any more. The document looks alive (local state changes) but nothing reaches the provider until the page is reloaded: silent data loss.
+
+### Versions
+
+`@y/y` 14.0.0-rc.29 and 14.0.0-rc.30.
+
+### Steps to reproduce
+
+```js
+import * as Y from '@y/y'
+const d = new Y.Doc()
+let n = 0
+d.on('update', () => n++)
+let once = true
+d.on('afterTransactionCleanup', () => {
+  if (once) {
+    once = false
+    throw new Error('boom')
+  }
+})
+try {
+  d.get('x').insert(0, 'a')
+} catch {}
+const before = n
+d.get('x').insert(0, 'b')
+console.log(n > before) // false: the doc is mute
+```
+
+### Suggested fix
+
+Wrap the cleanup in `try { … } finally { … }` so that the queue is always reset (or the next transaction cleaned up), whatever happened; the exception still propagates:
+
+```js
+} finally {
+  try {
+    if (doc.gc) { tryGcDeleteSet(transaction, ds, doc.gcFilter) }
+    // … unchanged …
+  } finally {
+    if (transactionCleanups.length <= i + 1) {
+      doc._transactionCleanups = []
+      doc.emit('afterAllTransactions', [doc, transactionCleanups])
+    } else {
+      cleanupTransactions(transactionCleanups, i + 1)
+    }
+  }
+}
+```
+
+The Yjs test suite passes with this change (rc.29, 338 tests).
+````
