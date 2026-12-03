@@ -217,8 +217,11 @@ test('compteur du bandeau : le texte de base, sans les ajouts suggérés, avec c
   await c.keyboard.press('Delete')
   await attendrePanneau(p, /Carla supprime/)
   // Une frappe de Paule ailleurs fait recompter ; le compte suit le texte de base, chez l'une et chez l'autre.
+  // (Loin des deux corrections : à leur contact, la frappe est refusée depuis le 04/12/2026.)
   await p.click('.bn-inline-content')
   await p.keyboard.press('End')
+  for (let i = 0; i < 25; i++) await p.keyboard.press('ArrowLeft')
+  await attendre(300)
   await p.keyboard.type(' Fin.')
   for (const page of [p, c]) {
     await attendreCompte(page, /^34 signes, 7 mots$/)
@@ -288,7 +291,7 @@ test('trois modes : l’éditrice corrige, sa frappe devient une suggestion ; en
   await p.context().close()
 })
 
-test('Éditer au contact d’une suggestion : la frappe va dans le texte sans la prolonger (correctif de y-prosemirror#245) ; le reste est refusé et dit', async () => {
+test('Éditer au contact d’une suggestion : la frappe est refusée et dite, comme tout ce qui abîmerait la correction (y-prosemirror#245) ; libre ailleurs', async () => {
   const { doc, p, c, fermer } = await relecture('garde', 'Il faisait nuit noire sur la ville endormie.')
   const l = await ouvrir('Lucie', doc, { role: 'lecteur' })
   await c.click('.bn-inline-content')
@@ -297,8 +300,8 @@ test('Éditer au contact d’une suggestion : la frappe va dans le texte sans la
   for (let i = 0; i < 10; i++) await c.keyboard.press('ArrowRight')
   await c.keyboard.type(' donc')
   await attendrePanneau(p, /Carla ajoute «\s?donc\s?»/)
-  // Juste après la suggestion : la frappe va dans le texte (le lecteur la
-  // voit), et la suggestion de Carla n'en est pas prolongée.
+  // Juste après la suggestion : la frappe la prolongerait ; refusée, et dite
+  // (le correctif qui la replaçait dans le texte est retiré, 04/12/2026).
   await p.click('.bn-inline-content')
   // Le curseur à la fin de la suggestion, posé dans la page (les flèches
   // comptent la frontière d'une suggestion pour un pas).
@@ -317,9 +320,10 @@ test('Éditer au contact d’une suggestion : la frappe va dans le texte sans la
     })
   await finDeLaSuggestion()
   await attendre(500)
-  // Deux lettres : le curseur suit la première, replacée dans le texte.
   await p.keyboard.type('QR')
-  await attendreTexte(l, 'Il faisait QRnuit noire sur la ville endormie.')
+  await p.getByText('toucherait une correction en attente').first().waitFor()
+  await attendre(800)
+  await attendreTexte(l, 'Il faisait nuit noire sur la ville endormie.')
   assert.equal(
     // Sans l'étiquette du curseur de Carla, que l'éditeur glisse dans le texte.
     await p.evaluate(() =>
@@ -330,10 +334,8 @@ test('Éditer au contact d’une suggestion : la frappe va dans le texte sans la
     'donc ',
     'la suggestion n’est pas prolongée',
   )
-  // Effacer ce qu'on vient de taper, juste après la suggestion : libre (24/11/2026).
-  await p.keyboard.press('Backspace')
-  await p.keyboard.press('Backspace')
-  await attendreTexte(l, 'Il faisait nuit noire sur la ville endormie.')
+  // Le message s'efface avant le geste suivant, qui doit le redire.
+  await p.getByText('toucherait une correction en attente').first().waitFor({ state: 'detached', timeout: 15000 })
   // À la fin de la suggestion de Carla, un Retour arrière la rognerait : refusé, le message le dit.
   await finDeLaSuggestion()
   await attendre(500)

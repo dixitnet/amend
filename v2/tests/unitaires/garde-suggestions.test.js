@@ -29,10 +29,6 @@ const schema = new Schema({
     bold: {},
   },
 })
-const schemaLien = new Schema({
-  nodes: { doc: { content: 'block+' }, paragraph: { group: 'block', content: 'text*' }, text: {} },
-  marks: { 'y-attributed-insert': {}, link: { attrs: { href: {} } } },
-})
 const ins = schema.marks['y-attributed-insert'].create()
 const del = schema.marks['y-attributed-delete'].create()
 /** Un paragraphe fait de morceaux : texte simple, ou [texte, marque]. */
@@ -117,31 +113,15 @@ test('2. déplacer une correction : coupure avant elle, fusion de son bloc, type
   assert.equal(changeUneSuggestion(avecVide.tr.delete(2, finCorrige)), true, 'le paragraphe corrigé seul est supprimé')
 })
 
-test('3. au contact : la frappe simple passe si elle est réparée ; un remplacement ou un autre ajout, non', () => {
-  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 16), true), false, 'une lettre juste après, réparée')
-  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 16)), true, 'la même sans le correctif')
-  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 17), true), false, 'un signe après la fin')
-  assert.equal(
-    changeUneSuggestion(s.tr.insertText('Q', D + 16, D + 18), true),
-    true,
-    'une sélection au contact, remplacée',
-  )
-  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 18), true), false, 'dans le mot voisin')
-  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 18)), false, 'dans le mot voisin, sans le correctif')
+test('3. au contact : la frappe, un remplacement ou un autre ajout sont refusés ; libres dans le mot voisin', () => {
+  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 16)), true, 'une lettre juste après')
+  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 17)), true, 'un signe après la fin')
+  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 16, D + 18)), true, 'une sélection au contact, remplacée')
+  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 18)), false, 'dans le mot voisin')
   assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 1)), false, 'début du paragraphe')
-  // Un texte collé avec sa propre mise en forme n'est pas de la frappe : le correctif ne le replace pas.
   const gras = schema.text('gras', [schema.marks.bold.create()])
-  assert.equal(changeUneSuggestion(s.tr.insert(D + 16, gras), true), true, 'texte en gras collé au contact')
-  assert.equal(changeUneSuggestion(s.tr.insert(D + 19, gras), true), false, 'le même, dans le mot voisin')
-  // La même marque avec d'autres attributs n'est pas « la même forme ».
-  const lien = (href) => schemaLien.marks.link.create({ href })
-  const blocLie = schemaLien.node('paragraph', null, [
-    schemaLien.text('Voir ', [lien('a')]),
-    schemaLien.text('ici', [lien('a'), schemaLien.marks['y-attributed-insert'].create()]),
-  ])
-  const e = EditorState.create({ doc: schemaLien.node('doc', null, [blocLie]) })
-  assert.equal(changeUneSuggestion(e.tr.insert(9, schemaLien.text('Q', [lien('a')])), true), false, 'même lien')
-  assert.equal(changeUneSuggestion(e.tr.insert(9, schemaLien.text('Q', [lien('b')])), true), true, 'autre lien')
+  assert.equal(changeUneSuggestion(s.tr.insert(D + 16, gras)), true, 'texte en gras collé au contact')
+  assert.equal(changeUneSuggestion(s.tr.insert(D + 19, gras)), false, 'le même, dans le mot voisin')
 })
 
 test('mise en forme et commentaires : libres, même par-dessus une correction', () => {
@@ -158,7 +138,7 @@ test('transaction : la collaboration et les transactions ajoutées passent', () 
 })
 
 // 03/12/2026 : une ligne (vide ou non) proposée à la suppression porte la marque sur le bloc lui-même.
-test('écrire dans un bloc proposé à la suppression est refusé, même la frappe simple', () => {
+test('écrire dans un bloc proposé à la suppression est refusé', () => {
   // Comme chez BlockNote : le document accepte une marque sur ses blocs.
   const sch = new Schema({
     nodes: { doc: { content: 'block+', marks: '_' }, paragraph: { group: 'block', content: 'text*' }, text: {} },
@@ -173,9 +153,9 @@ test('écrire dans un bloc proposé à la suppression est refusé, même la frap
   const dedans = para('Avant.').nodeSize + 1
   assert.equal(dansUnBlocSupprime(d, dedans), true)
   assert.equal(dansUnBlocSupprime(d, 2), false)
-  assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', dedans), true), true, 'frappe, même « réparée »')
-  assert.equal(changeUneSuggestion(etat(d).tr.split(dedans), true), true, 'Entrée')
-  assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', 2), true), false, 'ailleurs : libre')
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', dedans)), true, 'frappe')
+  assert.equal(changeUneSuggestion(etat(d).tr.split(dedans)), true, 'Entrée')
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', 2)), false, 'ailleurs : libre')
   const venue = etat(d).tr.insertText('x', dedans).setMeta('y-sync-transaction', true)
-  assert.equal(changeUneSuggestion(venue, true), false, 'ce qui vient de la collaboration')
+  assert.equal(changeUneSuggestion(venue), false, 'ce qui vient de la collaboration')
 })

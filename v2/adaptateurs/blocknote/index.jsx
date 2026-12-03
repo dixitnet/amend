@@ -8,9 +8,9 @@
 // suggestions, sans rien recréer :
 //  - `editer` : les suggestions et les commentaires affichés, la frappe va
 //    dans le texte (`viewSuggestions`), et l'on accepte ou refuse ; au
-//    contact d'une suggestion, la frappe la prolongeait (y-prosemirror#245) :
-//    le correctif temporaire `correctif-245.js` la replace dans le texte, et le
-//    garde-fou (extensions/garde-suggestions) refuse les autres changements ;
+//    contact d'une suggestion, la frappe la prolongerait (y-prosemirror#245) :
+//    le garde-fou (extensions/garde-suggestions) la refuse, comme les autres
+//    changements qui abîmeraient une correction ;
 //  - `corriger` : tout ce qu'elle tape est une suggestion (`enableSuggestions` ;
 //    pour un correcteur, y/hub le garantit, la branche principale lui est fermée) ;
 //  - `lire` : le texte seul, sans suggestions ni commentaires, sans frappe
@@ -72,7 +72,6 @@ import {
   poserAuteurs,
   listeDesSuggestions,
   compterSuggestions,
-  curseurApresFrappe,
   correctionsEnAttente,
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
@@ -510,13 +509,8 @@ export function EditeurCollaboratif({
   surRefusDuSuivi.current = surRefus
   // Un afficheur, créé une fois (le mode du départ seulement) ; le mode passe
   // ensuite par l'extension (effet plus bas), sans le recréer.
-  // Correctif temporaire (y-prosemirror#245) : le curseur suit une frappe replacée.
-  const replacerCurseur = useRef(null)
   const afficheur = useMemo(
-    () =>
-      avecSuggestions
-        ? creerAfficheur(contexte, mode === 'corriger', (apres) => replacerCurseur.current?.(apres))
-        : null,
+    () => (avecSuggestions ? creerAfficheur(contexte, mode === 'corriger') : null),
     [contexte, avecSuggestions],
   )
   const magasin = useMemo(
@@ -552,12 +546,8 @@ export function EditeurCollaboratif({
           actif: () => modeMaintenant.current === 'corriger',
           refuser: (code) => surRefusDuSuivi.current?.(code),
         }),
-        // Le garde-fou du mode Éditer (y-prosemirror#245, veille). La frappe
-        // simple passe : le correctif temporaire `correctif-245.js` la replace
-        // dans le texte ; le reste (collage riche, suppression, mise en forme)
-        // reste refusé au contact d'une correction.
+        // Le garde-fou du mode Éditer (y-prosemirror#245, veille).
         extensionGardeSuggestions({
-          frappeReparee: true,
           actif: () => modeMaintenant.current === 'editer' && avecSuggestions,
           refuser: (code) => surRefusDuSuivi.current?.(code),
         }),
@@ -609,9 +599,6 @@ export function EditeurCollaboratif({
       else ext.disableSuggestions()
     }
   }, [editeur, afficheur])
-  useEffect(() => {
-    replacerCurseur.current = (apres) => curseurApresFrappe(editeur, apres)
-  }, [editeur])
   useEffect(() => {
     const versions = editeur.getExtension('versioning')
     if (historique) {
