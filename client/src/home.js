@@ -22,25 +22,26 @@ export async function mountHome(root) {
  * Le visiteur se pose trois questions, dans cet ordre : *qu'est-ce que
  * c'est* (le titre, une phrase, un exemple de modifications proposées par
  * une personne et par Margo, puis trois blocs : relire, l'IA, exporter),
- * *puis-je entrer* (la mention « sur invitation »), *comment* (deux cartes :
- * la bêta pour qui n'a pas d'accès, la connexion pour qui en a un).
+ * *puis-je entrer* (la mention « ouverte à tous »), *comment* (deux cartes :
+ * l'entrée de la nouvelle version, ouverte à tous depuis le 02/12/2026, et la connexion à la première version
+ * pour qui y a un accès).
  *
  * La version longue de la présentation vit dans l'aide (lien « En savoir
  * plus ») : la page d'accueil reste courte.
  *
  * Deux décisions qui tiennent la page :
  *
- * 1. **Dire franchement que l'accès est sur invitation.** Sans ça, le
- *    formulaire d'attente ressemble à un formulaire mort, et la personne
- *    qui essaie de se connecter sans accès ne comprend pas son échec.
+ * 1. **Dire franchement où entrer.** La nouvelle version est ouverte à
+ *    tous ; la première version reste sur invitation, pour qui y a déjà
+ *    un accès.
  * 2. **La connexion est ici, pas ailleurs.** Deux publics, deux gestes,
  *    aucun des deux ne doit chercher le sien : le bouton du bandeau mène
  *    directement au champ de connexion.
  *
  * Le dessin est celui de l'éditeur : un bandeau de 56 px (le logo, l'aide),
  * Roboto, des boutons de 8 px de rayon, le vert pour l'action. Petit écran
- * d'abord : une colonne, la liste d'attente en premier (le visiteur sans
- * compte est le cas majoritaire) ; deux colonnes à partir de 760 px.
+ * d'abord : une colonne, l'entrée de la nouvelle version en premier (le
+ * visiteur sans compte est le cas majoritaire) ; deux colonnes à partir de 760 px.
  */
 function mountPublicLanding(root) {
   const wrap = document.createElement('div')
@@ -77,7 +78,7 @@ function mountPublicLanding(root) {
   const avis = document.createElement('p')
   avis.className = 'landing-avis'
   avis.append(icone('etincelle', 16))
-  avis.append("Bêta : l'accès se fait sur invitation.")
+  avis.append('Bêta : la nouvelle version est ouverte à tous.')
   hero.appendChild(avis)
 
   const titre = document.createElement('h1')
@@ -104,9 +105,8 @@ function mountPublicLanding(root) {
   // --- Deux cartes --------------------------------------------------------
   const colonnes = document.createElement('div')
   colonnes.className = 'landing-colonnes'
-  const carteAttente = carteListeAttente()
   const carteAcces = carteConnexion()
-  colonnes.append(carteAttente, carteAcces)
+  colonnes.append(carteEssai(), carteAcces)
   main.appendChild(colonnes)
   entrer.addEventListener('click', () => {
     carteAcces.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -296,30 +296,23 @@ function formulaireEmail({ libelleBouton, autocomplete, onEnvoi, messageSucces }
   return { form, message }
 }
 
-function carteListeAttente() {
+/** L'entrée de la nouvelle version (Sylvain, 02/12/2026, « ouvrir l'accès à la v2, sans liste d'attente ») :
+ * elle est ouverte à tous, sur app.amend.ink ; plus de liste d'attente ici. */
+const ADRESSE_V2 = 'https://app.amend.ink'
+
+function carteEssai() {
   const carte = document.createElement('section')
   carte.className = 'landing-carte'
 
   const h2 = document.createElement('h2')
-  h2.textContent = 'Rejoindre la bêta'
+  h2.textContent = 'Essayer amend.ink'
   const p = document.createElement('p')
-  p.textContent = "Laissez votre adresse : on vous écrit dès qu'une place se libère."
-  carte.append(h2, p)
-
-  const { form, message } = formulaireEmail({
-    libelleBouton: 'Laisser mon adresse',
-    autocomplete: 'email',
-    messageSucces: 'Merci — vous êtes sur la liste. On vous écrit dès que possible.',
-    onEnvoi: async (email) => {
-      const res = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email }),
-      })
-      if (!res.ok) throw new Error('refusé')
-    },
-  })
-  carte.append(form, message)
+  p.textContent = 'La nouvelle version est ouverte à tous, sans liste d’attente : votre adresse électronique suffit.'
+  const lien = document.createElement('a')
+  lien.className = 'landing-essai'
+  lien.href = ADRESSE_V2
+  lien.textContent = 'Essayer amend.ink'
+  carte.append(h2, p, lien)
 
   return carte
 }
@@ -329,7 +322,7 @@ function carteConnexion() {
   carte.className = 'landing-carte'
 
   const h2 = document.createElement('h2')
-  h2.textContent = "J'ai déjà un accès"
+  h2.textContent = "J'ai un accès à la première version"
   const p = document.createElement('p')
   p.textContent = 'Recevez un lien de connexion, valable vingt minutes. Aucun mot de passe à retenir.'
   carte.append(h2, p)

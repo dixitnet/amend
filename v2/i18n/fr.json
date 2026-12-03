@@ -9,7 +9,7 @@
     "explication": "Indiquez votre adresse de courriel\u00A0: vous recevrez un lien pour entrer, sans mot de passe.",
     "courriel": "Adresse de courriel",
     "envoyer": "Recevoir un lien",
-    "envoye": "Si cette adresse a accès à amend.ink, un lien vient de lui être envoyé. Il vaut 15 minutes.",
+    "envoye": "Un lien vient d’être envoyé à cette adresse. Il vaut 15 minutes.",
     "dev": {
       "titre": "Connexion de développement",
       "explication": "Version de développement\u00A0: choisissez un nom, sans courriel ni mot de passe.",
@@ -91,6 +91,7 @@
     "role-invalide": "Ce rôle n’existe pas.",
     "dernier-proprietaire": "Un document garde toujours au moins un propriétaire.",
     "trop-de-liens": "Trop de liens demandés\u00A0: réessayez dans un quart d’heure.",
+    "trop-de-demandes": "Trop de demandes en ce moment\u00A0: réessayez dans une heure.",
     "trop-d-invitations": "Trop d’invitations envoyées pour le moment\u00A0: réessayez dans une heure.",
     "courrier-non-envoye": "Le courrier n’a pas pu être envoyé. Réessayez dans un moment.",
     "titre-invalide": "Ce titre n’est pas valide.",

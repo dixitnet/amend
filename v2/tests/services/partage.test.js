@@ -102,12 +102,38 @@ async function personne(nom) {
   return { id: r.json.id, cookie: r.entetes.get('set-cookie').split(';')[0] }
 }
 
-test('service fermé : une adresse inconnue ne reçoit rien, mais la réponse est la même', async () => {
+test('entrée libre (02/12/2026) : une adresse inconnue reçoit un lien, et son compte se crée au clic', async () => {
   const a = adresse('inconnue')
   const r = await appel('POST', '/api/connexion', { corps: { courriel: a } })
   assert.equal(r.statut, 200)
-  assert.equal(dernierLien(a), null)
+  assert.ok(dernierLien(a))
+  assert.equal(await comptes.personneParCourriel(a), null, 'pas de compte avant le clic')
   assert.equal((await appel('POST', '/api/connexion', { corps: { courriel: 'pas une adresse' } })).statut, 400)
+})
+
+test('entrée libre : au plus cinq adresses nouvelles par heure et par origine ; même réponse pour une adresse connue', async () => {
+  const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`
+  const depuis = { 'x-forwarded-for': ip }
+  for (let i = 0; i < 5; i++)
+    assert.equal(
+      (await appel('POST', '/api/connexion', { corps: { courriel: adresse('n') }, entetes: depuis })).statut,
+      200,
+    )
+  const refus = await appel('POST', '/api/connexion', { corps: { courriel: adresse('n') }, entetes: depuis })
+  assert.equal(refus.statut, 429)
+  assert.equal(refus.json.code, 'trop-de-demandes')
+  // Depuis cette origine, une adresse connue reçoit la même réponse : on ne révèle pas qui a un compte.
+  const connue = adresse('connue')
+  await comptes.personneOuNouvelle(connue)
+  assert.equal((await appel('POST', '/api/connexion', { corps: { courriel: connue }, entetes: depuis })).statut, 429)
+  // Une autre origine n'est pas concernée, et une adresse connue n'y entame pas la limite.
+  const autre = { 'x-forwarded-for': '198.51.100.7' }
+  for (let i = 0; i < 6; i++) {
+    const r = await appel('POST', '/api/connexion', { corps: { courriel: adresse('n') }, entetes: autre })
+    assert.equal(r.statut, i < 5 ? 200 : 429, `adresse nouvelle ${i + 1}`)
+    if (i < 4)
+      assert.equal((await appel('POST', '/api/connexion', { corps: { courriel: connue }, entetes: autre })).statut, 200)
+  }
 })
 
 test('invitation d’une adresse nouvelle : courrier, un clic, accès au bon rôle ; lien à usage unique', async () => {

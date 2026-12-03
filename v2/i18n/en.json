@@ -9,7 +9,7 @@
     "explication": "Enter your email address: you will receive a link to sign in, without a password.",
     "courriel": "Email address",
     "envoyer": "Get a link",
-    "envoye": "If this address has access to amend.ink, a link has just been sent to it. It is valid for 15 minutes.",
+    "envoye": "A link has just been sent to this address. It is valid for 15 minutes.",
     "dev": {
       "titre": "Development sign-in",
       "explication": "Development version: choose a name, no email or password.",
@@ -91,6 +91,7 @@
     "role-invalide": "This role does not exist.",
     "dernier-proprietaire": "A document always keeps at least one owner.",
     "trop-de-liens": "Too many links requested: try again in fifteen minutes.",
+    "trop-de-demandes": "Too many requests right now: try again in an hour.",
     "trop-d-invitations": "Too many invitations sent for now: try again in an hour.",
     "courrier-non-envoye": "The email could not be sent. Try again in a moment.",
     "titre-invalide": "This title is not valid.",

@@ -843,7 +843,12 @@ test('la page d’accueil publique se monte pour un visiteur', async () => {
   assert.deepEqual(guetteur.fin(), [], 'une erreur au montage de la page d’accueil')
   const racine = dom.window.document.getElementById('app')
   assert.ok(racine.querySelector('.amend-logo'), 'le logo')
-  assert.equal(racine.querySelectorAll('.landing-form').length, 2, 'liste d’attente et connexion')
+  assert.equal(racine.querySelectorAll('.landing-form').length, 1, 'la connexion à la première version')
+  assert.equal(
+    racine.querySelector('.landing-essai').getAttribute('href'),
+    'https://app.amend.ink',
+    'l’entrée de la v2'
+  )
   assert.equal(racine.querySelectorAll('.landing-atout').length, 3, 'relire, l’IA, exporter')
   assert.equal(racine.querySelectorAll('.landing-exemple-carte').length, 2, 'Claire et Margo')
   assert.match(racine.querySelector('.landing-plus').getAttribute('href'), /^\/p\//, 'en savoir plus → l’aide')

@@ -4,9 +4,10 @@
 import {
   identifiantDocument,
   invitationValable,
-  peutRecevoirLienDeConnexion,
   adresseCourriel,
   DUREE_LIEN_CONNEXION_MS,
+  inscriptionPermise,
+  FENETRE_INSCRIPTIONS_MS,
 } from '../../domaine/index.js'
 
 /** Le code montré quand un lien de connexion a servi ou expiré. */
@@ -16,13 +17,57 @@ const LIEN_INVALIDE = 'lien-invalide'
 const LIENS_MAX = 5
 const FENETRE_LIENS_MS = 15 * 60 * 1000
 
-/** @param {any} ctx  les aides et dépendances de `creerComptes` */
+/**
+ * D'où vient la requête (comme la v1, \`origineDe\`) : derrière Caddy, la connexion est locale et l'adresse du
+ * client est le premier maillon de X-Forwarded-For, que Caddy écrase. Une requête locale sans cet en-tête vient de
+ * la machine elle-même (essais, développement : le serveur n'écoute que 127.0.0.1) : \`null\`, non comptée.
+ */
+function origineDe(req) {
+  const ip = req.socket?.remoteAddress || 'inconnue'
+  const locale = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
+  if (!locale) return ip
+  const transmis = req.headers['x-forwarded-for']
+  return transmis ? String(transmis).split(',')[0].trim().slice(0, 64) || ip : null
+}
+
+/** Les demandes de lien pour des adresses sans compte, en mémoire (un seul processus ; un redémarrage les oublie). */
+function creerCompteurInscriptions() {
+  /** @type {Map<string, number[]>} */
+  const parOrigine = new Map()
+  let total = []
+  const recents = (liste, depuis) => liste.filter((m) => m > depuis)
+  return {
+    /**
+     * Rend \`true\` si la demande est permise, et la compte si elle vise une adresse nouvelle (\`nouvelle\`) ;
+     * refusée, elle n'est pas comptée. Une origine qui a atteint sa limite est refusée pour toute adresse, connue
+     * ou non : la réponse ne dit pas qui a un compte (audit du 02/12/2026).
+     */
+    essayer(origine, nouvelle, maintenant = Date.now()) {
+      const depuis = maintenant - FENETRE_INSCRIPTIONS_MS
+      total = recents(total, depuis)
+      for (const [o, l] of parOrigine) {
+        const r = recents(l, depuis)
+        if (r.length) parOrigine.set(o, r)
+        else parOrigine.delete(o)
+      }
+      const siens = parOrigine.get(origine) ?? []
+      if (!inscriptionPermise({ parOrigine: siens.length, total: nouvelle ? total.length : 0 })) return false
+      if (!nouvelle) return true
+      parOrigine.set(origine, [...siens, maintenant])
+      total.push(maintenant)
+      return true
+    },
+  }
+}
+
+/** @param {any} ctx  les aides et dépendances de \`creerComptes\` */
 export function creerConnexion(ctx) {
   const { comptes, lireCorps, json, t, err, ok, envoyerLien, cookieDeSession, offrirBienvenue } = ctx
+  const inscriptions = creerCompteurInscriptions()
 
   /** Rend `undefined` quand la requête n'est pas une route de connexion. */
   async function connexion(req, res, racine, segments, methode) {
-    // --- Connexion par lien magique (service fermé : domaine) ---
+    // --- Connexion par lien magique (entrée libre : domaine) ---
     if (racine === 'connexion' && !segments.length && methode === 'POST') {
       const corps = await lireCorps(req)
       const a = adresseCourriel(corps.courriel)
@@ -35,22 +80,21 @@ export function creerConnexion(ctx) {
       }
       if ((await comptes.jetonsRecents(a.courriel, FENETRE_LIENS_MS)) >= LIENS_MAX)
         return err(res, 429, 'trop-de-liens')
-      const compte = (await comptes.personneParCourriel(a.courriel)) !== null
-      const invitation = [
-        ...(await comptes.invitationsDe(a.courriel)),
-        ...(await comptes.invitationsEquipeDe(a.courriel)),
-      ].some((i) => invitationValable(i.creeLe))
+      // Une adresse sans compte compte parmi les inscriptions de l'heure (domaine). La limite totale, elle, ne
+      // retient que les adresses nouvelles : quelqu'un qui l'atteindrait n'empêcherait pas les autres d'entrer.
+      const origine = origineDe(req)
+      if (origine !== null) {
+        const nouvelle = (await comptes.personneParCourriel(a.courriel)) === null
+        if (!inscriptions.essayer(origine, nouvelle)) return err(res, 429, 'trop-de-demandes')
+      }
       const doc = document ? await comptes.document(document) : null
-      const lienDeDocument = doc?.roleLien !== null && doc?.roleLien !== undefined
-      // Même réponse que l'adresse soit admise ou non : on ne révèle pas qui a un compte.
-      if (peutRecevoirLienDeConnexion({ compte, invitation, lienDeDocument }))
-        await envoyerLien(a.courriel, doc ? doc.id : null, {
-          dureeMs: DUREE_LIEN_CONNEXION_MS,
-          sujet: t('courriel.connexion.sujet'),
-          titre: t('courriel.connexion.titre'),
-          intro: t('courriel.connexion.intro'),
-          libelleLien: t('courriel.connexion.lien'),
-        })
+      await envoyerLien(a.courriel, doc ? doc.id : null, {
+        dureeMs: DUREE_LIEN_CONNEXION_MS,
+        sujet: t('courriel.connexion.sujet'),
+        titre: t('courriel.connexion.titre'),
+        intro: t('courriel.connexion.intro'),
+        libelleLien: t('courriel.connexion.lien'),
+      })
       return ok(res)
     }
     // Le lien du courrier ne consomme rien : une passerelle de messagerie qui le
