@@ -4,7 +4,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Schema } from 'prosemirror-model'
 import { EditorState, TextSelection } from 'prosemirror-state'
-import { aCheval, fusionnerait } from '../../extensions/limites-du-suivi/index.js'
+import {
+  aCheval,
+  fusionnerait,
+  franchitUnParagraphe,
+  supprimeACheval,
+} from '../../extensions/limites-du-suivi/index.js'
 
 const schema = new Schema({
   nodes: {
@@ -32,4 +37,30 @@ test('fusion : Retour arrière en début, Suppr en fin ; pas au milieu', () => {
   assert.equal(fusionnerait(sel(2), 'avant'), false)
   assert.equal(fusionnerait(sel(2, 6), 'avant'), true, 'sélection à cheval')
   assert.equal(fusionnerait(sel(1, 3), 'arriere'), false, 'sélection dans un paragraphe')
+})
+
+// La transaction elle-même (03/12/2026) : une saisie composée (touche morte, dictée) ne passe ni
+// par les touches ni par `handleTextInput`.
+const etat = () => EditorState.create({ doc })
+
+test('transaction : remplacer ou effacer une sélection à cheval, fusionner deux paragraphes', () => {
+  assert.equal(supprimeACheval(etat().tr.insertText('ô', 2, 6)), true, 'frappe composée sur une sélection à cheval')
+  assert.equal(supprimeACheval(etat().tr.delete(2, 6)), true, 'effacement')
+  assert.equal(supprimeACheval(etat().tr.join(4)), true, 'fusion')
+  assert.equal(supprimeACheval(etat().tr.delete(3, 10)), true, 'la fin d’un paragraphe et le bloc suivant entier')
+})
+
+test('transaction : ce qui reste libre', () => {
+  assert.equal(supprimeACheval(etat().tr.insertText('x', 2)), false, 'frappe')
+  assert.equal(supprimeACheval(etat().tr.insertText('x', 1, 3)), false, 'remplacement dans un paragraphe')
+  assert.equal(supprimeACheval(etat().tr.split(2)), false, 'couper un paragraphe')
+  assert.equal(supprimeACheval(etat().tr.delete(4, 10)), false, 'retirer un bloc entier')
+  assert.equal(supprimeACheval(etat().tr), false, 'rien')
+  const venue = etat().tr.delete(2, 6).setMeta('y-sync-transaction', true)
+  assert.equal(supprimeACheval(venue), false, 'ce qui vient de la collaboration')
+})
+
+test('étape : une mise en forme à cheval n’est pas une suppression', () => {
+  assert.equal(franchitUnParagraphe({ from: 2, to: 6, mark: {} }, doc), false)
+  assert.equal(franchitUnParagraphe({ from: 2, to: 6 }, doc), true)
 })

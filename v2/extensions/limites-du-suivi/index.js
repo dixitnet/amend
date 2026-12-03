@@ -7,7 +7,14 @@
 //    donne un texte faux ;
 //  - la mise en forme (gras, italique, souligné, barré) : une suggestion de
 //    mise en forme n'est ni appliquée ni listée, donc pas arbitrable.
-// Chaque refus appelle `refuser(code)` pour que l'application le dise. À
+// Les touches et la frappe sont refusées avant d'atteindre la page ; depuis le
+// 03/12/2026, toute autre voie l'est aussi, au niveau de la transaction : une
+// saisie composée (touche morte, accent, dictée, clavier d'un téléphone) sur une
+// sélection à cheval ne passe par aucune de ces portes, et supprimait les
+// paragraphes sélectionnés, lignes vides comprises (invisibles une fois
+// proposées à la suppression).
+// Chaque refus appelle `refuser(code)` pour que l'application le dise (au plus
+// une fois par seconde pour une transaction refusée). À
 // retirer quand les fondations traitent ces cas (scénarios H20, B6).
 // Écrite comme si elle devait partir en amont : BlockNote et ProseMirror seulement.
 import { createExtension } from '@blocknote/core'
@@ -31,10 +38,44 @@ export function fusionnerait(selection, sens) {
   return sens === 'arriere' ? $p.parentOffset === 0 : $p.parentOffset === $p.parent.content.size
 }
 
+/**
+ * Une étape, appliquée au document `doc`, supprime-t-elle à travers la limite d'un bloc de texte
+ * (une sélection à cheval effacée ou remplacée, deux paragraphes fusionnés, la fin d'un paragraphe
+ * emportée avec le bloc suivant) ? Des blocs entiers retirés, enveloppés ou déplacés n'en sont
+ * pas une, ni une mise en forme.
+ * @param {any} etape  une étape de ProseMirror
+ * @param {import('prosemirror-model').Node} doc  le document d'avant l'étape
+ */
+export function franchitUnParagraphe(etape, doc) {
+  if (etape.mark || typeof etape.gapFrom === 'number') return false
+  if (typeof etape.from !== 'number' || typeof etape.to !== 'number' || etape.from >= etape.to) return false
+  const $de = doc.resolve(etape.from)
+  const $a = doc.resolve(etape.to)
+  return ($de.parent.isTextblock || $a.parent.isTextblock) && !$de.sameParent($a)
+}
+
+/** Une transaction vient-elle de la collaboration plutôt que de la personne ? (Conventions
+ * publiques de `@y/prosemirror`, comme dans `extensions/garde-suggestions`.) */
+const collaboration = (tr) =>
+  tr.getMeta('y-sync-transaction') != null || tr.getMeta('y-sync$') != null || tr.getMeta('y-sync-append') != null
+
+/** La transaction locale `tr` supprimerait-elle à travers la fin d'un paragraphe ? */
+export function supprimeACheval(tr) {
+  if (!tr.docChanged || collaboration(tr)) return false
+  return tr.steps.some((etape, i) => franchitUnParagraphe(etape, tr.docs[i]))
+}
+
 export const extensionLimitesDuSuivi = createExtension(({ options }) => {
   const actif = options.actif ?? (() => false)
   const refuser = options.refuser ?? (() => {})
   const non = (code) => (refuser(code), true)
+  let dernier = 0
+  const nonSansRepeter = (code) => {
+    const maintenant = Date.now()
+    if (maintenant - dernier > 1000) refuser(code)
+    dernier = maintenant
+    return true
+  }
   const suppression =
     (sens) =>
     ({ editor }) =>
@@ -69,6 +110,8 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
             },
           },
         },
+        // Toute autre voie (saisie composée, dictée, dépôt, commande).
+        filterTransaction: (tr) => !(actif() && supprimeACheval(tr) && nonSansRepeter(A_CHEVAL)),
       }),
     ],
   }
