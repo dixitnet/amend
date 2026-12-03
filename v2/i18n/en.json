@@ -487,6 +487,8 @@
     "modificationsCorrecteur": "Your corrections go to the document’s editors, who accept or reject them.",
     "margo": "Margo (AI)",
     "horsLigne": "Offline: your changes are kept and will be sent when the connection is back.",
+    "nonEnregistre": "Your latest changes are not saved yet: the server is slow to answer. Do not close this page.",
+    "enPanne": "What you write in this tab is no longer saved. Copy your latest changes, then reload the page.",
     "largeurVolet": "Panel width",
     "fermer": "Close",
     "valider": "OK",

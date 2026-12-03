@@ -208,6 +208,13 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     }
   }
   useEffect(() => session.surEtat(setConnexion), [session])
+  // L'enregistrement (03/12/2026) : le serveur qui tarde à confirmer, ou l'onglet qui n'envoie plus
+  // rien (une panne de Yjs : définitive, il faut recharger). Le dire, plutôt qu'une perte en silence.
+  const [enregistrement, setEnregistrement] = useState('enregistre')
+  useEffect(() => session.surEnregistrement(setEnregistrement), [session])
+  useEffect(() => {
+    if (enregistrement === 'en-panne') montrerMessage(t('interface.enPanne'), { erreur: true })
+  }, [enregistrement])
   // Droits changés pendant que le document est ouvert : on les relit.
   useEffect(
     () =>
@@ -791,7 +798,15 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       gaucheOuvert={volets.gauche}
       droiteOuvert={volets.droite}
       libelleRedimension={t('interface.largeurVolet')}
-      alerte={aEteConnecte && connexion !== 'connecte' ? <AlerteHorsLigne texte={t('interface.horsLigne')} /> : null}
+      alerte={
+        enregistrement === 'en-panne' ? (
+          <AlerteHorsLigne texte={t('interface.enPanne')} />
+        ) : aEteConnecte && connexion !== 'connecte' ? (
+          <AlerteHorsLigne texte={t('interface.horsLigne')} />
+        ) : enregistrement === 'en-retard' ? (
+          <AlerteHorsLigne texte={t('interface.nonEnregistre')} />
+        ) : null
+      }
       bandeau={
         <Bandeau
           voletGauche={boutonGauche(volets)}
