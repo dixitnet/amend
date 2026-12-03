@@ -23,6 +23,9 @@ function annoncer(fournisseur, etat) {
   fournisseur.emit('sync-status', [etat])
 }
 
+// À relire à chaque montée de `@y/websocket` : ce test épingle les champs, pas leur sens (`status`
+// vaut « red » quand, connecté, une modification locale attend sa confirmation depuis plus de
+// `acceptableConnectionDelay` ; lu dans son code, version 4.0.0-rc.5).
 test('enregistrement : le fournisseur expose bien ce qu’on lit de lui', () => {
   const session = ouvrir()
   const e = session.contexte.fournisseur.syncStatus

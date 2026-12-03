@@ -58,6 +58,8 @@ test('transaction : ce qui reste libre', () => {
   assert.equal(supprimeACheval(etat().tr), false, 'rien')
   const venue = etat().tr.delete(2, 6).setMeta('y-sync-transaction', true)
   assert.equal(supprimeACheval(venue), false, 'ce qui vient de la collaboration')
+  const annulee = etat().tr.join(4).setMeta('history$', { redo: false })
+  assert.equal(supprimeACheval(annulee), false, 'annuler sa propre coupure de paragraphe')
 })
 
 test('étape : une mise en forme à cheval n’est pas une suppression', () => {

@@ -955,6 +955,13 @@ test('Corriger : une saisie composée sur une sélection à cheval est refusée 
   await attendre(300)
   await p.keyboard.type(' Ajout')
   await attendrePanneau(p, /Paule ajoute «\s?Ajout\s?»/)
+  // Ni l'annulation : défaire sa propre coupure de paragraphe est une fusion, et elle passe.
+  await p.keyboard.press('Enter')
+  await attendre(800)
+  assert.equal(await p.locator('.bn-editor .bn-block-outer').count(), 5)
+  await p.keyboard.press('Control+z')
+  await attendre(800)
+  assert.equal(await p.locator('.bn-editor .bn-block-outer').count(), 4, 'Ctrl+Z défait la coupure')
   await p.context().close()
 })
 

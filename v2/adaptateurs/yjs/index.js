@@ -33,7 +33,9 @@ async function auteursDesSuggestions(api, docId) {
  * fusion des éléments, 03/12/2026), sa mise à jour n'est pas émise, et sans le correctif local de
  * Yjs le document n'en émet plus aucune : ce qui est écrit dans l'onglet ne part plus. Par les
  * événements publics du document : chaque `beforeTransaction` est suivi, dans la même tâche, de
- * son `afterTransactionCleanup`. `rappel` est appelé une fois, à la première qui ne finit pas. */
+ * son `afterTransactionCleanup`. `rappel` est appelé une fois, à la première qui ne finit pas.
+ * Limite connue : une exception levée plus tard dans ce nettoyage (un autre écouteur de cet
+ * événement, ou de `update`) n'est pas vue d'ici. */
 function surveillerLesTransactions(doc, rappel) {
   let ouvertes = 0
   let minuteur = null

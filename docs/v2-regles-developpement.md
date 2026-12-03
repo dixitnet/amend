@@ -3,6 +3,7 @@
 Document de référence pour la reconstruction d'amend.ink sur l'architecture retenue le 07/11/2026 (`docs/etude-docs-blocknote-yhub-2026-11-07.md`, option B « Docs allégé ») : BlockNote pour l'éditeur, y/hub pour la collaboration, notre serveur Node pour le reste.
 
 Cadre posé par Sylvain :
+
 - on reconstruit **couche par couche** ;
 - on accepte de **renoncer** à des principes ou à des fonctions ;
 - on ne se préoccupe **pas de la migration** des documents existants ;
@@ -21,16 +22,16 @@ Le cœur technique (synchronisation, éditeur, suivi des modifications, historiq
 
 Du bas vers le haut. Les dépendances permises sont celles du graphe ci-dessous, et seulement elles (révisé le 08/11/2026, Sylvain ; la première rédaction, « une couche ne dépend que des couches situées en dessous d'elle », ne décrivait ni l'architecture voulue ni ce que le lint vérifiait).
 
-| N° | Couche | Contenu | Qui l'écrit |
-|---|---|---|---|
-| 0 | **Plateforme** | navigateur, Node, système, Caddy, Valkey, PostgreSQL | les autres ; nous ne faisons que configurer |
-| 1 | **Fondations** | `@y/y` (Yjs 14), `@y/prosemirror`, ProseMirror, BlockNote, `@y/hub`, Typst, le SDK du fournisseur d'IA | **les autres, jamais nous** (sauf contribution en amont, § 4) |
-| 2 | **Adaptateurs** | une façade par fondation : ce que l'application appelle de BlockNote, de y/hub, de Yjs, de Typst, de l'IA | nous, en **très peu de code** |
-| 3 | **Extensions** | ce qui se branche sur les points d'extension publics des fondations : bloc « note de bas de page », extension « typographie française », greffon d'authentification de y/hub, rendu des suggestions | nous, chacune isolée, écrite **comme si elle devait partir en amont** |
-| 4 | **Domaine** | les règles d'amend.ink, sans aucune fondation : rôles et capacités, règles éditoriales, typographie (fonctions pures), `nfc`, consignes et garde-fous de Margo, limites en signes, modèle de mise en page du livre | nous ; **JavaScript pur**, testable sans navigateur ni serveur |
-| 5 | **Application technique** | l'assemblage et la logique : état, appels au serveur, enchaînements d'écrans ; serveur Node (comptes, `abilities`, commentaires, exports, publication, back-office), configuration de y/hub | nous |
-| 6 | **Design** | l'apparence : Mantine (thème, composants), feuilles de style de Mantine et de BlockNote telles que livrées, composants de présentation, mises en page d'écran ; les seuls réglages permis sont ceux décidés par Sylvain (ADR 0008) | nous (ou un designer), **sans toucher à la technique** |
-| 7 | **Exploitation** | déploiement, sauvegardes, surveillance | nous ; scripts, pas de code applicatif |
+| N°  | Couche                    | Contenu                                                                                                                                                                                                                            | Qui l'écrit                                                           |
+| --- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 0   | **Plateforme**            | navigateur, Node, système, Caddy, Valkey, PostgreSQL                                                                                                                                                                               | les autres ; nous ne faisons que configurer                           |
+| 1   | **Fondations**            | `@y/y` (Yjs 14), `@y/prosemirror`, ProseMirror, BlockNote, `@y/hub`, Typst, le SDK du fournisseur d'IA                                                                                                                             | **les autres, jamais nous** (sauf contribution en amont, § 4)         |
+| 2   | **Adaptateurs**           | une façade par fondation : ce que l'application appelle de BlockNote, de y/hub, de Yjs, de Typst, de l'IA                                                                                                                          | nous, en **très peu de code**                                         |
+| 3   | **Extensions**            | ce qui se branche sur les points d'extension publics des fondations : bloc « note de bas de page », extension « typographie française », greffon d'authentification de y/hub, rendu des suggestions                                | nous, chacune isolée, écrite **comme si elle devait partir en amont** |
+| 4   | **Domaine**               | les règles d'amend.ink, sans aucune fondation : rôles et capacités, règles éditoriales, typographie (fonctions pures), `nfc`, consignes et garde-fous de Margo, limites en signes, modèle de mise en page du livre                 | nous ; **JavaScript pur**, testable sans navigateur ni serveur        |
+| 5   | **Application technique** | l'assemblage et la logique : état, appels au serveur, enchaînements d'écrans ; serveur Node (comptes, `abilities`, commentaires, exports, publication, back-office), configuration de y/hub                                        | nous                                                                  |
+| 6   | **Design**                | l'apparence : Mantine (thème, composants), feuilles de style de Mantine et de BlockNote telles que livrées, composants de présentation, mises en page d'écran ; les seuls réglages permis sont ceux décidés par Sylvain (ADR 0008) | nous (ou un designer), **sans toucher à la technique**                |
+| 7   | **Exploitation**          | déploiement, sauvegardes, surveillance                                                                                                                                                                                             | nous ; scripts, pas de code applicatif                                |
 
 En parallèle des couches, **les textes de l'interface** vivent dans des catalogues de traduction (§ 3, « Traductions ») : aucune couche n'écrit de phrase destinée à une personne en dur dans son code.
 
@@ -38,15 +39,15 @@ Le domaine (couche 4) est placé au-dessus des fondations dans le tableau, mais 
 
 ### Le graphe des dépendances
 
-| Qui | peut importer | jamais |
-|---|---|---|
-| domaine | rien | tout le reste |
-| i18n | sa fondation (ICU) | nos autres dossiers |
-| design | Mantine, les feuilles de style livrées par les fondations, `design/feuilles/` | technique : adaptateurs, extensions, domaine, application, i18n |
-| adaptateur d'une fondation | sa fondation (par son API publique), le domaine ; **l'adaptateur BlockNote : les extensions de BlockNote** | les autres adaptateurs, l'application, le design, i18n |
-| extensions (de BlockNote) | l'API de BlockNote et ce qu'exigent ses points d'extension (règle 1), le domaine | les adaptateurs, l'application, le design, i18n |
-| application | adaptateurs, extensions, domaine, design, i18n | toute fondation |
-| exploitation, tests, contrats | tout | — |
+| Qui                           | peut importer                                                                                              | jamais                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| domaine                       | rien                                                                                                       | tout le reste                                                   |
+| i18n                          | sa fondation (ICU)                                                                                         | nos autres dossiers                                             |
+| design                        | Mantine, les feuilles de style livrées par les fondations, `design/feuilles/`                              | technique : adaptateurs, extensions, domaine, application, i18n |
+| adaptateur d'une fondation    | sa fondation (par son API publique), le domaine ; **l'adaptateur BlockNote : les extensions de BlockNote** | les autres adaptateurs, l'application, le design, i18n          |
+| extensions (de BlockNote)     | l'API de BlockNote et ce qu'exigent ses points d'extension (règle 1), le domaine                           | les adaptateurs, l'application, le design, i18n                 |
+| application                   | adaptateurs, extensions, domaine, design, i18n                                                             | toute fondation                                                 |
+| exploitation, tests, contrats | tout                                                                                                       | —                                                               |
 
 **Principe qui protège les montées de version** (condition de Sylvain à cette révision) : une fondation n'est touchée que par son adaptateur et, pour BlockNote, par ses extensions. Monter la version d'une fondation ne demande donc de revoir que ces dossiers-là, avec leurs contrats ; rien au-dessus ne dépend d'elle directement. Le lint vérifie ce graphe (`v2/eslint.config.js`), et `tests/unitaires/frontieres.test.js` qu'il refuse bien ce qu'il doit refuser.
 
@@ -67,6 +68,7 @@ v2/
   i18n/             catalogues de textes (fr, en…), communs au client et au serveur
   exploitation/     couche 7
   contrats/         tests de contrat des fondations (§ 5)
+  correctifs/       correctifs temporaires de fondations, posés par patch-package (§ 4.5, ADR 0012) ; aucun code à nous
   adr/              décisions d'architecture (§ 7)
 ```
 
@@ -140,7 +142,7 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
 19. **Les extensions** (couche 3) qui dessinent quelque chose, par exemple l'appel de note, posent des éléments et des attributs sémantiques (`<sup>`, `data-…`, rôles ARIA), jamais de classe ni de style ; leur apparence relève de `v2/design/` : par défaut aucune, et tout réglage est une décision de Sylvain (règle 18, ADR 0008).
 20. **Un lot de design ne touche que `v2/design/`** (et des catalogues de textes au besoin), **un lot technique ne touche pas à `v2/design/`**. Changer l'apparence d'amend.ink ne doit demander aucune modification de la logique, et inversement. C'est vérifié par le lint (frontières entre dossiers ; hors du design : ni `style`, ni `className`, ni feuille de style, ni valeur de couleur, de taille ou de variable CSS ; dans le design : ni `style`, ni feuille maison, ni prop de style de Mantine, ni valeur, hors de `reglages.js`) et par un contrat statique (chaque réglage a sa décision dans l'ADR 0008 ; aucune feuille de style maison).
 21. **Les rendus imprimés** (PDF Typst, Word, page publiée) ont aussi leur couche de design : les modèles de mise en page et les profils sont séparés du code qui parcourt le document.
-21 bis. **Formats d'écran visés** (décision de Sylvain, 08/11/2026) : **L** (Mac) et **M** (iPad, en portrait et en paysage). Le format **S** (iPhone) fera l'objet d'un développement spécifique plus tard, avec des compromis fonctionnels forts ; on ne conçoit ni ne teste pour lui d'ici là.
+    21 bis. **Formats d'écran visés** (décision de Sylvain, 08/11/2026) : **L** (Mac) et **M** (iPad, en portrait et en paysage). Le format **S** (iPhone) fera l'objet d'un développement spécifique plus tard, avec des compromis fonctionnels forts ; on ne conçoit ni ne teste pour lui d'ici là.
 22. **Accessibilité** : elle relève des deux couches. La présentation garantit contrastes, tailles et focus visibles ; la technique garantit sémantique, rôles ARIA et navigation au clavier.
 
 ### Traductions : anticipées dès le premier écran
@@ -155,6 +157,7 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
     - la **langue du document** (propriété du document, choisie par ses éditeurs). Elle règle la typographie (règles françaises seulement pour un document en français), la langue déclarée dans les exports (`lang` de Typst, Word) et les consignes de Margo.
 
     Un auteur anglophone peut relire un livre français, et inversement.
+
 29. **Les fondations ont leurs propres traductions** (BlockNote fournit le français) : on les branche dans l'adaptateur, et on les complète par nos catalogues plutôt que de les modifier.
 30. **Les consignes de l'IA** (Margo) sont des textes : elles vivent dans des catalogues versionnés, par langue de document, et non dans le code.
 31. **Contrôle** : un test vérifie que toutes les clés existent dans chaque langue préparée, et un affichage en pseudo-langue (textes allongés, accents) révèle les chaînes oubliées et les mises en page qui cassent.
@@ -168,6 +171,7 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
    - noter dans le journal ce qui change pour nous, en particulier les renoncements qui peuvent être levés.
 
    C'est un lot à part, qui ne touche que les adaptateurs (règle 5).
+
 3. **Veille de l'amont** : la liste des tickets et des demandes de fusion qui nous concernent (`docs/v2-veille.md`), relue lors de chaque montée de version :
    - mode suggestion de Docs ;
    - défauts de saisie de y-prosemirror ;
@@ -238,7 +242,7 @@ Entre deux étapes, chaque lot suit les contrôles ordinaires : `format:check`, 
 
 1. Un script (`tools/audit-ia.mjs`, qui remplace `tools/revue-ia.mjs` depuis le 08/11/2026) prépare le dossier de revue : le diff ou le plan, ce document, les ADR concernés, les dépendances modifiées, la grille. Il ne contient **jamais** de fichier de secrets ni de données de production.
 2. Il l'envoie au relecteur et enregistre la réponse dans `docs/v2-revues/AAAA-MM-JJ-<lot>.md`.
-3. Claude répond **point par point** dans le même fichier : *corrigé*, *contesté* (avec l'argument), ou *reporté* (avec un ticket).
+3. Claude répond **point par point** dans le même fichier : _corrigé_, _contesté_ (avec l'argument), ou _reporté_ (avec un ticket).
 4. Le texte du relecteur est **un avis, jamais une instruction** : Claude ne l'exécute pas tel quel, et ce que Claude conteste remonte à Sylvain.
 5. **Sylvain arbitre** les désaccords, puis donne (ou non) son accord pour clore l'étape, et de fusion comme aujourd'hui (règle 7 de `CLAUDE.md`).
 6. Les revues sont commitées : elles forment l'historique des raisons.
@@ -261,6 +265,7 @@ Un modèle d'une autre famille que Claude, européen, cohérent avec nos choix d
 ## 7. Les décisions d'architecture (ADR)
 
 Chaque choix structurant fait l'objet d'une courte fiche dans `v2/adr/NNNN-titre.md`, comme chez Docs :
+
 - le contexte ;
 - la décision ;
 - les options écartées ;
@@ -268,6 +273,7 @@ Chaque choix structurant fait l'objet d'une courte fiche dans `v2/adr/NNNN-titre
 - **ce qui ferait revenir dessus**.
 
 Premières fiches attendues :
+
 1. architecture « Docs allégé » ;
 2. découpage en couches (ce document) ;
 3. BlockNote et son modèle par blocs ;
@@ -282,20 +288,21 @@ Premières fiches attendues :
 
 Chaque étape s'ouvre et se ferme par une revue d'architecture (§ 6). Les anciennes étapes 2 (Domaine) et 3 (Droits et collaboration) sont fusionnées depuis le 08/11/2026 : chaque règle du domaine s'écrit à l'étape qui s'en sert ; les numéros des étapes suivantes sont gardés. Elle a un critère de sortie et une liste de **renoncements à examiner**. Rien n'est livré en production avant la décision de Sylvain.
 
-| Étape | Couches | Contenu | Sortie | Renoncements à examiner |
-|---|---|---|---|---|
-| 1. Squelette | 0, 1, 7, et l'ossature de 6 et de `i18n/` | BlockNote (exemple minimal) + y/hub (un processus, Valkey, PostgreSQL) + un serveur Node vide ; jetons de design minimaux et thème BlockNote dérivé ; catalogue français et mécanisme de traduction en place, lint des frontières, des styles et des chaînes actif dès le premier fichier | deux navigateurs éditent le même document ; mémoire mesurée ; aucun texte ni style en dur | la petite machine actuelle |
-| 2. Droits (fusion des anciennes étapes 2 et 3, 08/11/2026) | 2, 3, 4, 5 | rôles (lecteur, correcteur, éditeur, propriétaire) et capacités dans le domaine ; réponse du serveur à y/hub selon le rôle ; `docs/v2-etape-2-plan.md` | un correcteur et un lecteur ne peuvent pas écrire, à toutes les couches | le lecteur sans contribution (gardé), l'administrateur de Docs (écarté) |
-| 4. Éditeur | 2, 3, 4 | adaptateur BlockNote ; extensions note de bas de page et typographie (règles du domaine comprises) ; **notes retirées le 08/11/2026** (décision de Sylvain : fonction non critique, à reprendre plus tard, très simplifiée ; archive `docs/v2-archives/notes-2026-11-08/`) | contrats BlockNote verts | table des matières dans le texte, styles de paragraphe, colonnes à l'écran |
-| 5. Relecture | 3, 5 | mode suggestion, commentaires par API, historique (pour tous, en entier : décision de Sylvain, étape 5) ; droits des suggestions et des commentaires | campagne de saisie rejouée | règle D2, couleurs stockées, cartes appariées |
-| 6. Application | 5, puis 6 | comptes, documents, partage (règles de gestion des accès, transfert de propriété ; stockage qui prévoit les équipes), interface à partir de Mantine (direction du 08/11/2026 ; **points ouverts de l'ADR 0008 à traiter**, dont le contraste du bleu par défaut), écran d'édition (logique), puis leur design en lots séparés ; catalogue anglais préparé | parcours de bout en bout ; pseudo-langue sans chaîne oubliée | dossiers, arborescence de chapitres |
-| 7. Exports | 2, 4, 5 | Typst de livre et Word, à partir du JSON de BlockNote ; `nfc` des textes exportés | export d'un livre de référence identique à l'attendu | profils CSS, colonnes, Word |
-| 8. IA | 2, 4, 5 | Margo comme auteur attribué dans les suggestions ; MCP ; limites en signes | banc Margo rejoué | multi-fournisseurs, IA dans l'éditeur (BlockNote AI) |
-| 9. Publication et back-office | 5, 6 | page publiée, journaux, administration | — | page publiée, back-office complet |
+| Étape                                                      | Couches                                   | Contenu                                                                                                                                                                                                                                                                                                                                                   | Sortie                                                                                    | Renoncements à examiner                                                    |
+| ---------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1. Squelette                                               | 0, 1, 7, et l'ossature de 6 et de `i18n/` | BlockNote (exemple minimal) + y/hub (un processus, Valkey, PostgreSQL) + un serveur Node vide ; jetons de design minimaux et thème BlockNote dérivé ; catalogue français et mécanisme de traduction en place, lint des frontières, des styles et des chaînes actif dès le premier fichier                                                                 | deux navigateurs éditent le même document ; mémoire mesurée ; aucun texte ni style en dur | la petite machine actuelle                                                 |
+| 2. Droits (fusion des anciennes étapes 2 et 3, 08/11/2026) | 2, 3, 4, 5                                | rôles (lecteur, correcteur, éditeur, propriétaire) et capacités dans le domaine ; réponse du serveur à y/hub selon le rôle ; `docs/v2-etape-2-plan.md`                                                                                                                                                                                                    | un correcteur et un lecteur ne peuvent pas écrire, à toutes les couches                   | le lecteur sans contribution (gardé), l'administrateur de Docs (écarté)    |
+| 4. Éditeur                                                 | 2, 3, 4                                   | adaptateur BlockNote ; extensions note de bas de page et typographie (règles du domaine comprises) ; **notes retirées le 08/11/2026** (décision de Sylvain : fonction non critique, à reprendre plus tard, très simplifiée ; archive `docs/v2-archives/notes-2026-11-08/`)                                                                                | contrats BlockNote verts                                                                  | table des matières dans le texte, styles de paragraphe, colonnes à l'écran |
+| 5. Relecture                                               | 3, 5                                      | mode suggestion, commentaires par API, historique (pour tous, en entier : décision de Sylvain, étape 5) ; droits des suggestions et des commentaires                                                                                                                                                                                                      | campagne de saisie rejouée                                                                | règle D2, couleurs stockées, cartes appariées                              |
+| 6. Application                                             | 5, puis 6                                 | comptes, documents, partage (règles de gestion des accès, transfert de propriété ; stockage qui prévoit les équipes), interface à partir de Mantine (direction du 08/11/2026 ; **points ouverts de l'ADR 0008 à traiter**, dont le contraste du bleu par défaut), écran d'édition (logique), puis leur design en lots séparés ; catalogue anglais préparé | parcours de bout en bout ; pseudo-langue sans chaîne oubliée                              | dossiers, arborescence de chapitres                                        |
+| 7. Exports                                                 | 2, 4, 5                                   | Typst de livre et Word, à partir du JSON de BlockNote ; `nfc` des textes exportés                                                                                                                                                                                                                                                                         | export d'un livre de référence identique à l'attendu                                      | profils CSS, colonnes, Word                                                |
+| 8. IA                                                      | 2, 4, 5                                   | Margo comme auteur attribué dans les suggestions ; MCP ; limites en signes                                                                                                                                                                                                                                                                                | banc Margo rejoué                                                                         | multi-fournisseurs, IA dans l'éditeur (BlockNote AI)                       |
+| 9. Publication et back-office                              | 5, 6                                      | page publiée, journaux, administration                                                                                                                                                                                                                                                                                                                    | —                                                                                         | page publiée, back-office complet                                          |
 
 ## 9. Ce qui change dans `CLAUDE.md`
 
 Fait le 07/11/2026, complété le même jour (design, traductions) :
+
 - une section « v2 » qui y renvoie, avec les règles essentielles en résumé (couches, séparation design / technique, traductions) ;
 - l'emplacement du code v2 ;
 - les commandes de contrôle de la v2 et la procédure de revue par l'autre IA.

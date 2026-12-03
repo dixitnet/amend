@@ -13,6 +13,10 @@
 // sélection à cheval ne passe par aucune de ces portes, et supprimait les
 // paragraphes sélectionnés, lignes vides comprises (invisibles une fois
 // proposées à la suppression).
+// Ce qui vient de la collaboration passe, et l'annulation aussi (en Corriger,
+// BlockNote annule par l'historique de ProseMirror : défaire sa propre coupure
+// de paragraphe est une fusion) ; une autre commande locale qui supprimerait à
+// cheval est refusée, c'est voulu.
 // Chaque refus appelle `refuser(code)` pour que l'application le dise (au plus
 // une fois par seconde pour une transaction refusée). À
 // retirer quand les fondations traitent ces cas (scénarios H20, B6).
@@ -62,6 +66,9 @@ const collaboration = (tr) =>
 /** La transaction locale `tr` supprimerait-elle à travers la fin d'un paragraphe ? */
 export function supprimeACheval(tr) {
   if (!tr.docChanged || collaboration(tr)) return false
+  // Annuler ou rétablir (`history$`, la clé du greffon d'historique de ProseMirror) : on ne défait
+  // que ce qui a été fait, donc accepté ici.
+  if (tr.getMeta('history$') != null) return false
   return tr.steps.some((etape, i) => franchitUnParagraphe(etape, tr.docs[i]))
 }
 

@@ -212,6 +212,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // rien (une panne de Yjs : définitive, il faut recharger). Le dire, plutôt qu'une perte en silence.
   const [enregistrement, setEnregistrement] = useState('enregistre')
   useEffect(() => session.surEnregistrement(setEnregistrement), [session])
+  // La panne se dit aussi en message : au format S, le bandeau n'a pas d'alerte.
   useEffect(() => {
     if (enregistrement === 'en-panne') montrerMessage(t('interface.enPanne'), { erreur: true })
   }, [enregistrement])
