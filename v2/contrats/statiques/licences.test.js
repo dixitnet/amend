@@ -18,6 +18,7 @@ const COMPATIBLES = new Set([
   'GPL-3.0', // paquets « xl- » de BlockNote, utilisables (ADR 0006, décision 2 de Sylvain)
   'BlueOak-1.0.0', // permissive
   'Unlicense', // domaine public (postgres)
+  'Public Domain', // domaine public (jsonify, par patch-package : correctifs locaux de Yjs, ADR 0012)
   '(MIT OR CC0-1.0)',
   'AGPL-3.0 OR PROPRIETARY', // y/hub, utilisé sous AGPL-3.0 (ADR 0004)
   'GPL-3.0 OR PROPRIETARY', // paquets « xl- » de BlockNote (exports Typst, étape 7), utilisés sous GPL-3.0 (ADR 0006, décision 2 de Sylvain)

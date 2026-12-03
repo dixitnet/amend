@@ -27,6 +27,7 @@
     "@y/y": "14.0.0-rc.29",
     "intl-messageformat": "12.1.4",
     "lib0": "1.0.0-rc.36",
+    "patch-package": "8.0.1",
     "postgres": "3.4.9",
     "prosemirror-model": "1.25.12",
     "prosemirror-state": "1.4.4",
@@ -49,6 +50,7 @@
   "scripts": {
     "dev": "node exploitation/dev/demarrer.mjs",
     "build": "vite build",
+    "postinstall": "patch-package --patch-dir correctifs --error-on-fail",
     "lint": "eslint .",
     "format": "prettier --write",
     "format:check": "prettier --check .",
