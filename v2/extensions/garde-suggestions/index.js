@@ -14,7 +14,11 @@
 //  3. insérer autre chose que du texte, ou remplacer une sélection, exactement
 //     au contact d'une correction (de son début au signe qui suit sa fin) :
 //     l'ajout s'y mêle et part si on la refuse. La frappe simple passe : le
-//     correctif `correctif-245.js` la replace dans le texte (`frappeReparee`).
+//     correctif `correctif-245.js` la replace dans le texte (`frappeReparee`) ;
+//  4. écrire dans un bloc proposé à la suppression (03/12/2026) : `@y/prosemirror`
+//     défait la frappe aussitôt (« applyDelta failed - reverting »), sans rien
+//     dire ; une ligne vide proposée à la suppression ne se voit pas, et la
+//     frappe y disparaissait sans explication.
 // Libres, mesurés sans dommage : effacer le signe juste avant ou juste après,
 // écrire et effacer dans les mots voisins, mettre en forme (même par-dessus),
 // coller à côté, couper le paragraphe après la correction, y fusionner le
@@ -78,6 +82,14 @@ export function auContactDUneCorrection(doc, pos) {
   return corrections(doc, pos, pos).some(([x, y]) => x <= pos && pos <= y + 1)
 }
 
+/** La position est-elle dans un bloc proposé à la suppression (lui, ou un bloc qui le contient) ? */
+export function dansUnBlocSupprime(doc, pos) {
+  const $pos = doc.resolve(pos)
+  for (let d = $pos.depth; d > 0; d--)
+    if ($pos.node(d).marks.some((m) => m.type.name === 'y-attributed-delete')) return true
+  return false
+}
+
 /** La fin du contenu du bloc de texte où tombe `pos` (ou `pos`, hors d'un bloc de texte). */
 function finDuBloc(doc, pos) {
   const $pos = doc.resolve(pos)
@@ -128,6 +140,8 @@ function abimeUneCorrection(etape, doc, frappeReparee = false) {
   // Un bloc enveloppé, sorti ou changé de type autour de son contenu : le contenu est déplacé.
   if (typeof etape.gapFrom === 'number') return recouvreUneCorrection(doc, de, a)
   if (!tranche) return false
+  // 4. Un ajout dans un bloc proposé à la suppression.
+  if (tranche.content.size > 0 && (dansUnBlocSupprime(doc, de) || dansUnBlocSupprime(doc, a))) return true
   // 1. Le contenu d'une correction effacé ou remplacé.
   if (recouvreUneCorrection(doc, de, a)) return true
   // 2. Une coupure ou une fusion : tout ce qui suit, jusqu'à la fin du bloc d'arrivée, est déplacé.

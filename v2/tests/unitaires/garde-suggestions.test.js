@@ -11,6 +11,7 @@ import {
   recouvreUneCorrection,
   auContactDUneCorrection,
   changeUneSuggestion,
+  dansUnBlocSupprime,
 } from '../../extensions/garde-suggestions/index.js'
 
 const schema = new Schema({
@@ -154,4 +155,27 @@ test('transaction : la collaboration et les transactions ajoutées passent', () 
   assert.equal(changeUneSuggestion(s.tr.delete(D + 13, D + 14).setMeta('y-sync$', {})), false)
   assert.equal(changeUneSuggestion(s.tr.delete(D + 13, D + 14).setMeta('appendedTransaction', s.tr)), false)
   assert.equal(changeUneSuggestion(s.tr.setSelection(s.selection)), false, 'sans changement du texte')
+})
+
+// 03/12/2026 : une ligne (vide ou non) proposée à la suppression porte la marque sur le bloc lui-même.
+test('écrire dans un bloc proposé à la suppression est refusé, même la frappe simple', () => {
+  // Comme chez BlockNote : le document accepte une marque sur ses blocs.
+  const sch = new Schema({
+    nodes: { doc: { content: 'block+', marks: '_' }, paragraph: { group: 'block', content: 'text*' }, text: {} },
+    marks: { 'y-attributed-delete': {} },
+  })
+  const para = (t, marques) => sch.node('paragraph', null, t ? [sch.text(t)] : [], marques)
+  const d = sch.node('doc', null, [
+    para('Avant.'),
+    para('', [sch.marks['y-attributed-delete'].create()]),
+    para('Après.'),
+  ])
+  const dedans = para('Avant.').nodeSize + 1
+  assert.equal(dansUnBlocSupprime(d, dedans), true)
+  assert.equal(dansUnBlocSupprime(d, 2), false)
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', dedans), true), true, 'frappe, même « réparée »')
+  assert.equal(changeUneSuggestion(etat(d).tr.split(dedans), true), true, 'Entrée')
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', 2), true), false, 'ailleurs : libre')
+  const venue = etat(d).tr.insertText('x', dedans).setMeta('y-sync-transaction', true)
+  assert.equal(changeUneSuggestion(venue, true), false, 'ce qui vient de la collaboration')
 })
