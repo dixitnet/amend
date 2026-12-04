@@ -673,6 +673,12 @@ test('paragraphe proposé à la suppression : la frappe y est refusée et dite ;
   await p.keyboard.type('FRAPPE', { delay: 30 })
   await p.getByText('toucherait une correction en attente').first().waitFor()
   assert.ok(!(await p.locator('.bn-editor').textContent()).includes('FRAPPE'), 'rien n’est écrit dans le bloc')
+  // Ailleurs, la frappe passe.
+  await p.locator('.bn-editor').getByText('Premier paragraphe.').click()
+  await p.keyboard.press('End')
+  await attendre(1200)
+  await p.keyboard.type(' Suite.')
+  await p.locator('.bn-editor').getByText('Premier paragraphe. Suite.').waitFor()
   // « Tout refuser » : le paragraphe reste au texte, sans marque.
   await p.getByRole('button', { name: 'Tout refuser' }).click()
   await p.locator('.bn-editor .bn-suggestion-node').first().waitFor({ state: 'detached', timeout: 10000 })
@@ -681,6 +687,6 @@ test('paragraphe proposé à la suppression : la frappe y est refusée et dite ;
     blocs = lireBlocs(await interne.lireTexte(doc)).map((b) => b.content?.[0]?.text ?? '')
     if (blocs.length === 3) break
   }
-  assert.deepEqual(blocs, ['Premier paragraphe.', 'Second paragraphe.', 'Dernier paragraphe.'])
+  assert.deepEqual(blocs, ['Premier paragraphe. Suite.', 'Second paragraphe.', 'Dernier paragraphe.'])
   await p.context().close()
 })

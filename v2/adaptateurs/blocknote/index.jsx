@@ -413,7 +413,9 @@ function itemsDuMenu(editeur, table, textesTitres) {
  *   les noms des personnes (commentaires, versions) ; doit être stable
  * @param {{ service: object, capacites: readonly string[] } | null} [p.commentaires]
  * @param {(etat: { liste: ReturnType<typeof listeDesSuggestions>, nombre: number, enAttente: boolean, horsListe: number, accepter: Function, refuser: Function, montrer: Function, toutAccepter: Function, toutRefuser: Function } | null) => void} [p.surSuggestions]
- *   `nombre` : en Éditer et Corriger, la longueur de la liste ; en Lire, un compte refait
+ *   `nombre` : en Éditer et Corriger, la longueur de la liste (sans les `horsListe`, les suppressions
+ *   de bloc entier que la liste écarte et que seuls « tout accepter » et « tout refuser » traitent) ;
+ *   en Lire, un compte refait
  *   à l'ouverture, puis chaque minute ou après 30 s de repos ; `montrer(s)` fait
  *   défiler le texte jusqu'à la suggestion, comme BlockNote pour un commentaire
  * @param {(indice: number) => void} [p.surSuggestionChoisie] rappelé quand on clique dans le texte sur une
