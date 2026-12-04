@@ -11,10 +11,12 @@
 //     paragraphe dans le précédent, changer le type de son bloc (titre, liste) :
 //     le texte supprimé et le texte ajouté deviennent tous deux du texte
 //     ordinaire (« était » → « étais » donnait « étaits ») ;
-//  3. insérer autre chose que du texte, ou remplacer une sélection, exactement
-//     au contact d'une correction (de son début au signe qui suit sa fin) :
-//     l'ajout s'y mêle et part si on la refuse. La frappe simple passe : le
-//     correctif `correctif-245.js` la replace dans le texte (`frappeReparee`) ;
+//  3. écrire, insérer ou remplacer une sélection exactement au contact d'une
+//     correction (de son début au signe qui suit sa fin) : l'ajout s'y mêle
+//     (y-prosemirror#245) et part si on la refuse. Du 13/11 au 04/12/2026, un
+//     correctif replaçait la frappe simple dans le texte ; retiré (Sylvain,
+//     « 1 ») : il laissait des trous dans le texte principal, plaçait mal un
+//     mot tapé vite et gardait le « ^ » d'une touche morte ;
 //  4. écrire dans un bloc proposé à la suppression (03/12/2026) : `@y/prosemirror`
 //     défait la frappe aussitôt (« applyDelta failed - reverting »), sans rien
 //     dire ; une ligne vide proposée à la suppression ne se voit pas, et la
@@ -102,38 +104,12 @@ function finDuBloc(doc, pos) {
 const collaboration = (tr) =>
   tr.getMeta('y-sync-transaction') != null || tr.getMeta('y-sync$') != null || tr.getMeta('y-sync-append') != null
 
-/** Un morceau de document n'est-il fait que de texte, refermé ? */
-function texteSeul(tranche) {
-  if (!tranche || tranche.openStart !== 0 || tranche.openEnd !== 0 || tranche.content.childCount === 0) return false
-  let texte = true
-  tranche.content.forEach((n) => {
-    if (!n.isText) texte = false
-  })
-  return texte
-}
-
-/** Le texte ajouté a-t-il la mise en forme du point d'insertion ? (La frappe, ou un texte brut collé :
- * le correctif ne replace que cela ; un texte collé avec sa propre mise en forme resterait pris dans
- * la correction.) */
-function memeForme(tranche, $pos) {
-  const propres = (marques) => marques.filter((m) => !m.type.name.startsWith('y-attributed-'))
-  const ici = propres($pos.marks())
-  let meme = true
-  tranche.content.forEach((n) => {
-    const siennes = propres(n.marks)
-    // Mêmes marques, attributs compris (un lien ou un commentaire d'ailleurs n'est pas « la même forme »).
-    if (siennes.length !== ici.length || !siennes.every((m) => ici.some((autre) => autre.eq(m)))) meme = false
-  })
-  return meme
-}
-
 /**
  * Une étape, appliquée au document `doc`, abîmerait-elle une correction ?
  * @param {any} etape  une étape de ProseMirror
  * @param {import('prosemirror-model').Node} doc  le document d'avant l'étape
- * @param {boolean} frappeReparee  la frappe simple au contact est réparée ailleurs
  */
-function abimeUneCorrection(etape, doc, frappeReparee = false) {
+function abimeUneCorrection(etape, doc) {
   // Mise en forme, commentaire, attribut d'un bloc : sans dommage.
   if (etape.mark || typeof etape.from !== 'number' || typeof etape.to !== 'number') return false
   const { from: de, to: a, slice: tranche } = etape
@@ -154,15 +130,13 @@ function abimeUneCorrection(etape, doc, frappeReparee = false) {
   }
   // 3. Un ajout au contact d'une correction.
   if (tranche.content.size === 0) return false
-  const contact = auContactDUneCorrection(doc, de) || auContactDUneCorrection(doc, a)
-  if (!contact) return false
-  return !(frappeReparee && de === a && texteSeul(tranche) && memeForme(tranche, $de))
+  return auContactDUneCorrection(doc, de) || auContactDUneCorrection(doc, a)
 }
 
 /** La transaction locale `tr` abîmerait-elle une correction ? */
-export function changeUneSuggestion(tr, frappeReparee = false) {
+export function changeUneSuggestion(tr) {
   if (!tr.docChanged || collaboration(tr) || tr.getMeta('appendedTransaction')) return false
-  if (!tr.steps.some((etape, i) => abimeUneCorrection(etape, tr.docs[i], frappeReparee))) return false
+  if (!tr.steps.some((etape, i) => abimeUneCorrection(etape, tr.docs[i]))) return false
   return !retireSeulementUnBlocVide(tr)
 }
 
@@ -198,9 +172,6 @@ function retireSeulementUnBlocVide(tr) {
 
 export const extensionGardeSuggestions = createExtension(({ options }) => {
   const actif = options.actif ?? (() => false)
-  // `frappeReparee` : un correctif, ailleurs, répare la frappe simple au
-  // contact d'une suggestion ; le garde-fou la laisse alors passer.
-  const frappeReparee = options.frappeReparee === true
   const refuser = options.refuser ?? (() => {})
   let dernier = 0
   const non = () => {
@@ -217,10 +188,10 @@ export const extensionGardeSuggestions = createExtension(({ options }) => {
           // La frappe : refusée avant d'atteindre la page.
           // Même jugement que pour toute transaction, sur la frappe qu'elle ferait.
           handleTextInput: (vue, de, a, texte) =>
-            actif() && changeUneSuggestion(vue.state.tr.insertText(texte, de, a), frappeReparee) ? non() : false,
+            actif() && changeUneSuggestion(vue.state.tr.insertText(texte, de, a)) ? non() : false,
         },
         // Tout le reste (commandes, collage, dépôt, coupe, annulation).
-        filterTransaction: (tr) => !(actif() && changeUneSuggestion(tr, frappeReparee) && non()),
+        filterTransaction: (tr) => !(actif() && changeUneSuggestion(tr) && non()),
       }),
     ],
   }

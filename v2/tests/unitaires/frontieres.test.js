@@ -253,7 +253,7 @@ test('règle 1 : ProseMirror hors des extensions, Yjs hors des fichiers nommés 
   await refuse('adaptateurs/blocknote/x.js', importe('@y/y'), /fondation importée/)
   await refuse('adaptateurs/blocknote/index.jsx', importe('@y/prosemirror'), /fondation importée/)
   await accepte('adaptateurs/blocknote/suggestions.js', importe('@y/y'))
-  await accepte('adaptateurs/blocknote/correctif-245.js', importe('@y/prosemirror'))
+  await accepte('adaptateurs/blocknote/correctif-forme.js', importe('@y/y'))
   await accepte('adaptateurs/blocknote/serveur.js', importe('@y/y'))
 })
 

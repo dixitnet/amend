@@ -11,8 +11,7 @@
 //  - la liste des suggestions, pour le panneau où l'éditeur accepte ou refuse
 //    (disposition C, choix de Sylvain) ; un remplacement y fait une ligne.
 import * as Y from '@y/y'
-import { resolvedPositionToRelativePosition, relativePositionToResolvedPosition } from '@y/prosemirror'
-import { brancherCorrectif245, resteDesCorrections } from './correctif-245.js'
+import { resolvedPositionToRelativePosition } from '@y/prosemirror'
 import { preparerCorrectifForme } from './correctif-forme.js'
 
 const INSERTION = 'y-attributed-insert'
@@ -23,7 +22,7 @@ const ATTRIBUTS = 'y-attributed-attrs'
 const NOTE = 'note'
 
 /** L'afficheur des suggestions : le texte, plus les propositions attribuées. */
-export function creerAfficheur(contexte, suggerer, surReplace) {
+export function creerAfficheur(contexte, suggerer) {
   // Les auteurs des suggestions (`options.attributions` de l'afficheur de Yjs) : y/hub ne les envoie pas en
   // direct, la table arrive à part (`suivreAuteurs`) et se pose ensuite (`poserAuteurs`).
   const attributions = Y.createContentMap()
@@ -34,9 +33,6 @@ export function creerAfficheur(contexte, suggerer, surReplace) {
   brancherCorrectifForme(r)
   attributionsDe.set(r, { attributions, signes: { inserts: Y.createIdSet(), deletes: Y.createIdSet() } })
   r.suggestionMode = suggerer
-  // Correctif temporaire (y-prosemirror#245) : écrire en voyant les
-  // corrections. À retirer avec `correctif-245.js` quand l'amont sera corrigé.
-  brancherCorrectif245(r, contexte.doc, contexte.suggestions.doc, surReplace)
   return r
 }
 
@@ -316,20 +312,17 @@ export function compterSuggestions(contexte, afficheur) {
   return n
 }
 
-/** Correctif temporaire (y-prosemirror#245, `correctif-245.js`) : remet le
- * curseur juste après une frappe que le correctif a replacée dans le texte.
- * À retirer avec lui. */
-export function curseurApresFrappe(editeur, apres) {
-  try {
-    const position = relativePositionToResolvedPosition(editeur.prosemirrorView, apres)
-    if (!position) return
-    editeur.transact((tr) => tr.setSelection(tr.selection.constructor.near(tr.doc.resolve(position.pos))))
-  } catch {
-    // La position n'existe plus : le curseur reste où il est.
-  }
+/**
+ * Des corrections attendent-elles d'être arbitrées ? L'afficheur compte aussi ce qui a été ajouté
+ * puis supprimé du seul côté des suggestions : une correction que son auteur a effacée, ou une
+ * frappe replacée par l'ancien correctif de y-prosemirror#245 (retiré le 04/12/2026 ; les
+ * documents écrits avec lui gardent ces traces mortes). Il n'y a là plus rien à accepter ni à
+ * refuser. Une suppression suggérée d'un passage du texte, elle, n'est pas un ajout : elle
+ * reste à arbitrer.
+ */
+export function correctionsEnAttente(contexte, afficheur) {
+  if (afficheur.attributed.isEmpty()) return false
+  const supprimes = Y.createDeleteSetFromStructStore(contexte.suggestions.doc.store)
+  const mortes = Y.intersectSets(Y.createIdSetFromIdMap(afficheur.inserts), supprimes)
+  return !Y.diffIdSet(afficheur.attributed, mortes).isEmpty()
 }
-
-/** Des corrections attendent-elles d'être arbitrées ? Avec le correctif
- * temporaire (`correctif-245.js`), les traces mortes ne comptent pas ; sans
- * lui, revenir à `!afficheur.attributed.isEmpty()`. */
-export const correctionsEnAttente = (contexte, afficheur) => resteDesCorrections(afficheur, contexte.suggestions.doc)
