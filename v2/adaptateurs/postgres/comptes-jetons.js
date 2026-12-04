@@ -20,6 +20,7 @@ export function partiesJetons(sql) {
     /** Retire un jeton que personne n'a reçu (son courrier n'est pas parti) : il ne vaut plus rien et ne
      * compte plus parmi les liens récents de l'adresse. */
     async retirerJeton(jeton) {
+      if (typeof jeton !== 'string' || !jeton || jeton.length > 100) return
       await sql`delete from amend.jetons_connexion where empreinte = ${empreinte(jeton)}`
     },
     /** Consomme un jeton : `{ courriel, document }` s'il est valable et neuf, sinon null. */

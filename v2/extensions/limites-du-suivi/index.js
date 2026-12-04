@@ -86,7 +86,6 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
     derniers.set(code, maintenant)
     return true
   }
-  const nonSansRepeter = non
   const suppression =
     (sens) =>
     ({ editor }) =>
@@ -122,7 +121,7 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
           },
         },
         // Toute autre voie (saisie composée, dictée, dépôt, commande).
-        filterTransaction: (tr) => !(actif() && supprimeACheval(tr) && nonSansRepeter(A_CHEVAL)),
+        filterTransaction: (tr) => !(actif() && supprimeACheval(tr) && non(A_CHEVAL)),
       }),
     ],
   }
