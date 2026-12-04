@@ -20,7 +20,7 @@ install -m 440 -o root -g root "$REGLE" /etc/sudoers.d/amend-deploiement
 rm -f "$REGLE"
 
 echo "→ fichiers d'état"
-for f in /opt/amend/deploiement-auto.etat /opt/amend/deploiement-auto.verrou; do
+for f in /opt/amend/deploiement-auto.etat /opt/amend/deploiement-auto.verrou /opt/amend/deploiement-auto.attente; do
   touch "$f" && chown amend:amend "$f"
 done
 
@@ -63,7 +63,8 @@ systemctl enable --now amend-maj.timer amend-v2-sauvegarde.timer amend-v2-proton
 
 echo "→ première sauvegarde de la base de la v2, puis essai de restauration"
 systemctl start amend-v2-sauvegarde.service || { echo "✗ la sauvegarde a échoué : journalctl -u amend-v2-sauvegarde -n 30"; exit 1; }
-bash "$V2PROD/restaurer.sh" --essai | { grep -v NOTICE || true; }
+bash "$V2PROD/restaurer.sh" --essai | { grep -v NOTICE || true; } ||
+  { echo "✗ l'essai de restauration a échoué : la sauvegarde de cette nuit ne se restaure pas (voir les lignes ci-dessus)"; exit 1; }
 ls -la /opt/amend/sauvegardes-v2/courante
 
 echo "→ premier passage (déploie main s'il ne l'est pas encore)"

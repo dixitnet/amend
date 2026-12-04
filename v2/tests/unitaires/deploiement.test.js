@@ -60,3 +60,36 @@ test('déploiement : l’état porte l’avancement, et un déploiement interrom
   assert.ok(script.indexOf('$ENV2 encours"') < script.indexOf('lancer v1'), 'encours avant le déploiement')
   assert.ok(script.lastIndexOf('$ENV2 fait"') > script.lastIndexOf('lancer v2'), 'fait après le déploiement')
 })
+
+// Audit complet du 04/12/2026 : rien ne comparait l'installeur (root, une fois) à ce que les
+// scripts de déploiement appellent ensuite sans mot de passe, ni aux services que maj.sh surveille.
+const lire = (chemin) => readFileSync(new URL(`../../../${chemin}`, import.meta.url), 'utf8')
+const installeur = lire('deploy/auto/installer.sh')
+
+test('déploiement : la règle sudo de l’installeur est celle des commandes appelées par les scripts', () => {
+  const regle = /^amend ALL=\(root\) NOPASSWD: (.+)$/m.exec(installeur)?.[1].split(', ')
+  assert.ok(regle, 'règle sudo introuvable dans installer.sh')
+  const v1 = lire('deploy/deploy.sh')
+  const service = /^SERVICE=(\S+)$/m.exec(v1)?.[1]
+  const appels = [
+    ...[...lire('v2/exploitation/prod/deployer.sh').matchAll(/^\s*sudo (systemctl [^|\n]+?)\s*(?:\||$)/gm)].map(
+      (m) => m[1],
+    ),
+    ...[...v1.matchAll(/^\s*sudo (systemctl [^|\n]+?)\s*(?:\||$)/gm)].map((m) => m[1].replace('"$SERVICE"', service)),
+  ].map((a) => `/usr/bin/${a}`)
+  assert.ok(appels.length >= 3, 'appels sudo introuvables')
+  assert.deepEqual([...new Set(appels)].sort(), [...regle].sort())
+})
+
+test('déploiement : chaque service posé par l’installeur est surveillé par maj.sh, et inversement', () => {
+  const poses = [...installeur.matchAll(/install -m 644 "[^"]*\/([\w.-]+\.(?:service|timer))"/g)].map((m) => m[1])
+  const enBoucle = /^for u in ([^;]+); do\n\s+install -m 644 "\$V2PROD\/\$u"/m.exec(installeur)?.[1].split(/\s+/) ?? []
+  const surveilles = [...script.matchAll(/[\w/]+\/([\w.-]+\.(?:service|timer))/g)].map((m) => m[1])
+  assert.ok(enBoucle.length, 'boucle des unités de la v2 introuvable dans installer.sh')
+  assert.deepEqual([...new Set([...poses, ...enBoucle])].sort(), [...new Set(surveilles)].sort())
+  assert.match(
+    script,
+    /bash "\$ALERTER" "des services installés ne sont plus ceux du dépôt/,
+    'un courriel, pas une seule ligne au journal',
+  )
+})
