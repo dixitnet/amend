@@ -19,7 +19,8 @@ function fauxVps(t) {
   t.after(() => rmSync(d, { recursive: true, force: true }))
   const bin = join(d, 'bin')
   mkdirSync(bin)
-  mkdirSync(join(d, 'sauvegarde'))
+  mkdirSync(join(d, 'sauvegardes', 'courante'), { recursive: true })
+  mkdirSync(join(d, 'sauvegardes', 'proton'))
   const script = (nom, corps) => {
     writeFileSync(join(bin, nom), `#!/bin/bash\n${corps}\n`)
     chmodSync(join(bin, nom), 0o755)
@@ -39,7 +40,10 @@ esac`,
   script('curl', `[[ -e ${d}/site-en-panne ]] && exit 22; exit 0`)
   script('alerter', `echo "$1" >> ${d}/alertes.txt`)
   writeFileSync(join(d, 'v2.env'), 'V2_ADRESSE=https://exemple.invalid\n')
-  writeFileSync(join(d, 'sauvegarde', 'derniere-sauvegarde.txt'), new Date().toISOString() + '\n')
+  // Une nuit ordinaire : sauvegarde faite, restaurée à l'essai, envoyée sur Proton.
+  writeFileSync(join(d, 'sauvegardes', 'courante', 'derniere-sauvegarde.txt'), new Date().toISOString() + '\n')
+  writeFileSync(join(d, 'sauvegardes', 'courante', 'essai-restauration.txt'), new Date().toISOString() + ' ok\n')
+  writeFileSync(join(d, 'sauvegardes', 'proton', 'dernier-succes-proton'), '')
   const passer = (env = {}) => {
     const r = spawnSync('bash', [join(PROD, 'veiller.sh')], {
       env: {
@@ -47,7 +51,7 @@ esac`,
         PATH: `${bin}:${process.env.PATH}`,
         V2_ENV: join(d, 'v2.env'),
         V2_VEILLE: join(d, 'veille'),
-        V2_SAUVEGARDE: join(d, 'sauvegarde'),
+        V2_SAUVEGARDES: join(d, 'sauvegardes'),
         V2_ALERTER: join(bin, 'alerter'),
         ...env,
       },
@@ -125,7 +129,7 @@ test('veille : une sauvegarde trop vieille est signalée', (t) => {
   const v = fauxVps(t)
   v.passer()
   v.alertes()
-  v.poser('sauvegarde/derniere-sauvegarde.txt', new Date(Date.now() - 30 * 3600_000).toISOString() + '\n')
+  v.poser('sauvegardes/courante/derniere-sauvegarde.txt', new Date(Date.now() - 30 * 3600_000).toISOString() + '\n')
   v.passer()
   assert.deepEqual(v.alertes(), ['la sauvegarde de la base est absente ou trop vieille'])
 })
@@ -147,4 +151,48 @@ test('alerte : la clé de Mailgun et les adresses de bases n’apparaissent jama
   assert.equal(r.status, 0)
   assert.doesNotMatch(r.stderr, /cle-tres-secrete-123|motdepasse|:secret@/)
   assert.match(r.stderr, /postgres:\/\/\*\*\*/)
+})
+
+test('veille : un essai de restauration en écart, absent ou trop vieux est signalé, puis rétabli', (t) => {
+  const v = fauxVps(t)
+  v.passer()
+  v.alertes()
+  const OBJET = "l'essai de restauration de la sauvegarde manque ou a échoué"
+  v.poser('sauvegardes/courante/essai-restauration.txt', new Date().toISOString() + ' ecart\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), [OBJET])
+  v.passer()
+  assert.deepEqual(v.alertes(), [], 'un seul courriel par incident')
+  v.poser('sauvegardes/courante/essai-restauration.txt', new Date().toISOString() + ' ok\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), ["rétabli : la sauvegarde se restaure à l'identique"])
+  v.poser('sauvegardes/courante/essai-restauration.txt', new Date(Date.now() - 30 * 3600_000).toISOString() + ' ok\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), [OBJET])
+  v.oter('sauvegardes/courante/essai-restauration.txt')
+  v.passer()
+  assert.deepEqual(v.alertes(), [], 'le même incident reste ouvert')
+})
+
+test('veille : un envoi sur Proton absent ou trop vieux est signalé ; le NAS seulement quand il a déjà tiré une copie', (t) => {
+  const v = fauxVps(t)
+  v.passer()
+  v.alertes()
+  v.oter('sauvegardes/proton/dernier-succes-proton')
+  v.passer()
+  assert.deepEqual(v.alertes(), ["l'envoi de la sauvegarde sur Proton manque ou est trop vieux"])
+  v.poser('sauvegardes/proton/dernier-succes-proton')
+  v.passer()
+  assert.deepEqual(v.alertes(), ['rétabli : la sauvegarde part de nouveau sur Proton'])
+  // Pas de copie-distante.txt : le NAS n'est pas en place, rien à dire.
+  v.poser('sauvegardes/copie-distante.txt', new Date(Date.now() - 40 * 3600_000).toISOString() + '\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), ['la copie de la sauvegarde par le NAS est trop vieille'])
+  v.poser('sauvegardes/copie-distante.txt', new Date().toISOString() + '\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), ['rétabli : le NAS tire de nouveau la sauvegarde'])
+  // Un fichier présent mais illisible est un incident, pas un silence.
+  v.poser('sauvegardes/copie-distante.txt', 'pas une date\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), ['la copie de la sauvegarde par le NAS est trop vieille'])
 })

@@ -9,5 +9,5 @@
   ],
   "project": ["**/*.{js,mjs,jsx}"],
   "ignoreDependencies": ["axe-core"],
-  "ignoreBinaries": ["psql", "pdftotext", "pdfinfo"]
+  "ignoreBinaries": ["psql", "pg_dump", "pg_restore", "pdftotext", "pdfinfo"]
 }
