@@ -65,7 +65,10 @@ test('sans mot de passe : page, configuration (dev fermé), HSTS, noindex', asyn
   assert.equal(r.headers.get('x-frame-options'), 'DENY')
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff')
   // Les réponses de y/hub aussi, posées par Caddy (audit complet du 04/12/2026).
-  const collab = await fetch(`${BASE}/collaboration/ws/v1/amend/sonde`)
+  // Sans identité, y/hub refuse (401) dans son propre format : la réponse vient bien de lui.
+  const collab = await fetch(`${BASE}/collaboration/ydoc/v1/amend/sonde`)
+  assert.equal(collab.status, 401)
+  assert.equal(collab.headers.get('content-type'), 'application/x-lib0any')
   assert.equal(collab.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(collab.headers.get('referrer-policy'), 'same-origin')
   const api = await fetch(`${BASE}/api/config`)
