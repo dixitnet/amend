@@ -1083,3 +1083,103 @@ test('Éditer : un signe après un ajout proposé et aux bords d’une suppressi
   await l2.context().close()
   await s.fermer()
 })
+
+// Le défaut lui-même (BlockNote, « reading 'userIds' ») ne se reproduit que sur un document réel
+// très corrigé (veille, 04/12/2026) : ce test garde l'ouverture saine quand le texte tarde.
+test('ouverture : le texte principal en retard, l’éditeur montre les mêmes corrections que sans retard', async () => {
+  const { doc, p, c } = await relecture('ordre')
+  await c.click('.bn-inline-content')
+  await c.keyboard.press('End')
+  await c.keyboard.type(' Ajout.')
+  await c.keyboard.press('Enter')
+  await c.keyboard.type('Paragraphe proposé.')
+  await attendrePanneau(p, /Ajout/)
+  await c.context().close()
+  await attendre(3500) // le temps que le serveur enregistre les deux branches
+  const stockage = await p.context().storageState()
+  // Un onglet de plus pour Paule, où tout ce que le serveur envoie du texte principal est retardé.
+  const ctx = await nav.newContext({ locale: 'fr-FR', storageState: stockage })
+  await ctx.addInitScript(() => {
+    const Natif = window.WebSocket
+    window.WebSocket = class extends Natif {
+      constructor(...x) {
+        super(...x)
+        if (String(x[0]).includes('branch=suggestions')) return
+        let rappel = null
+        Object.defineProperty(this, 'onmessage', {
+          set(f) {
+            rappel = f
+          },
+          get: () => rappel,
+        })
+        super.addEventListener('message', (e) => setTimeout(() => rappel?.call(this, e), 1500))
+      }
+    }
+  })
+  const page = await ctx.newPage()
+  const erreurs = []
+  page.on('pageerror', (e) => erreurs.push(String(e)))
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text().slice(0, 200)))
+  await page.goto(`${pile.url}/#${doc}`)
+  await page.locator('.bn-editor').getByText('Il faisait nuit sur la ville.').waitFor({ timeout: 15000 })
+  await attendre(2000)
+  assert.deepEqual(erreurs, [])
+  // Les passages montrés comme des corrections : les mêmes que dans l'onglet ouvert sans retard.
+  const corrections = (x) =>
+    x.evaluate(() => [...document.querySelectorAll('.bn-editor ins, .bn-editor del')].map((e) => e.textContent))
+  assert.deepEqual(await corrections(page), await corrections(p))
+  await ctx.close()
+  await p.context().close()
+})
+
+test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe proposé est refusé, avec le message ; plus loin, libre', async () => {
+  const doc = docTest('bloc-propose')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Premier.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Troisième.')
+  const c = await ouvrir('Carla', doc, { role: 'correcteur' })
+  await c.locator('.bn-editor').getByText('Troisième.').waitFor()
+  await c.locator('.bn-editor').getByText('Premier.').click()
+  await c.keyboard.press('End')
+  await c.keyboard.press('Enter')
+  await c.keyboard.type('Proposé.')
+  await p.locator('.bn-editor').getByText('Proposé.').waitFor()
+  await attendre(1000)
+  const paragraphes = () =>
+    p.evaluate(() => [...document.querySelectorAll('.bn-editor .bn-inline-content')].map((e) => e.textContent))
+  const message = p.getByText('acceptez-la ou refusez-la', { exact: false })
+  // Juste avant le paragraphe proposé : refusé, et dit.
+  await p.locator('.bn-editor').getByText('Premier.').click()
+  await p.keyboard.press('End')
+  await attendre(400)
+  await p.keyboard.press('Enter')
+  await message.first().waitFor({ timeout: 5000 })
+  assert.equal((await paragraphes()).length, 3)
+  await attendre(1200) // le message n'est redit qu'une fois par seconde
+  // Juste après lui : refusé.
+  await p.locator('.bn-editor').getByText('Troisième.').click()
+  await p.keyboard.press('Home')
+  await attendre(400)
+  await p.keyboard.press('Enter')
+  await attendre(600)
+  assert.equal((await paragraphes()).length, 3)
+  // Plus loin : libre, et dans le texte principal (Carla, correctrice, le voit sans marque).
+  await p.keyboard.press('End')
+  await attendre(400)
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Neuf.')
+  await c.locator('.bn-editor').getByText('Neuf.').waitFor()
+  const fin = await paragraphes() // le deuxième porte l'étiquette du curseur de Carla
+  assert.equal(fin.length, 4)
+  assert.deepEqual([fin[0], fin[2], fin[3]], ['Premier.', 'Troisième.', 'Neuf.'])
+  assert.equal(
+    await c.evaluate(() =>
+      [...document.querySelectorAll('.bn-editor ins')].some((e) => e.textContent.includes('Neuf')),
+    ),
+    false,
+  )
+  await p.context().close()
+  await c.context().close()
+})
