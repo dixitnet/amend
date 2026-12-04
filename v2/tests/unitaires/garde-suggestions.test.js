@@ -66,7 +66,7 @@ test('zone : une « modification de mise en forme » n’est pas une correction 
   assert.equal(changeUneSuggestion(e.tr.split(8)), false, 'couper le paragraphe avant')
 })
 
-test('recouvrement et contact : le contenu de la correction ; de son début au signe qui suit sa fin', () => {
+test('recouvrement et contact : le contenu de la correction ; pour un ajout, de son début à sa fin', () => {
   assert.equal(recouvreUneCorrection(doc, D + 13, D + 14), true, 'dans la correction')
   assert.equal(recouvreUneCorrection(doc, D + 5, D + 13), true, 'entre par la gauche')
   assert.equal(recouvreUneCorrection(doc, D + 11, D + 12), false, 'le signe juste avant')
@@ -176,4 +176,8 @@ test('3. suppression proposée : libre aux deux bords, refusé dedans ; un rempl
   assert.equal(auContactDUneCorrection(r, 12), false, 'avant la suppression : libre')
   for (const pos of [14, 17, 20, 22]) assert.equal(auContactDUneCorrection(r, pos), true, `remplacement : ${pos}`)
   assert.equal(auContactDUneCorrection(r, 23), false, 'un signe après l’ajout : libre')
+  // Un ajout qui finit le paragraphe (essai du 04/12/2026 : la frappe à sa fin y est absorbée).
+  const f = schema.node('doc', null, [p('Il faisait nuit.', [' Ajout.', ins]), p('Suite.')])
+  assert.equal(auContactDUneCorrection(f, 24), true, 'fin de l’ajout, fin du paragraphe : refusé')
+  assert.equal(auContactDUneCorrection(f, 26), false, 'début du paragraphe suivant : libre')
 })
