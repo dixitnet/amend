@@ -12,6 +12,7 @@ import {
   auContactDUneCorrection,
   changeUneSuggestion,
   dansUnBlocSupprime,
+  creeUnBlocContreUnAjout,
 } from '../../extensions/garde-suggestions/index.js'
 
 const schema = new Schema({
@@ -180,4 +181,51 @@ test('3. suppression proposée : libre aux deux bords, refusé dedans ; un rempl
   const f = schema.node('doc', null, [p('Il faisait nuit.', [' Ajout.', ins]), p('Suite.')])
   assert.equal(auContactDUneCorrection(f, 24), true, 'fin de l’ajout, fin du paragraphe : refusé')
   assert.equal(auContactDUneCorrection(f, 26), false, 'début du paragraphe suivant : libre')
+})
+
+// Des blocs à identifiant, comme ceux de BlockNote : un conteneur (`id`) autour d'un paragraphe.
+const schemaBlocs = new Schema({
+  nodes: {
+    doc: { content: 'bloc+', marks: '_' },
+    bloc: { content: 'paragraph | heading', attrs: { id: { default: null } } },
+    paragraph: { content: 'text*' },
+    heading: { content: 'text*' },
+    text: {},
+  },
+  marks: { 'y-attributed-insert': {}, 'y-attributed-delete': {} },
+})
+const B = (id, texte, marques = []) =>
+  schemaBlocs.node(
+    'bloc',
+    { id },
+    [schemaBlocs.node('paragraph', null, texte ? [schemaBlocs.text(texte)] : [])],
+    marques,
+  )
+const ajoutBloc = schemaBlocs.marks['y-attributed-insert'].create()
+
+test('5. un paragraphe créé dans un bloc proposé à l’ajout, juste avant ou juste après lui : refusé ; ailleurs : libre', () => {
+  // Texte de « Premier. » : 2 à 10 ; « Proposé. », proposé à l'ajout : 14 à 22 ; « Troisième. » : 26 à 36 ; « Fin. » : 40 à 44.
+  const d = schemaBlocs.node('doc', null, [
+    B('a', 'Premier.'),
+    B('b', 'Proposé.', [ajoutBloc]),
+    B('c', 'Troisième.'),
+    B('d', 'Fin.'),
+  ])
+  const e = EditorState.create({ doc: d })
+  assert.equal(changeUneSuggestion(e.tr.split(10, 2)), true, 'Entrée à la fin du paragraphe d’avant')
+  assert.equal(changeUneSuggestion(e.tr.split(22, 2)), true, 'Entrée à la fin du paragraphe proposé')
+  assert.equal(changeUneSuggestion(e.tr.insert(24, B(null, ''))), true, 'un paragraphe vide juste après lui')
+  assert.equal(changeUneSuggestion(e.tr.insert(12, B(null, 'Collé.'))), true, 'un bloc collé devant lui')
+  assert.equal(changeUneSuggestion(e.tr.split(36, 2)), false, 'Entrée à la fin du paragraphe d’après')
+  assert.equal(changeUneSuggestion(e.tr.split(44, 2)), false, 'Entrée plus loin')
+  assert.equal(changeUneSuggestion(e.tr.insertText('x', 10)), false, 'la frappe à la fin du paragraphe d’avant')
+  assert.equal(creeUnBlocContreUnAjout(e.tr.insertText('x', 30)), false, 'la frappe ne crée pas de bloc')
+  // Le type du bloc d'avant (il serait recréé contre l'ajout) : refusé ; celui du bloc d'après : libre.
+  const titre = schemaBlocs.nodes.heading
+  assert.equal(changeUneSuggestion(e.tr.setBlockType(2, 3, titre)), true, 'le paragraphe d’avant devient un titre')
+  assert.equal(changeUneSuggestion(e.tr.setBlockType(26, 27, titre)), false, 'le paragraphe d’après devient un titre')
+  assert.equal(changeUneSuggestion(e.tr.setBlockType(40, 41, titre)), false, 'plus loin')
+  // Sans correction, rien n'est refusé.
+  const sans = EditorState.create({ doc: schemaBlocs.node('doc', null, [B('a', 'Premier.'), B('c', 'Troisième.')]) })
+  assert.equal(changeUneSuggestion(sans.tr.split(10, 2)), false)
 })

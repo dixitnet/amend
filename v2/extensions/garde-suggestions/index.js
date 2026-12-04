@@ -24,6 +24,10 @@
 //     défait la frappe aussitôt (« applyDelta failed - reverting »), sans rien
 //     dire ; une ligne vide proposée à la suppression ne se voit pas, et la
 //     frappe y disparaissait sans explication.
+//  5. créer un paragraphe dans un bloc proposé à l'ajout, ou juste avant ou juste après lui
+//     (04/12/2026) : il devient lui-même une correction, sans rien dire, et la frappe y est
+//     ensuite refusée après sa première lettre ; changer le type du bloc qui précède un bloc
+//     proposé (paragraphe en titre) : il sort du texte principal et devient une correction.
 // Libres, mesurés sans dommage : effacer le signe juste avant ou juste après,
 // écrire et effacer dans les mots voisins, mettre en forme (même par-dessus),
 // coller à côté, couper le paragraphe après la correction, y fusionner le
@@ -150,9 +154,70 @@ function abimeUneCorrection(etape, doc) {
   return auContactDUneCorrection(doc, de) || auContactDUneCorrection(doc, a)
 }
 
+const estUnAjout = (noeud) => noeud.marks.some((m) => m.type.name === AJOUT)
+
+/** Les blocs d'un document (les nœuds qui portent un attribut `id`) : identifiant → type de leur contenu. */
+function blocsParIdentifiant(doc) {
+  const vus = new Map()
+  doc.descendants((noeud) => {
+    if (noeud.attrs.id != null) vus.set(noeud.attrs.id, noeud.firstChild?.type.name)
+  })
+  return vus
+}
+
+/**
+ * 5. La transaction crée-t-elle un bloc dans un bloc proposé à l'ajout, ou juste avant ou juste
+ * après lui ? Ce bloc devient lui-même une correction (son voisin, dans Yjs, est un ajout proposé).
+ * Un bloc est créé s'il n'a pas encore d'identifiant, si son identifiant n'existait pas, ou s'il
+ * répète celui d'un bloc qui le précède (une coupure simple recopie l'identifiant, et le bloc neuf
+ * est le second ; BlockNote, lui, crée le bloc sans identifiant et le lui donne ensuite).
+ * Changer le type du bloc qui précède un bloc proposé (paragraphe en titre) le recrée dans Yjs :
+ * il sort du texte principal et devient une correction (mesuré le 04/12/2026) ; refusé aussi.
+ * Le type du bloc qui le suit se change sans dommage (mesuré).
+ */
+export function creeUnBlocContreUnAjout(tr) {
+  // La frappe et les ajouts en ligne ne créent pas de bloc : rien à parcourir.
+  const structure = (t) =>
+    t && t.content.size > 0 && (t.openStart > 0 || t.openEnd > 0 || !t.content.firstChild.isInline)
+  if (!tr.steps.some((etape) => structure(etape.slice))) return false
+  // Sans bloc proposé à l'ajout, rien à juger (un seul parcours, arrêté au premier trouvé).
+  let ajout = false
+  tr.doc.descendants((noeud) => {
+    if (!ajout && estUnAjout(noeud)) ajout = true
+    return !ajout
+  })
+  if (!ajout) return false
+  const avant = blocsParIdentifiant(tr.before)
+  const vus = new Set()
+  const cree = (noeud) => {
+    if (!('id' in noeud.attrs)) return false
+    const id = noeud.attrs.id
+    if (id == null || !avant.has(id) || vus.has(id)) return true
+    vus.add(id)
+    return false
+  }
+  const changeDeType = (noeud) =>
+    noeud.attrs.id != null && avant.has(noeud.attrs.id) && avant.get(noeud.attrs.id) !== noeud.firstChild?.type.name
+  let trouve = false
+  const visiter = (parent, dansUnAjout) => {
+    for (let i = 0; i < parent.childCount && !trouve; i++) {
+      const noeud = parent.child(i)
+      const precedent = i > 0 ? parent.child(i - 1) : null
+      const suivant = i + 1 < parent.childCount ? parent.child(i + 1) : null
+      const contre = (precedent && estUnAjout(precedent)) || (suivant && estUnAjout(suivant))
+      if (cree(noeud) && (dansUnAjout || estUnAjout(noeud) || contre)) trouve = true
+      else if (changeDeType(noeud) && suivant && estUnAjout(suivant)) trouve = true
+      else visiter(noeud, dansUnAjout || estUnAjout(noeud))
+    }
+  }
+  visiter(tr.doc, false)
+  return trouve
+}
+
 /** La transaction locale `tr` abîmerait-elle une correction ? */
 export function changeUneSuggestion(tr) {
   if (!tr.docChanged || collaboration(tr) || tr.getMeta('appendedTransaction')) return false
+  if (creeUnBlocContreUnAjout(tr)) return true
   if (!tr.steps.some((etape, i) => abimeUneCorrection(etape, tr.docs[i]))) return false
   return !retireSeulementUnBlocVide(tr)
 }
