@@ -74,8 +74,24 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
   let sugg = null
   if (suggestions) {
     const docS = new Y.Doc({ isSuggestionDoc: true })
-    const fournisseurS = new WebsocketProvider(url, docId, docS, { disableBc: true, params: { branch: 'suggestions' } })
+    // Le texte d'abord (04/12/2026) : la branche des suggestions ne se connecte qu'une fois le
+    // texte principal reçu. Reçue la première sur un document à corrections en attente, elle
+    // fige l'éditeur (BlockNote 0.57 : « reading 'userIds' ») et tout s'y affiche en correction
+    // (veille, 03/12/2026). Docs n'ouvre qu'une branche et attend sa synchronisation pour monter
+    // l'éditeur ; ici l'ordre suffit.
+    const fournisseurS = new WebsocketProvider(url, docId, docS, {
+      disableBc: true,
+      connect: false,
+      params: { branch: 'suggestions' },
+    })
     fournisseurS.awareness.setLocalState(null)
+    const suivre = (recu) => {
+      if (!recu) return
+      fournisseur.off('sync', suivre)
+      fournisseurS.connect()
+    }
+    if (fournisseur.synced) fournisseurS.connect()
+    else fournisseur.on('sync', suivre)
     sugg = {
       doc: docS,
       fragment: docS.get(RACINE_TEXTE),

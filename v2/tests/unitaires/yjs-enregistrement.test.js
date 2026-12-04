@@ -74,3 +74,17 @@ test('enregistrement : « en panne », pour de bon, quand une transaction ne fin
   assert.deepEqual(recus, ['enregistre', 'en-panne'])
   session.fermer()
 })
+
+// Le texte d'abord (04/12/2026) : reçue avant le texte, la branche des suggestions fige l'éditeur
+// sur un document à corrections en attente (veille). Elle ne se connecte qu'une fois le texte reçu.
+test('ouverture : la branche des suggestions ne se connecte qu’après la réception du texte', () => {
+  const session = ouvrir()
+  const { fournisseur, suggestions } = session.contexte
+  assert.equal(fournisseur.shouldConnect, true)
+  assert.equal(suggestions.fournisseur.shouldConnect, false, 'pas avant le texte')
+  fournisseur.emit('sync', [false])
+  assert.equal(suggestions.fournisseur.shouldConnect, false, 'une perte de synchronisation ne compte pas')
+  fournisseur.emit('sync', [true])
+  assert.equal(suggestions.fournisseur.shouldConnect, true, 'le texte reçu : elle se connecte')
+  session.fermer()
+})
