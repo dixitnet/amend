@@ -9,7 +9,8 @@ import { join, relative } from 'node:path'
 
 const V2 = new URL('../..', import.meta.url).pathname
 const IGNORES = ['node_modules', 'dist', 'dist.neuf', '.mesures', '.captures']
-const INVISIBLES = /[\u00A0\u00AD\u2007\u2009\u200A\u200B\u200C\u202F\u2060-\u2064\uFEFF\uFFFC]|\u200D/u
+const INVISIBLES =
+  /[\u00A0\u00AD\u2007\u2009\u200A\u200B\u200C\u200E\u200F\u202A-\u202F\u2060-\u2069\uFEFF\uFFFC]|\u200D/u
 
 function fichiers(dossier) {
   return readdirSync(dossier).flatMap((nom) => {

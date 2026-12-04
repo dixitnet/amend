@@ -37,7 +37,6 @@ function reglagesDeLAdr() {
   return [...section.matchAll(/^\|\s*`([\w.]+)`\s*\|/gm)].map((m) => m[1])
 }
 
-const FEUILLES = 'design/feuilles/'
 const feuilles = () =>
   fichiers(V2)
     .filter((f) => /\.(css|scss|less)$/.test(f))
@@ -52,7 +51,7 @@ function reglagesDeLaFeuille(f) {
 
 test('aucune feuille de style hors de design/feuilles/', () => {
   assert.deepEqual(
-    feuilles().filter((f) => !f.startsWith(FEUILLES) || !/^[\w/-]+\.css$/.test(f)),
+    feuilles().filter((f) => !/^design\/feuilles\/[\w-]+\.css$/.test(f)),
     [],
   )
 })
