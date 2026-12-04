@@ -148,6 +148,46 @@ test('noms d’auteurs introuvables : peu de requêtes /api/personnes en 10 s, e
   await c.context().close()
 })
 
+test('noms d’auteurs introuvables : un commentaire s’affiche signé « Quelqu’un », pas d’un identifiant (audit complet du 04/12/2026)', async () => {
+  const doc = docTest('noms-commentaire')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Il faisait nuit sur la ville.')
+  await p.evaluate(() => {
+    const t = document.querySelector('.bn-editor .bn-inline-content').firstChild
+    const r = document.createRange()
+    r.setStart(t, 0)
+    r.setEnd(t, 2)
+    const s = window.getSelection()
+    s.removeAllRanges()
+    s.addRange(r)
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+  await attendre(700)
+  await p.locator('.bn-formatting-toolbar button[aria-label="Ajouter un commentaire"]').click()
+  await attendre(300)
+  await p.keyboard.type('Une remarque.')
+  await p.keyboard.press('Control+Enter')
+  await p.locator('.bn-thread-mark').first().waitFor()
+
+  // Une page neuve, noms coupés : la carte du fil ne montre pas l'identifiant de la personne.
+  const q = await p.context().newPage()
+  await q.route('**/api/personnes*', (route) => route.abort())
+  await q.goto(`${pile.url}/#${doc}`)
+  await q.waitForSelector('.bn-editor')
+  await attendreEtat(q, 'connecte')
+  const volet = q.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' })
+  if ((await volet.getAttribute('aria-expanded')) === 'false') await volet.click()
+  await q.locator('[role=tab][aria-label="Commentaires"]').click()
+  const fil = q.locator('.bn-threads-sidebar .bn-thread').first()
+  await fil.waitFor()
+  await q.getByText('Une remarque.').first().waitFor()
+  const carte = await fil.innerText()
+  assert.match(carte, /Quelqu’un/, carte)
+  assert.doesNotMatch(carte, /[0-9a-f]{8}-[0-9a-f]{4}-/, 'aucun identifiant affiché')
+  await p.context().close()
+})
+
 test('Margo occupée (429) : le message « Margo répond déjà… » s’affiche et la page reste utilisable', async () => {
   const p = await ouvrir('Paule', docTest('margo-occupee'))
   await p.click('.bn-editor')

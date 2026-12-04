@@ -36,6 +36,15 @@ export const nomsAvecMargo = (ids) =>
     })),
   )
 
+/** Les mêmes, pour BlockNote (commentaires, historique) : une personne dont le nom n'a pas pu être lu
+ * (`/api/personnes` en panne, compte supprimé) s'affiche « Quelqu’un », pas son identifiant (comme Docs,
+ * « Anonymous » ; audit complet du 04/12/2026, Client A5). Le volet des corrections garde
+ * `nomsAvecMargo`, où l'identifiant rendu dit « nom à redemander ». */
+export const nomsPourLEditeur = (ids) =>
+  nomsAvecMargo(ids).then((l) =>
+    l.map((p) => (p.username === p.id ? { ...p, username: t('suggestions.auteurInconnu') } : p)),
+  )
+
 export const envoyerJson = appel
 
 /** Se déconnecter : la session est fermée côté serveur, la page repart de zéro. */

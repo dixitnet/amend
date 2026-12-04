@@ -2,6 +2,7 @@
 // notre serveur pour l'identité et les droits, comme Docs le branche sur son
 // backend. Un processus à part (ADR 0004).
 import { demarrerCollaboration } from '../../adaptateurs/yhub/index.js'
+import { creerDemande } from './demander.js'
 import { PAS_MESURE_MS } from '../../domaine/index.js'
 
 // Hors développement (`V2_DEV=1`), pas de repli : un réglage absent arrête le
@@ -23,25 +24,7 @@ const CONF = {
   delaiServeur: 5000,
 }
 
-/** Les réponses du serveur qui sont un refus ; toute autre erreur est une panne. */
-const REFUS = new Set([401, 403, 404])
-
-/** Une question au serveur : réponse en JSON, `null` pour un refus, ou une promesse rejetée s'il ne
- * répond pas dans le délai ou répond une autre erreur (une panne, journalisée sans donnée personnelle).
- * Comme Docs : une panne n'est pas un refus (Sylvain, 29/11/2026 : « A comme Docs »). */
-async function demander(url, entetes) {
-  let r
-  try {
-    r = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(CONF.delaiServeur) })
-  } catch (cause) {
-    console.error(`[collab] serveur injoignable (${cause?.name ?? 'erreur'})`)
-    throw new Error('serveur indisponible', { cause })
-  }
-  if (r.ok) return r.json()
-  if (REFUS.has(r.status)) return null
-  console.error(`[collab] le serveur répond ${r.status}`)
-  throw new Error('serveur indisponible')
-}
+const demander = creerDemande({ delai: CONF.delaiServeur })
 
 const identifier = async (cookie) => (cookie ? demander(`${CONF.serveur}/api/moi`, { cookie }) : null)
 
