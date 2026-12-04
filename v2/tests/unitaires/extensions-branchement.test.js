@@ -30,10 +30,13 @@ const doc = schema.node('doc', null, [p('Un'), p('Deux')])
 const selection = (a, b = a) => EditorState.create({ doc, selection: TextSelection.create(doc, a, b) }).selection
 
 /** L'extension montée avec un faux éditeur dont la sélection est donnée. */
-function monter(sel, { actif = true } = {}) {
+function monter(sel, { actif = true, pas = 2000 } = {}) {
   const refus = []
   const editor = { transact: (f) => f({ selection: sel }) }
-  const ext = extensionLimitesDuSuivi({ actif: () => actif, refuser: (code) => refus.push(code) })({ editor })
+  // L'horloge avance de `pas` à chaque lecture : par défaut, deux gestes ne sont jamais dans la même seconde.
+  let temps = 1_000_000
+  const horloge = () => (temps += pas)
+  const ext = extensionLimitesDuSuivi({ actif: () => actif, refuser: (code) => refus.push(code), horloge })({ editor })
   return { ext, refus, editor }
 }
 
@@ -51,6 +54,18 @@ test('limites du suivi : Retour arrière en début de paragraphe et Suppr en fin
   assert.equal(milieu.ext.keyboardShortcuts.Backspace({ editor: milieu.editor }), false)
   assert.equal(milieu.ext.keyboardShortcuts.Delete({ editor: milieu.editor }), false)
   assert.deepEqual(milieu.refus, [])
+})
+
+test('limites du suivi : une touche maintenue ne répète pas le message, qui revient après une seconde de calme', () => {
+  const tenue = monter(selection(5), { pas: 33 })
+  for (let i = 0; i < 40; i++) assert.equal(tenue.ext.keyboardShortcuts.Backspace({ editor: tenue.editor }), true)
+  assert.deepEqual(tenue.refus, ['suggestion-a-cheval'], 'le geste reste refusé, le message n’est dit qu’une fois')
+  // Une autre raison se dit aussitôt.
+  tenue.ext.keyboardShortcuts['Mod-b']()
+  assert.deepEqual(tenue.refus, ['suggestion-a-cheval', 'suggestion-mise-en-forme'])
+  const espacee = monter(selection(5), { pas: 1500 })
+  for (let i = 0; i < 3; i++) espacee.ext.keyboardShortcuts.Backspace({ editor: espacee.editor })
+  assert.equal(espacee.refus.length, 3)
 })
 
 test('limites du suivi : Entrée sur une sélection à cheval est refusée, dans un paragraphe elle passe', () => {
