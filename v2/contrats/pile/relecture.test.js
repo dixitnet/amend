@@ -999,3 +999,87 @@ test('Éditer : écrire dans une ligne proposée à la suppression est refusé e
   await p.context().close()
   await c.context().close()
 })
+
+// 04/12/2026 (essai docs/v2-tests/essai-zone-2026-12-04.md) : le garde-fou ne refuse plus que ce qui
+// touche vraiment une correction. Le signe qui suit un ajout et les bords d'une suppression sont libres.
+test('Éditer : un signe après un ajout proposé et aux bords d’une suppression proposée, la frappe va dans le texte ; dedans, refusée', async () => {
+  /** Pose le curseur après le n-ième signe visible du paragraphe (sans les étiquettes des curseurs). */
+  const poser = async (page, n) => {
+    await page.evaluate((n) => {
+      const ligne = document.querySelector('.bn-editor .bn-inline-content')
+      const textes = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT, {
+        acceptNode: (t) =>
+          t.parentElement.closest('[class*="cursor"], [class*="caret"]')
+            ? NodeFilter.FILTER_REJECT
+            : NodeFilter.FILTER_ACCEPT,
+      })
+      let reste = n
+      let dernier = null
+      for (let t = textes.nextNode(); t; t = textes.nextNode()) {
+        dernier = t
+        if (reste <= t.textContent.length) break
+        reste -= t.textContent.length
+      }
+      const plage = document.createRange()
+      plage.setStart(dernier, Math.min(reste, dernier.textContent.length))
+      plage.collapse(true)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(plage)
+      document.dispatchEvent(new Event('selectionchange'))
+    }, n)
+    await attendre(500)
+  }
+  // Un ajout en tête : « Hier » et son espace (signes 0 à 5 de « Hier Il faisait nuit noire. »).
+  const { doc, p, c, fermer } = await relecture('zone', 'Il faisait nuit noire.')
+  const l = await ouvrir('Lucie', doc, { role: 'lecteur' })
+  await c.click('.bn-inline-content')
+  await c.keyboard.press('Home')
+  await attendre(300)
+  await c.keyboard.type('Hier ')
+  await attendrePanneau(p, /Carla ajoute «\s?Hier\s?»/)
+  await p.click('.bn-inline-content')
+  // Un signe après la fin de l'ajout (après le « I ») : dans le texte.
+  await poser(p, 6)
+  await p.keyboard.type('Q')
+  await attendreTexte(l, 'IQl faisait nuit noire.')
+  // À la fin de l'ajout : refusé.
+  await poser(p, 5)
+  await p.keyboard.type('Z')
+  await p.getByText('toucherait une correction en attente').first().waitFor()
+  await attendre(800)
+  await attendreTexte(l, 'IQl faisait nuit noire.')
+  await l.context().close()
+  await fermer()
+
+  // Une suppression : « nuit » (signes 11 à 15 de « Il faisait nuit noire. »).
+  const s = await relecture('zone-suppression', 'Il faisait nuit noire.')
+  const l2 = await ouvrir('Lucie', s.doc, { role: 'lecteur' })
+  await s.c.click('.bn-inline-content')
+  await poser(s.c, 11)
+  for (let i = 0; i < 4; i++) {
+    await s.c.keyboard.press('Shift+ArrowRight')
+    await attendre(120)
+  }
+  await attendre(300)
+  await s.c.keyboard.press('Delete')
+  await attendrePanneau(s.p, /Carla supprime «\s?nuit\s?»/)
+  await s.p.click('.bn-inline-content')
+  // Bord droit, puis bord gauche : dans le texte, la suppression intacte.
+  await poser(s.p, 15)
+  await s.p.keyboard.type('D')
+  await attendreTexte(l2, 'Il faisait nuitD noire.')
+  await poser(s.p, 11)
+  await s.p.keyboard.type('G')
+  await attendreTexte(l2, 'Il faisait GnuitD noire.')
+  await attendrePanneau(s.p, /Carla supprime «\s?nuit\s?»/)
+  // Dedans : refusé.
+  await poser(s.p, 14)
+  await s.p.keyboard.type('X')
+  await s.p.getByText('toucherait une correction en attente').first().waitFor()
+  await attendre(800)
+  await attendreTexte(l2, 'Il faisait GnuitD noire.')
+  assert.equal(await s.p.locator('section[aria-label] li').count(), 1, 'une seule suppression, non coupée')
+  await l2.context().close()
+  await s.fermer()
+})
