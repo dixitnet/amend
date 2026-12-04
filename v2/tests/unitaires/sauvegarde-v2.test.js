@@ -18,6 +18,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const PROD = fileURLToPath(new URL('../../exploitation/prod/', import.meta.url))
@@ -181,10 +182,27 @@ test('NAS : le tirage range données et secrets de la v2 chez lui, signale la co
   assert.deepEqual(readdirSync(join(nas, 'quotidiennes')), ['amendv2-20261204-040000.tar.gz'])
   assert.deepEqual(readdirSync(join(nas, 'secrets')), ['amendv2-secrets-20261204-040000.tar.gz'])
   assert.ok(existsSync(join(m.racine, 'copie-distante.txt')), 'le serveur sait que la copie a eu lieu')
+  const age = spawnSync('bash', [join(PROD, '../nas/tirer-sauvegarde-v2.sh'), 'age'], {
+    env: { ...process.env, AMEND_V2_SAUVEGARDE_CONF: '/dev/null', HOTE: 'faux', DEST: nas },
+    encoding: 'utf8',
+  })
+  assert.equal(age.status, 0, 'une sauvegarde récente')
+  // Un dimanche : la quotidienne devient aussi l'hebdomadaire ; la rotation ne garde que le nombre dit.
+  assert.equal(tirer({ HORODATAGE: '20261206-040000', JOUR_SEMAINE: '7', GARDER_QUOTIDIENNES: '2' }).status, 0)
+  assert.deepEqual(readdirSync(join(nas, 'hebdomadaires')), ['amendv2-20261206-040000.tar.gz'])
+  assert.equal(readdirSync(join(nas, 'quotidiennes')).length, 2)
+  // Une archive bien plus petite que la précédente est mise de côté, pas rangée.
+  writeFileSync(join(m.racine, 'courante', 'gros.bin'), randomBytes(200_000))
+  assert.equal(tirer({ HORODATAGE: '20261207-040000' }).status, 0)
+  rmSync(join(m.racine, 'courante', 'gros.bin'))
+  const petit = tirer({ HORODATAGE: '20261208-040000' })
+  assert.equal(petit.status, 1)
+  assert.ok(readdirSync(join(nas, 'quotidiennes')).includes('amendv2-20261208-040000.tar.gz.suspecte'))
+  assert.ok(!readdirSync(join(nas, 'quotidiennes')).includes('amendv2-20261208-040000.tar.gz'))
   // Plus de sauvegarde sur le serveur : un échec dit, rien de rangé de plus.
   rmSync(join(m.racine, 'courante', 'amendv2.dump'))
   const r2 = tirer({ HORODATAGE: '20261205-040000' })
   assert.equal(r2.status, 1)
   assert.match(r2.stderr, /ÉCHEC/)
-  assert.deepEqual(readdirSync(join(nas, 'quotidiennes')), ['amendv2-20261204-040000.tar.gz'])
+  assert.ok(!readdirSync(join(nas, 'quotidiennes')).some((n) => n.startsWith('amendv2-20261205')))
 })

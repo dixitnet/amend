@@ -191,4 +191,8 @@ test('veille : un envoi sur Proton absent ou trop vieux est signalé ; le NAS se
   v.poser('sauvegardes/copie-distante.txt', new Date().toISOString() + '\n')
   v.passer()
   assert.deepEqual(v.alertes(), ['rétabli : le NAS tire de nouveau la sauvegarde'])
+  // Un fichier présent mais illisible est un incident, pas un silence.
+  v.poser('sauvegardes/copie-distante.txt', 'pas une date\n')
+  v.passer()
+  assert.deepEqual(v.alertes(), ['la copie de la sauvegarde par le NAS est trop vieille'])
 })
