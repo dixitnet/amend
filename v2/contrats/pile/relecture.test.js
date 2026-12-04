@@ -967,37 +967,18 @@ test('Corriger : une saisie composée sur une sélection à cheval est refusée 
   await p.context().close()
 })
 
-// 03/12/2026 : une ligne vide proposée à la suppression ne se voit pas ; `@y/prosemirror` défaisait
-// en silence ce qu'on y tapait en Éditer (« applyDelta failed - reverting »).
-test('Éditer : écrire dans une ligne proposée à la suppression est refusé et dit ; ailleurs, la frappe passe', async () => {
-  const doc = docTest('ligne-supprimee')
-  const p = await ouvrir('Paule', doc)
-  await p.click('.bn-editor')
-  await p.keyboard.type('Premier paragraphe.')
-  await p.keyboard.press('Enter')
-  await p.keyboard.press('Enter')
-  await p.keyboard.type('Dernier paragraphe.')
-  const c = await ouvrir('Carla', doc, { role: 'correcteur' })
-  await c.locator('.bn-editor').getByText('Dernier paragraphe.').waitFor()
-  // La correctrice propose de supprimer la ligne vide (poignée du bloc).
-  await c.locator('.bn-editor .bn-block-outer').nth(1).hover()
+// 04/12/2026 : en Corriger, pas de poignée de bloc (son « Supprimer » proposait la suppression d'un bloc
+// entier, qui ne se refuse pas à l'unité sans l'appliquer) ; en Éditer, elle est là, avec « Supprimer ».
+test('Corriger : pas de poignée de bloc ; en Éditer, elle propose « Supprimer »', async () => {
+  const { p, c, fermer } = await relecture('poignee')
+  await c.locator('.bn-editor .bn-block-outer').first().hover()
+  await attendre(600)
+  assert.equal(await c.locator('.bn-side-menu').count(), 0)
+  await p.locator('.bn-editor .bn-block-outer').first().hover()
   await attendre(300)
-  await c.locator('.bn-side-menu [draggable="true"]').click()
-  await c.getByRole('menuitem', { name: 'Supprimer' }).click()
-  const ligne = p.locator('.bn-editor .bn-suggestion-node .bn-block-content, .bn-editor del .bn-block-content')
-  await ligne.first().waitFor()
-  await ligne.first().click()
-  await attendre(400)
-  await p.keyboard.type('FRAPPE', { delay: 30 })
-  await p.getByText('toucherait une correction en attente').first().waitFor()
-  assert.ok(!(await texte(p)).includes('FRAPPE'), 'rien n’est écrit dans la ligne')
-  await p.locator('.bn-editor').getByText('Premier paragraphe.').click()
-  await p.keyboard.press('End')
-  await attendre(300)
-  await p.keyboard.type(' Suite.')
-  await c.locator('.bn-editor').getByText('Premier paragraphe. Suite.').waitFor()
-  await p.context().close()
-  await c.context().close()
+  await p.locator('.bn-side-menu [draggable="true"]').click()
+  await p.getByRole('menuitem', { name: 'Supprimer' }).waitFor()
+  await fermer()
 })
 
 // 04/12/2026 (essai docs/v2-tests/essai-zone-2026-12-04.md) : le garde-fou ne refuse plus que ce qui

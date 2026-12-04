@@ -22,8 +22,7 @@
 //     mot tapé vite et gardait le « ^ » d'une touche morte ;
 //  4. écrire dans un bloc proposé à la suppression (03/12/2026) : `@y/prosemirror`
 //     défait la frappe aussitôt (« applyDelta failed - reverting »), sans rien
-//     dire ; une ligne vide proposée à la suppression ne se voit pas, et la
-//     frappe y disparaissait sans explication.
+//     dire : la frappe y disparaissait sans explication.
 //  5. créer un paragraphe dans un bloc proposé à l'ajout, ou juste avant ou juste après lui
 //     (04/12/2026) : il devient lui-même une correction, sans rien dire, et la frappe y est
 //     ensuite refusée après sa première lettre ; changer le type du bloc qui précède un bloc

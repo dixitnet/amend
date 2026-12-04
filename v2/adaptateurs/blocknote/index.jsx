@@ -412,8 +412,10 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {(ids: string[]) => Promise<Array<{ id: string, username: string, avatarUrl: string }>>} p.nomsDe
  *   les noms des personnes (commentaires, versions) ; doit être stable
  * @param {{ service: object, capacites: readonly string[] } | null} [p.commentaires]
- * @param {(etat: { liste: ReturnType<typeof listeDesSuggestions>, nombre: number, enAttente: boolean, accepter: Function, refuser: Function, montrer: Function, toutAccepter: Function, toutRefuser: Function } | null) => void} [p.surSuggestions]
- *   `nombre` : en Éditer et Corriger, la longueur de la liste ; en Lire, un compte refait
+ * @param {(etat: { liste: ReturnType<typeof listeDesSuggestions>, nombre: number, enAttente: boolean, horsListe: number, accepter: Function, refuser: Function, montrer: Function, toutAccepter: Function, toutRefuser: Function } | null) => void} [p.surSuggestions]
+ *   `nombre` : en Éditer et Corriger, la longueur de la liste (sans les `horsListe`, les suppressions
+ *   de bloc entier que la liste écarte et que seuls « tout accepter » et « tout refuser » traitent) ;
+ *   en Lire, un compte refait
  *   à l'ouverture, puis chaque minute ou après 30 s de repos ; `montrer(s)` fait
  *   défiler le texte jusqu'à la suggestion, comme BlockNote pour un commentaire
  * @param {(indice: number) => void} [p.surSuggestionChoisie] rappelé quand on clique dans le texte sur une
@@ -658,7 +660,13 @@ export function EditeurCollaboratif({
       const liste = affichees ? listeDesSuggestions(editeur, auteurs) : []
       const enAttente = liste.length > 0 || correctionsEnAttente(contexte, afficheur)
       donnee = liste
-      surSuggestions({ liste, nombre: !enAttente ? 0 : affichees ? liste.length : compte, enAttente, ...actions })
+      surSuggestions({
+        liste,
+        nombre: !enAttente ? 0 : affichees ? liste.length : compte,
+        enAttente,
+        horsListe: liste.horsListe ?? 0,
+        ...actions,
+      })
     }
     signaler()
     let repos = null
@@ -1107,7 +1115,10 @@ export function EditeurCollaboratif({
     >
       {magasin && mode !== 'lire' ? <FloatingComposerController /> : null}
       {barreDansLaPage ? barreCourte : <FormattingToolbarController formattingToolbar={palette} />}
-      <SideMenuController sideMenu={Poignee} />
+      {/* En Corriger, pas de poignée (04/12/2026) : son « Supprimer » proposait la suppression d'un bloc
+          entier, qui ne se refuse pas à l'unité sans l'appliquer (défaut amont, veille) ; sans lui, son
+          menu est vide pour un paragraphe. */}
+      {mode === 'corriger' ? null : <SideMenuController sideMenu={Poignee} />}
       {mode === 'corriger' ? <LinkToolbarController linkToolbar={BarreDuLienEnSuggestion} /> : null}
       {mode !== 'corriger' ? <SuggestionMenuController triggerCharacter="/" getItems={menu} /> : null}
       {/* Le menu « / » ouvre le sélecteur d'émojis par programme (ce qui passe outre

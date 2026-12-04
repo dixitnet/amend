@@ -263,9 +263,18 @@ export function listeDesSuggestions(editeur, auteurs = null) {
         fin: g.fin,
         plage,
         ...(note && !texteAutre ? { note: true } : {}),
+        // La suppression d'un bloc entier n'est pas listée (04/12/2026) : la refuser à l'unité
+        // l'applique (`revertSuggestion` sur la plage du bloc, défaut amont, veille) ; seuls
+        // « Tout accepter » et « Tout refuser » la traitent, comme une ligne vide supprimée.
+        ...(entier && type === 'suppression' ? { horsListe: true } : {}),
       }
     })
-    return [...lignes, ...notesModifiees].sort((a, b) => a.debut - b.debut)
+    const toutes = [...lignes, ...notesModifiees].sort((a, b) => a.debut - b.debut)
+    const liste = toutes.filter((s) => !s.horsListe)
+    // Le nombre de corrections écartées, pour que l'application le dise (champ non énumérable :
+    // la liste reste un tableau de lignes).
+    Object.defineProperty(liste, 'horsListe', { value: toutes.length - liste.length })
+    return liste
   })
 }
 
