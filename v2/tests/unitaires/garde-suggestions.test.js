@@ -187,8 +187,9 @@ test('3. suppression proposée : libre aux deux bords, refusé dedans ; un rempl
 const schemaBlocs = new Schema({
   nodes: {
     doc: { content: 'bloc+', marks: '_' },
-    bloc: { content: 'paragraph', attrs: { id: { default: null } } },
+    bloc: { content: 'paragraph | heading', attrs: { id: { default: null } } },
     paragraph: { content: 'text*' },
+    heading: { content: 'text*' },
     text: {},
   },
   marks: { 'y-attributed-insert': {}, 'y-attributed-delete': {} },
@@ -219,6 +220,11 @@ test('5. un paragraphe créé dans un bloc proposé à l’ajout, juste avant ou
   assert.equal(changeUneSuggestion(e.tr.split(44, 2)), false, 'Entrée plus loin')
   assert.equal(changeUneSuggestion(e.tr.insertText('x', 10)), false, 'la frappe à la fin du paragraphe d’avant')
   assert.equal(creeUnBlocContreUnAjout(e.tr.insertText('x', 30)), false, 'la frappe ne crée pas de bloc')
+  // Le type du bloc d'avant (il serait recréé contre l'ajout) : refusé ; celui du bloc d'après : libre.
+  const titre = schemaBlocs.nodes.heading
+  assert.equal(changeUneSuggestion(e.tr.setBlockType(2, 3, titre)), true, 'le paragraphe d’avant devient un titre')
+  assert.equal(changeUneSuggestion(e.tr.setBlockType(26, 27, titre)), false, 'le paragraphe d’après devient un titre')
+  assert.equal(changeUneSuggestion(e.tr.setBlockType(40, 41, titre)), false, 'plus loin')
   // Sans correction, rien n'est refusé.
   const sans = EditorState.create({ doc: schemaBlocs.node('doc', null, [B('a', 'Premier.'), B('c', 'Troisième.')]) })
   assert.equal(changeUneSuggestion(sans.tr.split(10, 2)), false)

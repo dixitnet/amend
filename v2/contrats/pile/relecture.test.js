@@ -1120,8 +1120,11 @@ test('ouverture : le texte principal en retard, l’éditeur montre les mêmes c
   const erreurs = []
   page.on('pageerror', (e) => erreurs.push(String(e)))
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text().slice(0, 200)))
+  const debut = Date.now()
   await page.goto(`${pile.url}/#${doc}`)
   await page.locator('.bn-editor').getByText('Il faisait nuit sur la ville.').waitFor({ timeout: 15000 })
+  // Le retard est effectif, et les suggestions (qui portent aussi le texte) ont attendu le texte.
+  assert.ok(Date.now() - debut >= 1500, 'le texte ne paraît pas avant la branche principale')
   await attendre(2000)
   assert.deepEqual(erreurs, [])
   // Les passages montrés comme des corrections : les mêmes que dans l'onglet ouvert sans retard.
@@ -1180,6 +1183,14 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
     ),
     false,
   )
+  // Le paragraphe d'avant ne devient pas un titre : recréé contre l'ajout, il sortirait du texte principal.
+  await attendre(1200)
+  await p.locator('.bn-editor').getByText('Premier.').click()
+  await p.keyboard.press('Home')
+  await attendre(400)
+  await p.keyboard.type('# ', { delay: 80 })
+  await attendre(600)
+  assert.equal(await p.locator('.bn-editor [data-content-type="heading"]').count(), 0)
   await p.context().close()
   await c.context().close()
 })
