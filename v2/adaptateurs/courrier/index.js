@@ -8,7 +8,9 @@
 // textes arrivent traduits.
 //
 // Sans clé (développement, tests), les courriers sont gardés en mémoire et
-// écrits dans le journal, jamais envoyés.
+// écrits dans le journal, jamais envoyés. En ligne (`journalComplet: false`),
+// une clé absente n'écrit que l'objet : jamais un lien de connexion au journal
+// (audit complet du 04/12/2026).
 
 const echapper = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -34,10 +36,11 @@ export function courrierAvecLien({ titre, intro, libelleLien, lien, copier, apre
 }
 
 /**
- * @param {{ cle?: string, domaine?: string, expediteur: string }} o
- *   sans `cle` : courriers gardés en mémoire (`envoyes`), jamais envoyés
+ * @param {{ cle?: string, domaine?: string, expediteur: string, journalComplet?: boolean }} o
+ *   sans `cle` : courriers gardés en mémoire (`envoyes`), jamais envoyés ; leur texte n'est écrit
+ *   au journal que si `journalComplet` (développement et tests : c'est là qu'on lit le lien)
  */
-export function creerCourrier({ cle, domaine, expediteur }) {
+export function creerCourrier({ cle, domaine, expediteur, journalComplet = true }) {
   const envoyes = []
   return {
     envoyes,
@@ -52,7 +55,8 @@ export function creerCourrier({ cle, domaine, expediteur }) {
       }
       if (!cle || !domaine) {
         envoyes.push(m)
-        console.log(`[courrier] (non envoyé) à ${m.a} : ${m.sujet}\n${m.texte}`)
+        if (journalComplet) console.log(`[courrier] (non envoyé) à ${m.a} : ${m.sujet}\n${m.texte}`)
+        else console.error(`[courrier] non envoyé, clé de Mailgun absente : ${m.sujet}`)
         return
       }
       const corps = new URLSearchParams({ from: expediteur, to: m.a, subject: m.sujet, text: m.texte, html: m.html })

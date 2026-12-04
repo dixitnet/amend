@@ -5,7 +5,7 @@ import * as encodage from 'lib0/buffer'
 
 const ORGANISATION = 'amend'
 
-/** `statut` : le statut HTTP de y/hub quand il y en a un (404 : document à la corbeille ou jamais écrit). */
+/** `statut` : le statut HTTP de y/hub quand il y en a un (404 : document supprimé, `doc-deleted` ; une branche jamais écrite se lit vide). */
 const indisponible = (message, statut) =>
   Object.assign(new Error(message), { code: 'collaboration-indisponible', ...(statut ? { statut } : {}) })
 /** L'état encodé d'une réponse de y/hub : un `Uint8Array`, sinon la réponse est illisible.
@@ -38,7 +38,7 @@ export function clientCollaboration({ url, jeton }) {
       throw indisponible('y/hub : réponse illisible')
     }
   }
-  /** Une requête sur les deux branches ; 404 : jamais écrite, rien à faire. Les deux sont tentées
+  /** Une requête sur les deux branches ; 404 : document déjà supprimé, rien à faire. Les deux sont tentées
    * même si la première échoue (comme `revoirAcces`) : un document ne reste pas à moitié supprimé
    * ou à moitié restauré par un échec passager de la première (audit du 16/11/2026). */
   async function surLesBranches(url, methode) {
