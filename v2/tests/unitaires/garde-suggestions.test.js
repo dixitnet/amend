@@ -71,8 +71,8 @@ test('recouvrement et contact : le contenu de la correction ; de son début au s
   assert.equal(recouvreUneCorrection(doc, D + 5, D + 13), true, 'entre par la gauche')
   assert.equal(recouvreUneCorrection(doc, D + 11, D + 12), false, 'le signe juste avant')
   assert.equal(recouvreUneCorrection(doc, D + 16, D + 17), false, 'le signe juste après')
-  for (const pos of [12, 14, 16, 17]) assert.equal(auContactDUneCorrection(doc, D + pos), true, `pos ${pos}`)
-  for (const pos of [1, 11, 18, 25]) assert.equal(auContactDUneCorrection(doc, D + pos), false, `pos ${pos}`)
+  for (const pos of [12, 14, 16]) assert.equal(auContactDUneCorrection(doc, D + pos), true, `pos ${pos}`)
+  for (const pos of [1, 11, 17, 18, 25]) assert.equal(auContactDUneCorrection(doc, D + pos), false, `pos ${pos}`)
 })
 
 test('1. effacer ou remplacer le contenu d’une correction : refusé ; à côté : libre', () => {
@@ -115,7 +115,7 @@ test('2. déplacer une correction : coupure avant elle, fusion de son bloc, type
 
 test('3. au contact : la frappe, un remplacement ou un autre ajout sont refusés ; libres dans le mot voisin', () => {
   assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 16)), true, 'une lettre juste après')
-  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 17)), true, 'un signe après la fin')
+  assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 17)), false, 'un signe après la fin : libre (04/12/2026)')
   assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 16, D + 18)), true, 'une sélection au contact, remplacée')
   assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 18)), false, 'dans le mot voisin')
   assert.equal(changeUneSuggestion(s.tr.insertText('Q', D + 1)), false, 'début du paragraphe')
@@ -158,4 +158,22 @@ test('écrire dans un bloc proposé à la suppression est refusé', () => {
   assert.equal(changeUneSuggestion(etat(d).tr.insertText('x', 2)), false, 'ailleurs : libre')
   const venue = etat(d).tr.insertText('x', dedans).setMeta('y-sync-transaction', true)
   assert.equal(changeUneSuggestion(venue), false, 'ce qui vient de la collaboration')
+})
+
+// 04/12/2026 (essai docs/v2-tests/essai-zone-2026-12-04.md) : rien n'absorbe la frappe aux bords d'un
+// passage proposé à la suppression ; dedans, elle le couperait en deux corrections.
+test('3. suppression proposée : libre aux deux bords, refusé dedans ; un remplacement garde la zone de son ajout', () => {
+  // « Il faisait nuit noire. » : « nuit » (positions 12 à 16 du document) proposé à la suppression.
+  const d = schema.node('doc', null, [p('Il faisait ', ['nuit', del], ' noire.')])
+  for (const pos of [12, 16, 17]) assert.equal(auContactDUneCorrection(d, pos), false, `bord ou après : ${pos}`)
+  for (const pos of [13, 14, 15]) assert.equal(auContactDUneCorrection(d, pos), true, `dedans : ${pos}`)
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('Q', 12)), false, 'juste avant le passage barré')
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('Q', 16)), false, 'juste après')
+  assert.equal(changeUneSuggestion(etat(d).tr.insertText('Q', 14)), true, 'dedans')
+  assert.equal(changeUneSuggestion(etat(d).tr.delete(15, 16)), true, 'effacer un signe du passage barré')
+  // « était » remplacé par « étais » : suppression (12 à 17) puis ajout (17 à 22).
+  const r = schema.node('doc', null, [p('Il faisait ', ['était', del], ['étais', ins], ' noir.')])
+  assert.equal(auContactDUneCorrection(r, 12), false, 'avant la suppression : libre')
+  for (const pos of [14, 17, 20, 22]) assert.equal(auContactDUneCorrection(r, pos), true, `remplacement : ${pos}`)
+  assert.equal(auContactDUneCorrection(r, 23), false, 'un signe après l’ajout : libre')
 })

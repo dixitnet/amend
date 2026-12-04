@@ -11,9 +11,12 @@
 //     paragraphe dans le précédent, changer le type de son bloc (titre, liste) :
 //     le texte supprimé et le texte ajouté deviennent tous deux du texte
 //     ordinaire (« était » → « étais » donnait « étaits ») ;
-//  3. écrire, insérer ou remplacer une sélection exactement au contact d'une
-//     correction (de son début au signe qui suit sa fin) : l'ajout s'y mêle
-//     (y-prosemirror#245) et part si on la refuse. Du 13/11 au 04/12/2026, un
+//  3. écrire, insérer ou remplacer une sélection au contact d'un ajout proposé
+//     (de son début à sa fin, bornes comprises) : ce qu'on écrit s'y mêle
+//     (y-prosemirror#245) et part si on le refuse ; ou à l'intérieur d'un
+//     passage proposé à la suppression : il serait coupé en deux corrections.
+//     Libres depuis le 04/12/2026 (essai : docs/v2-tests/essai-zone-2026-12-04.md) :
+//     le signe qui suit un ajout, et les deux bords d'une suppression. Du 13/11 au 04/12/2026, un
 //     correctif replaçait la frappe simple dans le texte ; retiré (Sylvain,
 //     « 1 ») : il laissait des trous dans le texte principal, plaçait mal un
 //     mot tapé vite et gardait le « ^ » d'une touche morte ;
@@ -39,20 +42,23 @@ import { Plugin } from 'prosemirror-state'
 const CODE = 'edition-contre-suggestion'
 
 /** Les marques par lesquelles `@y/prosemirror` montre une correction à arbitrer. */
-const MARQUES = new Set(['y-attributed-insert', 'y-attributed-delete'])
+const AJOUT = 'y-attributed-insert'
+const SUPPRESSION = 'y-attributed-delete'
+const MARQUES = new Set([AJOUT, SUPPRESSION])
 
-const correction = (noeud) => noeud.marks.some((m) => MARQUES.has(m.type.name))
+const marque = (noeud, noms) => noeud.marks.some((m) => noms.has(m.type.name))
 
 /**
  * Les corrections d'un bloc de texte, en positions relatives au bloc (0 = début
  * de son contenu) : chaque suite de contenus marqués, sans marge.
  * @param {import('prosemirror-model').Node} bloc
+ * @param {Set<string>} [noms]  les marques comptées (par défaut : ajouts et suppressions)
  * @returns {Array<[number, number]>}
  */
-export function zonesDuBloc(bloc) {
+export function zonesDuBloc(bloc, noms = MARQUES) {
   const plages = []
   bloc.forEach((enfant, decalage) => {
-    if (!correction(enfant)) return
+    if (!marque(enfant, noms)) return
     const fin = decalage + enfant.nodeSize
     const derniere = plages[plages.length - 1]
     if (derniere && derniere[1] === decalage) derniere[1] = fin
@@ -62,13 +68,13 @@ export function zonesDuBloc(bloc) {
 }
 
 /** Les corrections (positions du document) des blocs de texte que touche [de, a]. */
-function corrections(doc, de, a) {
+function corrections(doc, de, a, noms = MARQUES) {
   const plages = []
   const debut = Math.max(0, Math.min(de, a))
   const fin = Math.min(doc.content.size, Math.max(de, a))
   doc.nodesBetween(debut, fin, (noeud, pos) => {
     if (!noeud.isTextblock) return true
-    for (const [x, y] of zonesDuBloc(noeud)) plages.push([pos + 1 + x, pos + 1 + y])
+    for (const [x, y] of zonesDuBloc(noeud, noms)) plages.push([pos + 1 + x, pos + 1 + y])
     return false
   })
   return plages
@@ -79,9 +85,20 @@ export function recouvreUneCorrection(doc, de, a) {
   return de < a && corrections(doc, de, a).some(([x, y]) => x < a && y > de)
 }
 
-/** La position est-elle au contact d'une correction : de son début au signe qui suit sa fin ? */
+const AJOUTS = new Set([AJOUT])
+const SUPPRESSIONS = new Set([SUPPRESSION])
+
+/**
+ * Ce qu'on écrirait à cette position toucherait-il une correction ? Dans un ajout proposé, bornes
+ * comprises : un voisin de la frappe est un signe de l'ajout, qui l'absorbe. À l'intérieur d'un
+ * passage proposé à la suppression : il serait coupé en deux. Mesuré le 04/12/2026 : le signe qui
+ * suit un ajout et les deux bords d'une suppression sont sans effet.
+ */
 export function auContactDUneCorrection(doc, pos) {
-  return corrections(doc, pos, pos).some(([x, y]) => x <= pos && pos <= y + 1)
+  return (
+    corrections(doc, pos, pos, AJOUTS).some(([x, y]) => x <= pos && pos <= y) ||
+    corrections(doc, pos, pos, SUPPRESSIONS).some(([x, y]) => x < pos && pos < y)
+  )
 }
 
 /** La position est-elle dans un bloc proposé à la suppression (lui, ou un bloc qui le contient) ? */
