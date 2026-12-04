@@ -627,3 +627,60 @@ test('notes de bas de page proposées (27/11/2026) : une carte chacune, accepté
   )
   await p.context().close()
 })
+
+// 03/12/2026 : `@y/prosemirror` défaisait en silence ce qu'on tapait, en Éditer, dans un bloc proposé à la
+// suppression (« applyDelta failed - reverting »). 04/12/2026 : la suppression d'un paragraphe entier n'a
+// pas de carte (la refuser à l'unité l'appliquait) ; « Tout refuser » la défait. La suppression est posée
+// par le serveur : plus aucun geste de l'interface ne la produit.
+test('paragraphe proposé à la suppression : la frappe y est refusée et dite ; pas de carte ; « Tout refuser » le garde', async (t) => {
+  if (REEL) return t.skip('essai réel demandé')
+  const Y = await import('@y/y')
+  const { clientCollaboration } = await import('../../adaptateurs/yhub/client.js')
+  const { lireBlocs } = await import('../../adaptateurs/blocknote/serveur.js')
+  const interne = clientCollaboration({ url: `${pile.collab}/collaboration`, jeton: JETON })
+  const doc = docTest('bloc-supprime')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Premier paragraphe.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Second paragraphe.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Dernier paragraphe.')
+  let texte = null
+  for (const t0 = Date.now(); Date.now() - t0 < 15000; await attendre(300)) {
+    texte = await interne.lireTexte(doc).catch(() => null)
+    if (texte && lireBlocs(texte).some((b) => b.content?.[0]?.text === 'Dernier paragraphe.')) break
+  }
+  // Le deuxième bloc, supprimé dans les suggestions seulement.
+  const d = new Y.Doc({ isSuggestionDoc: true })
+  const suggestions = await interne.lireSuggestions(doc)
+  if (suggestions?.length) Y.applyUpdate(d, suggestions)
+  Y.applyUpdate(d, texte)
+  const avant = Y.encodeStateVector(d)
+  d.get('doc').get(0).delete(1, 1)
+  await interne.ecrireSuggestions(doc, Y.encodeStateAsUpdate(d, avant))
+  d.destroy()
+  const barre = p.locator('.bn-editor .bn-suggestion-node .bn-block-content')
+  await barre.first().waitFor({ timeout: 10000 })
+  // Pas de carte pour cette suppression ; le volet dit comment la traiter.
+  for (const t0 = Date.now(); Date.now() - t0 < 10000 && !/Tout refuser/.test(await panneau(p));) await attendre(200)
+  const volet = await panneau(p)
+  assert.match(volet, /ne s’affichent pas dans la liste/)
+  assert.doesNotMatch(volet, /supprime «/)
+  // La frappe dans le bloc : refusée, et dite.
+  await barre.first().click()
+  await attendre(400)
+  await p.keyboard.type('FRAPPE', { delay: 30 })
+  await p.getByText('toucherait une correction en attente').first().waitFor()
+  assert.ok(!(await p.locator('.bn-editor').textContent()).includes('FRAPPE'), 'rien n’est écrit dans le bloc')
+  // « Tout refuser » : le paragraphe reste au texte, sans marque.
+  await p.getByRole('button', { name: 'Tout refuser' }).click()
+  await p.locator('.bn-editor .bn-suggestion-node').first().waitFor({ state: 'detached', timeout: 10000 })
+  let blocs = []
+  for (const t0 = Date.now(); Date.now() - t0 < 8000; await attendre(300)) {
+    blocs = lireBlocs(await interne.lireTexte(doc)).map((b) => b.content?.[0]?.text ?? '')
+    if (blocs.length === 3) break
+  }
+  assert.deepEqual(blocs, ['Premier paragraphe.', 'Second paragraphe.', 'Dernier paragraphe.'])
+  await p.context().close()
+})

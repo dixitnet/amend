@@ -361,9 +361,11 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // (Sylvain, 13/11/2026) ; le correcteur voit tout, sans arbitrer.
   const arbitre = mode !== 'lire' && caps.includes('arbitrer')
   // Contournement (veille) : l'afficheur dit qu'il reste des suggestions que la
-  // liste ne montre pas (une suppression de paragraphe, après un rechargement) ;
+  // liste ne montre pas (une suppression de paragraphe, jamais listée : la refuser à l'unité
+  // l'appliquerait, 04/12/2026) ;
   // « Tout accepter » et « Tout refuser » les traitent quand même.
-  const invisibles = arbitre && !!suggestions?.enAttente && suggestions.liste.length === 0
+  const invisibles =
+    arbitre && !!suggestions?.enAttente && (suggestions.liste.length === 0 || suggestions.horsListe > 0)
   const modifications = suggestions ? (
     <PanneauSuggestions
       titre={t('suggestions.titre', { n: suggestions.liste.length })}

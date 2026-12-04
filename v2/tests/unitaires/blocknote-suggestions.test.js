@@ -126,3 +126,26 @@ test('y/hub qui échoue (rejet) : même unique nouvel essai que pour une répons
   assert.equal(demandes, 2, 'la demande du départ, puis un seul nouvel essai')
   arreter()
 })
+
+// 04/12/2026 : refuser à l'unité la suppression d'un bloc entier l'applique (défaut amont, veille) ;
+// elle n'a donc pas de carte, et la liste dit combien elle en écarte.
+test('liste des suggestions : la suppression d’un paragraphe entier n’est pas listée ; son ajout, si', () => {
+  const entier = (marque) => {
+    const editeur = monter('Un chat noir', [[marque, 0, 12, 'a']])
+    // Le bloc lui-même est proposé : son conteneur (position 1) porte la marque.
+    editeur.transact((tr) => tr.addNodeMark(1, editeur.pmSchema.marks[marque].create({ userIds: ['a'] })))
+    return listeDesSuggestions(editeur)
+  }
+  const supprime = entier(SUPPRESSION)
+  assert.equal(supprime.length, 0)
+  assert.equal(supprime.horsListe, 1)
+  const ajoute = entier(AJOUT)
+  assert.deepEqual(
+    ajoute.map((s) => [s.type, s.apres]),
+    [['ajout', 'Un chat noir']],
+  )
+  assert.equal(ajoute.horsListe, 0)
+  // Tout le texte d'un paragraphe supprimé, sans le bloc : une carte, comme avant.
+  const texteSeul = listeDesSuggestions(monter('Un chat noir', [[SUPPRESSION, 0, 12, 'a']]))
+  assert.deepEqual([texteSeul.length, texteSeul.horsListe], [1, 0])
+})
