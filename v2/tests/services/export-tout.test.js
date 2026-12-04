@@ -85,7 +85,7 @@ function lancer(env = {}, exportDir = join(dossier, 'export')) {
   })
 }
 
-t3('export : blocs, texte brut, index, document vide, corbeille, accents en NFC, mémoire', async () => {
+t3('export : Markdown, images, blocs, index, document vide, corbeille, accents en NFC, mémoire', async () => {
   const id = (n) => `t3-export-${Date.now().toString(36)}-${n}`
   const [livre, vide, corbeille, gros] = [id('livre'), id('vide'), id('corbeille'), id('gros')]
   // Le titre est en NFD : l'export doit le rendre en NFC.
@@ -114,6 +114,22 @@ t3('export : blocs, texte brut, index, document vide, corbeille, accents en NFC,
       },
     },
   ]
+  // Une image du document, citée dans le texte, et une autre gardée sans être citée.
+  const [citee, seule] = ['0123456789abcdef0123456789abcdef.png', 'fedcba9876543210fedcba9876543210.jpg']
+  const octets = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
+  await comptes.garderImage(livre, citee, 'image/png', octets, pers.id)
+  await comptes.garderImage(livre, seule, 'image/jpeg', Buffer.from([0xff, 0xd8, 9]), pers.id)
+  BLOCS.push(
+    { id: 'b7', type: 'image', props: { url: `/api/documents/${livre}/images/${citee}`, caption: 'La plage' } },
+    {
+      id: 'b8',
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Fin', styles: {} },
+        { type: 'note', props: { texte: 'Une note de bas de page.' } },
+      ],
+    },
+  )
   await interne.ecrireTexte(livre, ecrireBlocs(BLOCS), pers.id)
   await interne.ecrireTexte(
     corbeille,
@@ -136,7 +152,7 @@ t3('export : blocs, texte brut, index, document vide, corbeille, accents en NFC,
   assert.equal(r.code, 0, r.erreur)
   assert.match(r.sortie, /✓ export des documents : \d+ exporté\(s\), \d+ en erreur/)
   // Rien du contenu dans les journaux.
-  assert.doesNotMatch(r.sortie + r.erreur, /Chapitre|cafe|Zoé|Éte|mer/)
+  assert.doesNotMatch(r.sortie + r.erreur, /Chapitre|cafe|Zoé|Éte|mer|plage/)
   console.log('   ', r.sortie.trim())
 
   const dir = join(dossier, 'export')
@@ -151,31 +167,35 @@ t3('export : blocs, texte brut, index, document vide, corbeille, accents en NFC,
   assert.equal(par[vide].signes, 0)
   assert.equal(par[livre].proprietaires.length, 1)
 
-  const fiche = JSON.parse(await readFile(join(dir, `${livre}.json`), 'utf8'))
+  // Un dossier par document, à son titre.
+  assert.match(par[livre].dossier, /^Été-à-la-mer-t3export$/)
+  const ou = join(dir, par[livre].dossier)
+  const fiche = JSON.parse(await readFile(join(ou, 'document.json'), 'utf8'))
   assert.equal(fiche.id, livre)
   assert.equal(fiche.titre, 'Été à la mer')
   // Relisible par BlockNote seul : on le réécrit en Yjs sans erreur.
   assert.doesNotThrow(() => ecrireBlocs(fiche.blocs))
   assert.deepEqual(texteDesBlocs(lireBlocs(ecrireBlocs(fiche.blocs))), texteDesBlocs(fiche.blocs))
-  const txt = await readFile(join(dir, `${livre}.txt`), 'utf8')
-  assert.equal(
-    txt,
-    [
-      'Chapitre premier',
-      'Les enfants jouent dans la cour, où l’été s’attarde. Œuvre déjà là.',
-      'café noir',
-      'premier point',
-      'second point',
-      'Nom\tÂge',
-      'Zoé\t8',
-    ].join('\n'),
-  )
-  assert.equal(txt, txt.normalize('NFC'))
-  assert.equal(par[livre].signes, txt.length)
-  assert.equal(await readFile(join(dir, `${vide}.txt`), 'utf8'), '')
-  assert.equal(JSON.parse(await readFile(join(dir, `${vide}.json`), 'utf8')).blocs.length, 0)
+  assert.equal(par[livre].signes, texteDesBlocs(fiche.blocs).normalize('NFC').length)
+  // Le Markdown de l'application : titre, liste, tableau, note, et l'image en chemin relatif.
+  const md = await readFile(join(ou, 'document.md'), 'utf8')
+  assert.equal(md, md.normalize('NFC'))
+  assert.match(md, /^# Chapitre premier$/m)
+  assert.match(md, /café noir/)
+  assert.match(md, /^\* premier point$/m)
+  assert.match(md, /\| Zoé +\| 8 +\|/)
+  assert.match(md, /Fin\[\^1\]/)
+  assert.match(md, /^\[\^1\]: Une note de bas de page\.$/m)
+  assert.ok(md.includes(`src="images/${citee}"`), 'l’image citée, en chemin relatif')
+  assert.doesNotMatch(md, /\/api\/documents\//)
+  // Les images du document, citées ou non, octet pour octet.
+  assert.deepEqual((await readdir(join(ou, 'images'))).sort(), [citee, seule].sort())
+  assert.deepEqual(await readFile(join(ou, 'images', citee)), octets)
+  assert.equal(par[livre].images, 2)
+  assert.equal((await readFile(join(dir, par[vide].dossier, 'document.md'), 'utf8')).trim(), '')
+  assert.equal(JSON.parse(await readFile(join(dir, par[vide].dossier, 'document.json'), 'utf8')).blocs.length, 0)
   assert.equal(par[corbeille].erreur, 'corbeille-non-exportee') // y/hub refuse de la rendre
-  await assert.rejects(access(join(dir, `${corbeille}.txt`)))
+  assert.equal(par[corbeille].dossier, undefined)
   assert.ok(par[gros].signes >= GROS - para.length)
   const m = r.sortie.match(/(\d+) Mo/)
   console.log(`    gros document : ${par[gros].signes} signes ; mémoire maximale du processus : ${m?.[1]} Mo`)

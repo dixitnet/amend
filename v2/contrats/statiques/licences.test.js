@@ -20,6 +20,8 @@ const COMPATIBLES = new Set([
   'Unlicense', // domaine public (postgres)
   'Public Domain', // domaine public (jsonify, par patch-package : correctifs locaux de Yjs, ADR 0012)
   '(MIT OR CC0-1.0)',
+  'MIT-0', // MIT sans obligation de mention : permissive (dépendances de jsdom, export Markdown de la nuit, 04/12/2026)
+  'CC0-1.0', // versement au domaine public, compatible avec la GPL selon la FSF (mdn-data, données de jsdom)
   'AGPL-3.0 OR PROPRIETARY', // y/hub, utilisé sous AGPL-3.0 (ADR 0004)
   'GPL-3.0 OR PROPRIETARY', // paquets « xl- » de BlockNote (exports Typst, étape 7), utilisés sous GPL-3.0 (ADR 0006, décision 2 de Sylvain)
 ])

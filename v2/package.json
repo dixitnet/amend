@@ -26,6 +26,7 @@
     "@y/websocket": "4.0.0-rc.5",
     "@y/y": "14.0.0-rc.29",
     "intl-messageformat": "12.1.4",
+    "jsdom": "29.1.1",
     "lib0": "1.0.0-rc.36",
     "patch-package": "8.0.1",
     "postgres": "3.4.9",

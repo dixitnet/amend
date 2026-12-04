@@ -2,7 +2,7 @@
 # Installation unique du déploiement automatique, en root, sur le VPS :
 #   cd /opt/amend/app && git pull --ff-only && sudo bash deploy/auto/installer.sh
 # Idempotent. Pour revenir en arrière :
-#   sudo systemctl disable --now amend-maj.timer amend-v2-sauvegarde.timer && sudo rm /etc/sudoers.d/amend-deploiement \\
+#   sudo systemctl disable --now amend-maj.timer amend-v2-sauvegarde.timer amend-v2-proton.timer && sudo rm /etc/sudoers.d/amend-deploiement \\
 #     /etc/systemd/system/amend-maj.{service,timer} /etc/systemd/system/amend-v2-sauvegarde.{service,timer} && sudo systemctl daemon-reload
 # (les services amend-v2 et amend-v2-collab restent : ils servent le site.)
 set -euo pipefail
@@ -27,11 +27,31 @@ done
 echo "→ service et minuteur"
 install -m 644 "$ICI/amend-maj.service" /etc/systemd/system/amend-maj.service
 install -m 644 "$ICI/amend-maj.timer" /etc/systemd/system/amend-maj.timer
-# Sauvegarde nocturne de la base de la v2 (10/11/2026), déposée dans data/
-# avant la copie du NAS.
+# Sauvegarde nocturne de la v2 (10/11/2026), autonome de la v1 depuis le
+# 04/12/2026 : ses dossiers, son essai de restauration, son envoi sur Proton
+# (v2/exploitation/prod/SAUVEGARDE.md).
 V2PROD="$ICI/../../v2/exploitation/prod"
-install -m 644 "$V2PROD/amend-v2-sauvegarde.service" /etc/systemd/system/amend-v2-sauvegarde.service
-install -m 644 "$V2PROD/amend-v2-sauvegarde.timer" /etc/systemd/system/amend-v2-sauvegarde.timer
+install -d -m 700 -o amend -g amend /opt/amend/sauvegardes-v2 /opt/amend/sauvegardes-v2/courante /opt/amend/sauvegardes-v2/proton
+if [[ ! -d /opt/amend/veille-v2 ]]; then
+  install -d -m 700 -o amend -g amend /opt/amend/veille-v2
+  # L'état de la veille suit (incidents ouverts, compteurs) : pas de second courriel « en place ».
+  if [[ -d /opt/amend/data/v2/veille ]]; then
+    cp -a /opt/amend/data/v2/veille/. /opt/amend/veille-v2/
+    chown -R amend:amend /opt/amend/veille-v2
+    rm -rf /opt/amend/data/v2/veille
+  fi
+fi
+# Les réglages de l'envoi sur Proton : ceux de la v1 (même compte, même session), sans ses dossiers.
+CONF_V1=/home/amend/.config/amend-proton.conf
+CONF_V2=/home/amend/.config/amend-v2-proton.conf
+if [[ ! -e "$CONF_V2" && -r "$CONF_V1" ]]; then
+  grep -vE '^[[:space:]]*(export[[:space:]]+)?(DEST|PROTON_DEST)=' "$CONF_V1" > "$CONF_V2"
+  chown amend:amend "$CONF_V2"
+  chmod 600 "$CONF_V2"
+fi
+for u in amend-v2-sauvegarde.service amend-v2-sauvegarde.timer amend-v2-essai-restauration.service amend-v2-proton.service amend-v2-proton.timer; do
+  install -m 644 "$V2PROD/$u" "/etc/systemd/system/$u"
+done
 # Le service du serveur de la v2 (dépendance à PostgreSQL, 10/11/2026) : pris en
 # compte à son prochain redémarrage, que fait chaque déploiement de la v2.
 install -m 644 "$V2PROD/amend-v2.service" /etc/systemd/system/amend-v2.service
@@ -39,11 +59,12 @@ install -m 644 "$V2PROD/amend-v2.service" /etc/systemd/system/amend-v2.service
 # première installation de la v2, et ses changements n'étaient ni posés ni signalés).
 install -m 644 "$V2PROD/amend-v2-collab.service" /etc/systemd/system/amend-v2-collab.service
 systemctl daemon-reload
-systemctl enable --now amend-maj.timer amend-v2-sauvegarde.timer
+systemctl enable --now amend-maj.timer amend-v2-sauvegarde.timer amend-v2-proton.timer
 
 echo "→ première sauvegarde de la base de la v2, puis essai de restauration"
 systemctl start amend-v2-sauvegarde.service || { echo "✗ la sauvegarde a échoué : journalctl -u amend-v2-sauvegarde -n 30"; exit 1; }
 bash "$V2PROD/restaurer.sh" --essai | { grep -v NOTICE || true; }
+ls -la /opt/amend/sauvegardes-v2/courante
 
 echo "→ premier passage (déploie main s'il ne l'est pas encore)"
 systemctl start amend-maj.service || { echo "✗ le premier passage a échoué : journalctl -u amend-maj -n 50"; exit 1; }
