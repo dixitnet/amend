@@ -64,6 +64,10 @@ test('sans mot de passe : page, configuration (dev fermé), HSTS, noindex', asyn
   // En-têtes de sécurité (10/11/2026), à travers Caddy.
   assert.equal(r.headers.get('x-frame-options'), 'DENY')
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff')
+  // Les réponses de y/hub aussi, posées par Caddy (audit complet du 04/12/2026).
+  const collab = await fetch(`${BASE}/collaboration/ws/v1/amend/sonde`)
+  assert.equal(collab.headers.get('x-content-type-options'), 'nosniff')
+  assert.equal(collab.headers.get('referrer-policy'), 'same-origin')
   const api = await fetch(`${BASE}/api/config`)
   assert.equal(api.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'")
   const conf = await api.json()
