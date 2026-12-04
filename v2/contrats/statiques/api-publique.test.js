@@ -42,7 +42,7 @@ export function exporte(exports, sousChemin) {
   return cles.some((cle) => {
     if (!cle.includes('*')) return cle === sousChemin
     const [avant, apres] = cle.split('*')
-    return sousChemin.startsWith(avant) && sousChemin.endsWith(apres) && sousChemin.length >= cle.length - 1
+    return sousChemin.startsWith(avant) && sousChemin.endsWith(apres) && sousChemin.length >= cle.length
   })
 }
 
@@ -54,6 +54,7 @@ test('le découpage des chemins et la lecture des exports', () => {
   assert.ok(exporte(ex, '.'))
   assert.ok(exporte(ex, './style.css'))
   assert.ok(exporte(ex, './styles/bouton.css'))
+  assert.ok(!exporte(ex, './styles/'), 'le joker demande au moins un caractère')
   assert.ok(!exporte(ex, './src/index.js'))
   assert.ok(!exporte(ex, './dist/blocknote.js'))
   assert.ok(exporte(undefined, '.'))

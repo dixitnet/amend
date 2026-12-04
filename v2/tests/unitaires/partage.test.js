@@ -80,6 +80,11 @@ test('adresse de courriel : normalisée ; refusée avec un code', () => {
     assert.equal(adresseCourriel(m).code, 'courriel-invalide', JSON.stringify(m))
 })
 
+test('une adresse refuse les contrôles et les signes invisibles (04/12/2026)', () => {
+  for (const c of ['a\u0000b@x.fr', 'a\u200Bb@x.fr', 'a\u202Eb@x.fr', 'a@x\u00AD.fr'])
+    assert.deepEqual(adresseCourriel(c), { ok: false, code: 'courriel-invalide' }, JSON.stringify(c))
+})
+
 test('une adresse refuse les points mal placés', () => {
   for (const c of ['a..b@x.fr', '.a@x.fr', 'a.@x.fr', 'a@x..fr', 'a@.x.fr'])
     assert.deepEqual(adresseCourriel(c), { ok: false, code: 'courriel-invalide' }, c)

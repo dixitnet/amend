@@ -749,8 +749,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const services = {
     comptes: await ouvrirComptes(CONF.postgres),
     commentaires: await ouvrirCommentaires(CONF.postgres),
-    courrier: creerCourrier({ cle: CONF.mailgunCle, domaine: CONF.mailgunDomaine, expediteur: CONF.expediteur }),
+    // Hors développement (`V2_DEV=1`), le texte d'un courrier ne va jamais au journal.
+    courrier: creerCourrier({
+      cle: CONF.mailgunCle,
+      domaine: CONF.mailgunDomaine,
+      expediteur: CONF.expediteur,
+      journalComplet: CONF.dev,
+    }),
   }
+  if (!CONF.dev && !(CONF.mailgunCle && CONF.mailgunDomaine))
+    console.error(
+      '[serveur] clé ou domaine de Mailgun absent : aucun courrier ne partira (liens de connexion, invitations)',
+    )
   const serveur = creerServeur(CONF, services)
   // Les modèles qui ont quitté le code deviennent des modèles de l'instance,
   // avant d'ouvrir le service (12/11/2026, docs/v2-modeles-pdf-plan.md).

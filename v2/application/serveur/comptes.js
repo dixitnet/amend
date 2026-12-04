@@ -177,7 +177,14 @@ export function creerComptes({
     const jeton = await comptes.creerJeton(courriel, document, dureeMs)
     const lien = `${CONF.adresse}/api/connexion/${jeton}`
     const m = courrierSimple(titre, intro, libelleLien, lien)
-    await courrier.envoyer({ a: courriel, sujet, texte: m.texte, html: m.html })
+    try {
+      await courrier.envoyer({ a: courriel, sujet, texte: m.texte, html: m.html })
+    } catch (e) {
+      // Un lien que personne n'a reçu ne reste pas valable, et ne compte pas dans la limite des
+      // liens de l'adresse (audit complet du 04/12/2026, Serveur A7 et A8).
+      await comptes.retirerJeton(jeton).catch(() => {})
+      throw e
+    }
   }
 
   /** Le rôle effectif d'une personne sur un document, et ses capacités

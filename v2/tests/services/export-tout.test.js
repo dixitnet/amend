@@ -131,6 +131,10 @@ t3('export : Markdown, images, blocs, index, document vide, corbeille, accents e
     },
   )
   await interne.ecrireTexte(livre, ecrireBlocs(BLOCS), pers.id)
+  // Un document d'équipe : pas de propriétaire nommé, l'index nomme l'équipe.
+  const equipe = await comptes.creerEquipe('Éditions de la mer', pers.id)
+  const deLEquipe = id('equipe')
+  await comptes.creerDocumentEquipe(deLEquipe, equipe, pers.id, 'À plusieurs')
   await interne.ecrireTexte(
     corbeille,
     ecrireBlocs([{ id: 'c1', type: 'paragraph', content: 'Supprimé mais gardé.' }]),
@@ -152,7 +156,7 @@ t3('export : Markdown, images, blocs, index, document vide, corbeille, accents e
   assert.equal(r.code, 0, r.erreur)
   assert.match(r.sortie, /✓ export des documents : \d+ exporté\(s\), \d+ en erreur/)
   // Rien du contenu dans les journaux.
-  assert.doesNotMatch(r.sortie + r.erreur, /Chapitre|cafe|Zoé|Éte|mer|plage/)
+  assert.doesNotMatch(r.sortie + r.erreur, /Chapitre|cafe|Zoé|Éte|mer|plage|plusieurs/)
   console.log('   ', r.sortie.trim())
 
   const dir = join(dossier, 'export')
@@ -166,6 +170,9 @@ t3('export : Markdown, images, blocs, index, document vide, corbeille, accents e
   assert.equal(par[vide].erreur, undefined, 'un document vide n’est pas une erreur')
   assert.equal(par[vide].signes, 0)
   assert.equal(par[livre].proprietaires.length, 1)
+  assert.equal(par[livre].equipe, undefined)
+  assert.deepEqual(par[deLEquipe].proprietaires, [])
+  assert.deepEqual(par[deLEquipe].equipe, { id: equipe, nom: 'Éditions de la mer' })
 
   // Un dossier par document, à son titre.
   // (Un autre document de même titre, resté d'un passage précédent, allonge le nom de l'identifiant entier.)

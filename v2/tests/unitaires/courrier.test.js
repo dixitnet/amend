@@ -16,3 +16,25 @@ test('courrier : une adresse en .invalid ne part jamais, même avec une clé', a
   await c.envoyer({ a: 'quelqu.un@exemple.fr', sujet: 's', texte: 't', html: 'h' })
   assert.equal(appels.length, 1, 'une vraie adresse part')
 })
+
+test('courrier sans clé : le texte (et son lien) va au journal en développement seulement ; en ligne, l’objet seul (04/12/2026)', async () => {
+  const lignes = []
+  const [log, error] = [console.log, console.error]
+  console.log = (...a) => lignes.push(a.join(' '))
+  console.error = (...a) => lignes.push(a.join(' '))
+  try {
+    const m = { a: 'paule@exemple.fr', sujet: 'Votre lien', texte: 'https://exemple.fr/api/connexion/JETON', html: '' }
+    const dev = creerCourrier({ expediteur: 'x <x@y.fr>' })
+    await dev.envoyer(m)
+    assert.match(lignes.join('\n'), /JETON/, 'en développement, on lit le lien au journal')
+    lignes.length = 0
+    const enLigne = creerCourrier({ expediteur: 'x <x@y.fr>', journalComplet: false })
+    await enLigne.envoyer(m)
+    assert.equal(enLigne.envoyes.length, 1)
+    assert.match(lignes.join('\n'), /clé de Mailgun absente : Votre lien/)
+    assert.doesNotMatch(lignes.join('\n'), /JETON|paule@/, 'ni le lien ni l’adresse')
+  } finally {
+    console.log = log
+    console.error = error
+  }
+})

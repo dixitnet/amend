@@ -51,7 +51,7 @@ function noms(o, t) {
     const id = u16(o, d + 6)
     const longueur = u16(o, d + 8)
     const debut = chaines + u16(o, d + 10)
-    if (debut + longueur > o.length) continue
+    if (debut + longueur > t.debut + t.longueur) continue
     let texte = ''
     if (plateforme === 3 || plateforme === 0)
       for (let k = 0; k + 1 < longueur; k += 2) texte += String.fromCharCode(u16(o, debut + k))

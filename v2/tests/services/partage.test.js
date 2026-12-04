@@ -197,6 +197,30 @@ test('courrier d’invitation : objet avec le titre, « Nom (adresse) » dans le
   assert.equal((m.html.match(/<a /g) || []).length, 1, 'un seul lien')
 })
 
+test('connexion : si le courrier ne part pas, « courrier non envoyé » (pas une erreur interne), et le lien ne reste pas (04/12/2026)', async () => {
+  const a = adresse('lien-perdu')
+  const envoyer = courrier.envoyer
+  courrier.envoyer = async () => {
+    throw Object.assign(new Error('Mailgun : 500'), { code: 'courrier-non-envoye' })
+  }
+  const silence = console.error
+  console.error = () => {}
+  try {
+    // Plus de fois que la limite des liens par adresse : un lien jamais parti ne compte pas.
+    for (let i = 0; i < 7; i++) {
+      const r = await appel('POST', '/api/connexion', { corps: { courriel: a } })
+      assert.equal(r.statut, 502)
+      assert.equal(r.json.code, 'courrier-non-envoye')
+    }
+  } finally {
+    courrier.envoyer = envoyer
+    console.error = silence
+  }
+  assert.equal(await comptes.jetonsRecents(a, 3600_000), 0, 'aucun lien valable que personne n’a reçu')
+  const r = await appel('POST', '/api/connexion', { corps: { courriel: a } })
+  assert.equal(r.statut, 200, 'le courrier reparti, la demande passe')
+})
+
 test('invitation : si le courrier ne part pas, l’invitation n’est pas créée ; elle l’est sinon (18/11/2026)', async () => {
   const paule = await personne('Paule echec')
   const { json: doc } = await appel('POST', '/api/documents', { cookie: paule.cookie, corps: {} })

@@ -75,12 +75,15 @@ export function supprimeACheval(tr) {
 export const extensionLimitesDuSuivi = createExtension(({ options }) => {
   const actif = options.actif ?? (() => false)
   const refuser = options.refuser ?? (() => {})
-  const non = (code) => (refuser(code), true)
-  let dernier = 0
-  const nonSansRepeter = (code) => {
-    const maintenant = Date.now()
-    if (maintenant - dernier > 1000) refuser(code)
-    dernier = maintenant
+  // Un refus se dit une fois par seconde au plus, pour chaque raison : une touche maintenue (Retour
+  // arrière en début de paragraphe) empilait sinon autant de messages que de répétitions (cinq à
+  // l'écran, les autres en file ; reproduit le 04/12/2026, audit complet, BlockNote 14).
+  const horloge = options.horloge ?? Date.now
+  const derniers = new Map()
+  const non = (code) => {
+    const maintenant = horloge()
+    if (maintenant - (derniers.get(code) ?? 0) > 1000) refuser(code)
+    derniers.set(code, maintenant)
     return true
   }
   const suppression =
@@ -118,7 +121,7 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
           },
         },
         // Toute autre voie (saisie composée, dictée, dépôt, commande).
-        filterTransaction: (tr) => !(actif() && supprimeACheval(tr) && nonSansRepeter(A_CHEVAL)),
+        filterTransaction: (tr) => !(actif() && supprimeACheval(tr) && non(A_CHEVAL)),
       }),
     ],
   }

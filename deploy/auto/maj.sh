@@ -74,7 +74,10 @@ if (( V1 || V2 )); then
   if [[ "$(git show origin/livraison:COMMIT 2>/dev/null)" == "$CIBLE" ]]; then
     LIVRAISON=origin/livraison
   else
-    ATTENTE=/tmp/amend-livraison-attente
+    # Fichier posé par l'installeur (audit du 04/12/2026 : plus de nom fixe dans /tmp) ; l'ancien
+    # emplacement sert tant que l'installeur n'a pas été relancé.
+    ATTENTE=/opt/amend/deploiement-auto.attente
+    [[ -w "$ATTENTE" ]] || ATTENTE=/tmp/amend-livraison-attente
     read -r A_CIBLE A_DEPUIS < "$ATTENTE" 2>/dev/null || { A_CIBLE=""; A_DEPUIS=0; }
     if [[ "$A_CIBLE" != "$CIBLE" ]]; then
       echo "$CIBLE $(date +%s)" > "$ATTENTE"
@@ -91,14 +94,25 @@ echo "→ déploiement automatique de $(git log --oneline -1 "$CIBLE")${LIVRAISO
 echo "$CIBLE $ENV1 $ENV2 encours" > "$ETAT"
 # Le service installé doit être celui du dépôt (limites de mémoire et de
 # disque, 10/11/2026) : seul root peut le remettre à jour.
+A_INSTALLER=""
 for u in deploy/auto/amend-maj.service deploy/auto/amend-maj.timer \
   v2/exploitation/prod/amend-v2-sauvegarde.service v2/exploitation/prod/amend-v2-sauvegarde.timer \
   v2/exploitation/prod/amend-v2-essai-restauration.service \
   v2/exploitation/prod/amend-v2-proton.service v2/exploitation/prod/amend-v2-proton.timer \
   v2/exploitation/prod/amend-v2.service v2/exploitation/prod/amend-v2-collab.service; do
-  cmp -s "$APP/$u" "/etc/systemd/system/$(basename "$u")" ||
-    echo "⚠ $(basename "$u") a changé dans le dépôt : sudo bash deploy/auto/installer.sh (une fois)"
+  cmp -s "$APP/$u" "/etc/systemd/system/$(basename "$u")" || A_INSTALLER+=" $(basename "$u")"
 done
+# Une ligne au journal ne suffit pas (audit du 04/12/2026) : un courriel, une fois par commit
+# (ce passage-ci est le seul qui déploie ce commit).
+if [[ -n "$A_INSTALLER" ]]; then
+  echo "⚠ services à remettre à jour :$A_INSTALLER : sudo bash deploy/auto/installer.sh (une fois)"
+  [[ -f "$ALERTER" ]] && bash "$ALERTER" "des services installés ne sont plus ceux du dépôt ($(git log --format=%h -1 "$CIBLE"))" \
+    "Le déploiement automatique continue, mais ces fichiers de service ont changé dans le dépôt et seul root peut les poser :
+$A_INSTALLER
+
+À faire une fois, sur le VPS :
+cd /opt/amend/app && sudo bash deploy/auto/installer.sh" || true
+fi
 
 
 # Lance un déploiement ; s'il échoue, prévient les administrateurs par courriel

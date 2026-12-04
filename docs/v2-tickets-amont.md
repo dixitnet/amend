@@ -17,6 +17,7 @@ Chaque ticket est écrit en anglais, sur les versions installées le 11/11/2026,
 | 7   | yjs/y-prosemirror                               | les remplacements sont découpés au caractère (question, pas un défaut)                                                                                                                     | **prêt**                   | reproduit sur la démo ; captures                                                                                                                                                                  |
 | 8   | yjs/y-prosemirror                               | commentaire sur #245 : avec les suggestions affichées, la frappe directe au contact d'une suggestion s'y mêle (attribution à la mauvaise personne, suggestion effacée par un remplacement) | **à vérifier sur la démo** | reproduit dans amend.ink (montage de l'exemple `12-multi-doc-versioning` de BlockNote, `viewSuggestions` et frappe permise), essai du 12/11/2026 ; pas encore rejoué sur la démo de y-prosemirror |
 | 9   | yjs/yjs                                         | une exception pendant le nettoyage d'une transaction rend le document muet                                                                                                                 | **prêt**                   | cas minimal sans éditeur (`v2/contrats/statiques/correctifs-yjs.test.js`, second test), rc.29 et rc.30                                                                                            | 03/12/2026 |
+| 10  | yjs/yjs                                         | `DiffRenderer` : retirer une mise en forme en voyant les corrections fait perdre un caractère par marqueur à l'affichage | **prêt** (04/12/2026) |
 
 Non préparés, et pourquoi :
 
@@ -441,4 +442,32 @@ Wrap the cleanup in `try { … } finally { … }` so that the queue is always re
 ```
 
 The Yjs test suite passes with this change (rc.29, 338 tests).
+````
+
+---
+
+## 10. Yjs 14 : `DiffRenderer`, une mise en forme retirée en voyant les corrections fait perdre un caractère par marqueur
+
+Dépôt : https://github.com/yjs/yjs. Constaté le 24/11/2026 (rc.29, rc.30) ; le texte n'était jusqu'ici que dans `docs/v2-veille.md` (audit complet du 04/12/2026). Chez nous : `v2/adaptateurs/blocknote/correctif-forme.js`, à retirer quand l'amont est corrigé (réexamen au plus tard le 13/12/2026).
+
+**Titre** : `DiffRenderer: removing a format with suggestionMode = false drops one character per format marker from the rendered delta`
+
+**Corps** :
+
+````markdown
+### Summary
+
+With a `DiffRenderer` over a base doc and a suggestion doc, and `suggestionMode = false`, removing a format on the suggestion doc (`applyDelta` with a retain carrying `{ bold: null }`) makes the renderer's `'change'` event carry the ids of the deleted `ContentFormat` items of the base doc. `typeApplyRendererChange` renders each of them as `delete: 1`, so the maintained `ytype.delta` cache loses one character per marker and keeps `attribution.format`, while `toDeltaDeep({ renderer })` is correct.
+
+### Versions
+
+`@y/y` 14.0.0-rc.29 and 14.0.0-rc.30.
+
+### Effect
+
+In an editor bound to the rendered delta, one letter disappears at each edge of the passage whose format was removed, and the passage stays marked as a format change. The document itself is right: everything comes back after a reload.
+
+### Reproduction
+
+Yjs alone, no editor. (À joindre au dépôt du ticket : le script minimal tiré du dernier test de `v2/tests/unitaires/correctif-forme.test.js` ; le dépôt d'amend.ink est privé.)
 ````

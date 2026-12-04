@@ -76,7 +76,6 @@ export {
   blancsDuBloc,
   retraitsDuStyle,
   grilleEnLignes,
-  margeBasPourLignesEnBriques,
   gabaritEnLignes,
   STYLES_MESURES,
 } from './miseEnPageLignes.js'

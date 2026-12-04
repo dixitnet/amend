@@ -35,7 +35,16 @@ import { serviceCommentaires, envoyerImage } from './commentaires.js'
 import { nomsAdemander } from './nomsAuteurs.js'
 import { useVolets } from './volets.js'
 import { useMargo } from './margo.js'
-import { t, nomsAvecMargo, couleurDe, envoyerJson, compteDe, boutonGauche, seDeconnecter } from './commun.js'
+import {
+  t,
+  nomsAvecMargo,
+  nomsPourLEditeur,
+  couleurDe,
+  envoyerJson,
+  compteDe,
+  boutonGauche,
+  seDeconnecter,
+} from './commun.js'
 import { MARGO_EN_COURS, MARGO_ARRET, morceauxDeMargo } from './textesMargo.js'
 import { useSaisie, useConfirmation } from './fenetres.jsx'
 import { useExport } from './useExport.jsx'
@@ -566,7 +575,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           langueDocument={LANGUE_DOCUMENT_PAR_DEFAUT}
           nomAccessible={t('document.zoneEdition', { id: docId })}
           mode={mode}
-          nomsDe={nomsAvecMargo}
+          nomsDe={nomsPourLEditeur}
           commentaires={commentaires}
           surSuggestions={avecSuggestions ? setSuggestions : undefined}
           // Au format S, un clic sur une carte de commentaire mène au passage : le tiroir se ferme pour qu'on le voie (Sylvain, 15/11/2026).

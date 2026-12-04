@@ -110,14 +110,6 @@ function styleDe(modele, nom) {
 }
 
 /**
- * Ce que la grille impose à la page d'un modèle en lignes.
- * @param {object} modele  voir `gabaritEnLignes`
- * @returns {{ pas: number, lignes: number, hauteurTexte: number, margeBas: number, descenteFolio: number }}
- *   le pas (pt), le nombre de lignes par page, la hauteur de la zone de texte (pt), la marge de pied obtenue (mm)
- *   et la descente du numéro de page sous la zone de texte (mm : un pas). Un modèle impossible lève une erreur
- *   de code `modele-impossible` (raisons : `valeur`, `interligne`, `lignes`, `folio`, `enTete`).
- */
-/**
  * La marge de pied (mm, arrondie à 0,1 mm vers le bas) qui laisse exactement `lignes` lignes à la page d'un
  * modèle en briques : pour reprendre un modèle enregistré avec un nombre de lignes par page (avant le 30/11/2026).
  */
@@ -125,6 +117,14 @@ export function margeBasPourLignesEnBriques({ page, marges, grille: g }, lignes)
   return Math.floor((page.hauteur - marges.haut - (lignes * g.interligne) / PT_PAR_MM) * 10) / 10
 }
 
+/**
+ * Ce que la grille impose à la page d'un modèle en lignes.
+ * @param {object} modele  voir `gabaritEnLignes`
+ * @returns {{ pas: number, lignes: number, hauteurTexte: number, margeBas: number, descenteFolio: number }}
+ *   le pas (pt), le nombre de lignes par page, la hauteur de la zone de texte (pt), la marge de pied obtenue (mm)
+ *   et la descente du numéro de page sous la zone de texte (mm : un pas). Un modèle impossible lève une erreur
+ *   de code `modele-impossible` (raisons : `valeur`, `interligne`, `lignes`, `folio`, `enTete`).
+ */
 export function grilleEnLignes(modele) {
   const { page, marges, grille: g } = modele
   // Une valeur non numérique (NaN, chaîne, absente) ferait passer du NaN dans le gabarit (audit partiel du 27/11/2026 :

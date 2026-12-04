@@ -911,6 +911,29 @@ async function curseurDe(page, motif) {
   await attendre(500)
 }
 
+test('Corriger : une touche maintenue sur un geste refusé ne donne qu’un message (audit complet du 04/12/2026)', async () => {
+  const p = await ouvrir('Paule', docTest('touche-maintenue'))
+  await p.click('.bn-editor')
+  await p.keyboard.type('Premier paragraphe.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Second.')
+  await choisirMode(p, 'Corriger')
+  await p.locator('.bn-editor .bn-inline-content').nth(1).click()
+  await p.keyboard.press('Home')
+  await attendre(300)
+  // La répétition du clavier : quinze « touche enfoncée » en une demi-seconde.
+  for (let i = 0; i < 15; i++) {
+    await p.keyboard.down('Backspace')
+    await attendre(33)
+  }
+  await p.keyboard.up('Backspace')
+  await p.getByText('ne peut pas franchir la fin d’un paragraphe').first().waitFor()
+  await attendre(400)
+  assert.equal(await p.getByText('ne peut pas franchir la fin d’un paragraphe').count(), 1, 'un seul message')
+  assert.equal(await p.locator('.bn-editor .bn-inline-content').count(), 2, 'les deux paragraphes sont restés')
+  await p.context().close()
+})
+
 // 03/12/2026 : une saisie composée (touche morte « ^ » puis « o », dictée, clavier d'un téléphone)
 // ne passe ni par les touches ni par la frappe ordinaire : en Corriger, sur une sélection à cheval,
 // elle supprimait les paragraphes sélectionnés, lignes vides comprises.

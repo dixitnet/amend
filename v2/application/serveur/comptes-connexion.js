@@ -88,13 +88,20 @@ export function creerConnexion(ctx) {
         if (!inscriptions.essayer(origine, nouvelle)) return err(res, 429, 'trop-de-demandes')
       }
       const doc = document ? await comptes.document(document) : null
-      await envoyerLien(a.courriel, doc ? doc.id : null, {
-        dureeMs: DUREE_LIEN_CONNEXION_MS,
-        sujet: t('courriel.connexion.sujet'),
-        titre: t('courriel.connexion.titre'),
-        intro: t('courriel.connexion.intro'),
-        libelleLien: t('courriel.connexion.lien'),
-      })
+      try {
+        await envoyerLien(a.courriel, doc ? doc.id : null, {
+          dureeMs: DUREE_LIEN_CONNEXION_MS,
+          sujet: t('courriel.connexion.sujet'),
+          titre: t('courriel.connexion.titre'),
+          intro: t('courriel.connexion.intro'),
+          libelleLien: t('courriel.connexion.lien'),
+        })
+      } catch (e) {
+        // Le courrier n'est pas parti : on le dit, comme pour une invitation (pas une erreur interne).
+        if (e?.code !== 'courrier-non-envoye') throw e
+        console.error('courrier de connexion :', e.message)
+        return err(res, 502, 'courrier-non-envoye')
+      }
       return ok(res)
     }
     // Le lien du courrier ne consomme rien : une passerelle de messagerie qui le
