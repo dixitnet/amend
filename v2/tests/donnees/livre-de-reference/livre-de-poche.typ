@@ -17,6 +17,7 @@
 #let amend-tableau(corps) = layout(size => { let h = measure(block(width: size.width, corps)).height; if h + amend-pas <= 420pt { amend-entier(corps) } else { v(amend-pas / 2); corps; context { let y = here().position().y - 12.4mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } } })
 #show table: it => amend-tableau(it)
 #show table.cell: set par(justify: false)
+#show table.cell: set text(size: 8.5pt)
 #let amend-filet = cmyk(0%, 0%, 0%, 100%)
 #show quote.where(block: true): it => amend-brique(0pt, 0pt, 0pt, { set text(size: 9.5pt, weight: "regular", style: "normal"); set par(justify: true, first-line-indent: 0pt); pad(left: 4mm, align(left, it.body)) })
 #show link: set text(fill: cmyk(0%, 0%, 0%, 100%))
