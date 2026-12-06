@@ -81,6 +81,7 @@ import { TYPE_TABLE } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
 import { dateDuJour, typographier, nfc, compter as compterTextes } from '../../domaine/index.js'
 import { TYPE_NOTE, EVENEMENT_NOTE } from '../../extensions/note/index.js'
+import { notesDe, rangDeLAppel, allerALaNote, ecrireLaNote } from './notes.js'
 import { extensionTypographie } from '../../extensions/typographie/index.js'
 import { extensionLimitesDuSuivi } from '../../extensions/limites-du-suivi/index.js'
 import { extensionGardeSuggestions } from '../../extensions/garde-suggestions/index.js'
@@ -455,10 +456,14 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {{ exposant?: { libelle: string, picto: any }, table?: { titre: string, description: string, profondeur: string, niveaux?: Record<number, string>, picto: any }, titre?: { titre: string, description: string, picto: any }, sousTitre?: { titre: string, description: string, picto: any }, legende?: { titre: string, description: string, picto: any } }} [p.textes]
  *   libellés et pictos de nos ajouts (exposant, surlignage, note, table des matières, titres, « Aa » du
  *   format S), donnés par l'application ; doit être stable (il entre dans l'éditeur à sa création)
- * @param {(note: { texte: string, nouvelle: boolean, lectureSeule: boolean,
+ * @param {(note: { texte: string, nouvelle: boolean, lectureSeule: boolean, rang?: number,
  *   enregistrer: (texte: string) => void, retirer: (() => void) | null, fermer: () => void } | null) => void} [p.surNote]
  *   une note de bas de page à lire, écrire ou retirer (12/11/2026) : l'application
- *   ouvre sa fenêtre ; doit être stable
+ *   ouvre sa fenêtre, ou son onglet « Notes » sur la note de ce `rang` (un appel cliqué) ; doit être stable
+ * @param {(notes: { liste: Array<{ texte: string, etat: 'ajout' | 'suppression' | null }>, lectureSeule: boolean,
+ *   allerA: (rang: number) => void, ecrire: (rang: number, ancien: string, texte: string) => boolean }) => void} [p.surNotes]
+ *   les notes du document, dans l'ordre du texte, tenues à jour (onglet « Notes », 06/12/2026) ; `ecrire` typographie
+ *   le texte, retire la note s'il est vide, et rend faux quand la note a changé entre-temps ; doit être stable
  * @param {(compte: { total: { signes: number, mots: number }, selection: { signes: number, mots: number } | null }) => void} [p.surCompte]
  *   les signes (espaces compris) et les mots du texte de base, et de la
  *   sélection quand il y en a une (bandeau, 12/11/2026) ; doit être stable
@@ -499,6 +504,7 @@ export function EditeurCollaboratif({
   emplacementBarre = null,
   televerser,
   surNote,
+  surNotes,
   surCompte,
 }) {
   // Le lecteur ne reçoit pas les suggestions ; les autres les ont dans tous
@@ -979,6 +985,7 @@ export function EditeurCollaboratif({
       surNoteActuel.current?.({
         texte,
         nouvelle: false,
+        rang: rangDeLAppel(editeur, e.target),
         // En Corriger, le texte d'une note ne se modifie pas : Yjs 14 ne sait
         // pas accepter une seule proposition d'attribut (veille, 12/11/2026) ;
         // on commente l'appel. Ajouter ou supprimer une note reste possible.
@@ -991,6 +998,35 @@ export function EditeurCollaboratif({
     dom.addEventListener(EVENEMENT_NOTE, ouvrir)
     return () => dom.removeEventListener(EVENEMENT_NOTE, ouvrir)
   }, [editeur, editeur.domElement, typo, rendreLaMain])
+  // La liste des notes (onglet « Notes », 06/12/2026), tenue à jour comme le plan. Le texte d'une note se
+  // modifie en Éditer seulement : pas en Lire, ni en Corriger (voir plus haut), ni devant l'historique.
+  useEffect(() => {
+    if (!surNotes) return undefined
+    let precedent = ''
+    let attente
+    const allerA = (rang) => allerALaNote(editeur, rang)
+    const ecrire = (rang, ancien, texte) => ecrireLaNote(editeur, rang, ancien, typo(texte))
+    const signaler = () => {
+      const liste = notesDe(editeur)
+      const lectureSeule = mode !== 'editer' || historique
+      const empreinte = JSON.stringify([liste, lectureSeule])
+      if (empreinte === precedent) return
+      precedent = empreinte
+      surNotes({ liste, lectureSeule, allerA, ecrire })
+    }
+    // Après le rendu : les appels se lisent à l'écran.
+    const bientot = () => {
+      clearTimeout(attente)
+      attente = setTimeout(signaler, 0)
+    }
+    bientot()
+    const arreter = editeur.onChange(bientot)
+    return () => {
+      arreter()
+      clearTimeout(attente)
+    }
+  }, [editeur, editeur.domElement, surNotes, mode, typo, historique])
+
   /** Une nouvelle note, posée à la fin de la sélection du moment. */
   const nouvelleNote = useCallback(() => {
     surNoteActuel.current?.({

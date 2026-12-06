@@ -424,7 +424,7 @@ test('« /date » insère la date du jour, AAAA-MM-JJ', async () => {
   await page.context().close()
 })
 
-test('notes de bas de page : « /note », texte typographié, modification au clic, retrait, curseur rendu au texte', async () => {
+test('notes de bas de page : « /note », texte typographié, modification et retrait dans l’onglet « Notes », curseur rendu au texte', async () => {
   const page = await pageEcriture('notes')
   const notes = () =>
     page.evaluate(() =>
@@ -446,16 +446,26 @@ test('notes de bas de page : « /note », texte typographié, modification au cl
     'typographie française',
   )
   assert.equal(await texte(page), 'La ville existe.')
-  // Modifier au clic ; vider la note la retire.
+  // Un clic sur l'appel ouvre le volet droit sur l'onglet « Notes » (Sylvain, 06/12/2026) : la note s'y modifie,
+  // Entrée l'enregistre ; la vider la retire, et l'onglet disparaît avec la dernière note.
   await page.locator('.bn-editor [data-amend-note]').click()
-  await fenetre.getByRole('textbox', { name: 'Texte de la note' }).fill('Note corrigée.')
-  await fenetre.getByRole('button', { name: 'Enregistrer' }).click()
+  const onglet = page.getByRole('tab', { name: 'Notes' })
+  await onglet.waitFor()
+  assert.equal(await onglet.getAttribute('aria-selected'), 'true')
+  assert.equal(await page.getByRole('dialog').count(), 0, 'plus de fenêtre pour une note existante')
+  assert.equal(await onglet.locator('.mantine-Indicator-indicator').count(), 0, 'pas de nombre sur l’onglet')
+  const champ = page.getByRole('textbox', { name: 'Texte de la note 1' })
+  await champ.fill("Note corrigée : c'est tout.")
+  await champ.press('Enter')
   await attendre(300)
-  assert.deepEqual(await notes(), ['Note corrigée.'])
-  await page.locator('.bn-editor [data-amend-note]').click()
-  await fenetre.getByRole('button', { name: 'Supprimer la note' }).click()
+  assert.deepEqual(await notes(), [`Note corrigée${String.fromCodePoint(0xa0)}: c’est tout.`], 'typographiée')
+  // Le numéro amène le texte à l'appel.
+  await page.getByRole('button', { name: 'Aller à la note 1 dans le texte' }).click()
+  await champ.fill('')
+  await champ.press('Enter')
   await attendre(300)
   assert.deepEqual(await notes(), [])
+  await onglet.waitFor({ state: 'detached' })
   assert.equal(await texte(page), 'La ville existe.', 'le texte autour reste intact')
   await page.context().close()
 })
