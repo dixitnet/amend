@@ -192,6 +192,16 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
     .click()
   await ligne(/^Titre 2\s*belle page \(page de droite\) · 11 pt/).waitFor()
   await page.getByText(/son blanc avant se compte depuis la première ligne de la page/).waitFor()
+  // Il est alors en haut de sa page : dans l'aperçu comme dans le PDF, son complément passe sous lui (06/12/2026).
+  await page.locator('.amend-apercu [data-ouvert][data-titre][data-en-haut]').waitFor()
+  assert.equal(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.amend-apercu [data-ouvert]')).paddingTop),
+    '0px',
+  )
+  // Un titre dans le fil (le titre 3 de la page courante) garde son complément au-dessus.
+  await ligne(/^Titre 3\s/).click()
+  await page.locator('.amend-apercu [data-ouvert][data-titre]:not([data-en-haut])').waitFor()
+  await ligne(/^Titre 2\s/).click()
   // Le numéro de page se règle alors pour ce niveau aussi ; les en-têtes ont leur allure.
   await ligne(/^Numéros de page/).click()
   await page.getByRole('switch', { name: 'Numéro de page sur une page ouverte par un titre 2' }).waitFor()
