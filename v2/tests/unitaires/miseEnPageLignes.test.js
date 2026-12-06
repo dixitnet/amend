@@ -172,15 +172,10 @@ test('le gabarit en lignes : la brique, les blancs en lignes, les titres mesuré
     /#let amend-bibliographie\(corps\) = amend-brique\(0pt, 0pt, 0pt, .*hanging-indent: 5mm\); align\(left, par\(corps\)\)/,
   )
   // Images et tableaux : un nombre entier de lignes.
-  assert.match(g, /#show image: it => amend-entier\(it, blanc: 0, haut: true\)\n/)
-  // Un tableau : d'un seul tenant s'il tient dans la page, sinon coupé, la suite recalée sur la grille (06/12/2026).
-  assert.match(g, /#let amend-tableau\(corps\) = layout\(size => /)
-  // La condition : le tableau et sa ligne de blanc tiennent dans la hauteur de texte de la page.
-  const hauteur = grilleEnLignes(MODELE_EN_LIGNES).hauteurTexte
-  assert.ok(
-    g.includes(`if h + amend-pas <= ${hauteur}pt { amend-entier(corps) } else { v(amend-pas / 2); corps; `),
-    'la condition de coupure',
-  )
+  assert.match(g, /#show image: it => amend-entier\(it\)\n/)
+  // Un tableau : il se coupe d'une page à l'autre, la suite recalée sur la grille (06/12/2026).
+  assert.ok(g.includes('#let amend-tableau(corps) = { v(amend-pas / 2); corps; context { '), 'une demi-ligne avant')
+  assert.doesNotMatch(g, /amend-tableau\(corps\) = layout/)
   // Le recalage : jusqu'à la ligne suivante de la grille, à une demi-ligne au moins du tableau.
   assert.ok(
     g.includes(
@@ -352,6 +347,11 @@ test('reprise : la citation à gauche d’un texte justifié devient justifiée,
   const sans = avec({})
   delete sans.styles.citation
   assert.equal(citationSelonLeTexte(sans), null)
+})
+
+test('les cellules d’un tableau : la césure du modèle (Sylvain, 06/12/2026)', () => {
+  assert.match(gabaritEnLignes(MODELE_EN_LIGNES), /^#show table\.cell: set text\(hyphenate: true\)$/m)
+  assert.doesNotMatch(gabaritEnLignes(avec({ cesure: false })), /#show table\.cell: set text\(hyphenate/)
 })
 
 test('les cellules d’un tableau : un point de moins que le texte courant (Sylvain, 06/12/2026)', () => {
