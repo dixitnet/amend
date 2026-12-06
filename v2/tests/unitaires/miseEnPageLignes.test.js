@@ -357,4 +357,5 @@ test('reprise : la citation à gauche d’un texte justifié devient justifiée,
 test('les cellules d’un tableau : un point de moins que le texte courant (Sylvain, 06/12/2026)', () => {
   assert.match(gabaritEnLignes(MODELE_EN_LIGNES), /^#show table\.cell: set text\(size: 10pt\)$/m)
   assert.match(gabaritEnLignes(avec({ 'grille.corps': 12.5 })), /^#show table\.cell: set text\(size: 11\.5pt\)$/m)
+  assert.match(gabaritEnLignes(avec({ 'grille.corps': 12.25 })), /^#show table\.cell: set text\(size: 11\.25pt\)$/m)
 })
