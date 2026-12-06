@@ -82,6 +82,11 @@
   text-wrap: balance;
   padding-top: calc(var(--amend-complement) * 1px);
 }
+/* Un titre premier de sa page : le complément passe sous lui (comme le gabarit Typst, 06/12/2026). */
+.amend-apercu-bloc[data-titre][data-en-haut] {
+  padding-top: 0;
+  padding-bottom: calc(var(--amend-complement) * 1px);
+}
 .amend-apercu-bloc[data-gras],
 .amend-apercu [data-gras] {
   font-weight: bold;

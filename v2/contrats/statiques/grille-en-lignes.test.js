@@ -169,6 +169,30 @@ test('numéros de page (30/11/2026) : un premier numéro à −1 ; zéro et moin
   }
 })
 
+test('pas de numéro sur la page qui porte le titre du livre (06/12/2026), en bas comme en haut ; les autres le gardent', async () => {
+  for (const position of ['bas-centre', 'haut-exterieur']) {
+    const m = structuredClone(MODELE_EN_LIGNES)
+    m.folio = { ...m.folio, position, depart: 1 }
+    m.enTete = { ...m.enTete, gauche: 'rien', droite: 'rien' }
+    const source =
+      gabaritTypst(m, { langue: 'fr' }) +
+      `#"Mentions."\n\n#pagebreak()\n\n#amend-titre[#"Petit conte"]\n\n#amend-sous-titre[#"Essai"]\n\n#pagebreak()\n\n#"Texte."\n`
+    const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+    const dossier = mkdtempSync(join(tmpdir(), 'folio-titre-'))
+    try {
+      writeFileSync(join(dossier, 'a.pdf'), pdf)
+      const x = execFileSync('pdftotext', ['-layout', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+      const numeros = x
+        .split('\f')
+        .slice(0, 3)
+        .map((page) => page.match(/\b\d+\b/)?.[0] ?? '')
+      assert.deepEqual(numeros, ['1', '', '3'], position)
+    } finally {
+      rmSync(dossier, { recursive: true, force: true })
+    }
+  }
+})
+
 test('le contrôle mord : un bloc de cinq points glissé dans le livre met la suite hors grille', async () => {
   const fausse =
     gabaritTypst(MODELE_EN_LIGNES, { titre: 'Essai', langue: 'fr' }) +
@@ -319,4 +343,155 @@ test('un tableau qui ne tient pas dans le bas de la page y commence et se coupe 
     wasm: wasm(),
   })
   assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-'))
+})
+
+// Les exceptions de haut de page (Sylvain, 06/12/2026 : « créer des exceptions de haut de page pour gérer les
+// titres et autres styles », « 1 à 5, le blanc avant reste »). Tout est mesuré par Typst : `haut(nom)` est la
+// position d'un repère, en lignes depuis le haut de la zone de texte.
+const mesures = (m, corps) =>
+  `#context { let haut(nom) = (query(label(nom)).first().location().position().y - ${m.marges.haut}mm) / ${grille(m).pas}pt; ` +
+  `let page(nom) = query(label(nom)).first().location().page(); ` +
+  `let egal(a, b, message) = assert(calc.abs(a - b) < 0.02, message: message + " : " + str(calc.round(a, digits: 2)) + " au lieu de " + str(calc.round(b, digits: 2))); ` +
+  `${corps} }\n`
+const compilerAvec = (m, livre, corps) =>
+  compilerPdf(
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+      livre +
+      controle(m).replace('reperes.len() > 40', 'reperes.len() > 0') +
+      mesures(m, corps),
+    { polices: polices(m), wasm: wasm() },
+  )
+const uneLigne = '#metadata(none)<repere>#"Une ligne."\n\n'
+const marque = (nom) => `#metadata(none)<${nom}>`
+
+test('haut de page, titre dans le fil : il commence sur la première ligne, son blanc et son complément passent dessous', async () => {
+  // Le titre 3 du modèle d'essai : une ligne et demie avant, une demi-ligne après, 13 pt (deux lignes de 14).
+  const m = MODELE_EN_LIGNES
+  const n = m.grille.lignes
+  const titre = (nom) => `#heading(level: 3)[${marque(nom)}#"Intertitre"]\n\n`
+  const livre =
+    uneLigne.repeat(3) +
+    titre('milieu') +
+    `${marque('apres-milieu')}${uneLigne}` +
+    uneLigne.repeat(n - 8) +
+    // La page est pleine : le titre suivant tombe en haut de la page 2 ; un autre, après un saut de page.
+    titre('pousse') +
+    `${marque('apres-pousse')}${uneLigne}` +
+    `#pagebreak()\n\n` +
+    titre('saute') +
+    `${marque('apres-saute')}${uneLigne}`
+  await compilerAvec(
+    m,
+    livre,
+    // Au milieu : le complément est au-dessus du titre (il ne commence pas sur une ligne). En haut : sur la première.
+    `assert(calc.abs(haut("milieu") - calc.round(haut("milieu"))) > 0.02, message: "au milieu de la page, le complément est au-dessus"); ` +
+      `assert(page("pousse") == 2 and page("saute") == 3, message: "pages des titres : " + str(page("pousse")) + ", " + str(page("saute"))); ` +
+      `egal(haut("pousse"), 0, "titre poussé en haut de page"); egal(haut("saute"), 0, "titre après un saut de page"); ` +
+      // La hauteur occupée ne change pas : au milieu, quatre lignes ; en haut, trois (Typst y retire la ligne
+      // entière de blanc avant, comme avant ce lot), la demi-ligne et le complément sous le titre.
+      `egal(haut("apres-pousse"), 3, "texte sous le titre poussé"); egal(haut("apres-saute"), 3, "texte sous le titre après un saut"); ` +
+      `egal(haut("apres-milieu"), 7, "texte sous le titre du milieu")`,
+  )
+})
+
+test('haut de page, titre qui ouvre sa page : le blanc avant reste, deux titres d’une et de deux lignes commencent à la même hauteur', async () => {
+  // Le titre 1 (treize lignes avant) et le titre 2 (cinq) du modèle d'essai ouvrent en belle page.
+  const m = MODELE_EN_LIGNES
+  const long = 'Un titre long, qui passe sur deux lignes dans un format aussi étroit que celui de ce livre'
+  const livre =
+    `#heading(level: 1)[${marque('un-court')}#"Partie"]\n\n${uneLigne}` +
+    `#heading(level: 1)[${marque('un-long')}#"${long}, et plus encore s’il le faut"]\n\n${uneLigne}` +
+    `#heading(level: 2)[${marque('deux-court')}#"Chapitre"]\n\n${marque('sous-court')}${uneLigne}` +
+    `#heading(level: 2)[${marque('deux-long')}#"${long}"]\n\n${marque('sous-long')}${uneLigne}`
+  await compilerAvec(
+    m,
+    livre,
+    `egal(haut("un-court"), 13, "titre 1 d'une ligne"); egal(haut("un-long"), 13, "titre 1 de deux lignes"); ` +
+      `egal(haut("deux-court"), 5, "titre 2 d'une ligne"); egal(haut("deux-long"), 5, "titre 2 de deux lignes"); ` +
+      // Cinq lignes avant, le titre (une ou deux lignes), quatre après.
+      `egal(haut("sous-court"), 10, "texte sous le titre 2 d'une ligne"); egal(haut("sous-long"), 11, "texte sous le titre 2 de deux lignes")`,
+  )
+})
+
+test('haut de page, titre et sous-titre du livre : le blanc avant reste, le complément passe dessous', async () => {
+  // Le titre du modèle d'essai : cinq lignes avant, 20 pt (deux lignes de 14), une après ; le sous-titre, 14 pt
+  // (deux lignes), quatre après. Le sous-titre n'est pas en haut de page : son complément reste au-dessus de lui.
+  const m = MODELE_EN_LIGNES
+  const { pas } = grille(m)
+  const complement = (2 * pas - m.styles.sousTitre.corps * m.grille.hauteurTitre) / pas
+  const livre =
+    `#amend-titre[${marque('titre')}#"Petit conte"]\n\n#amend-sous-titre[${marque('sous-titre')}#"Un essai"]\n\n${marque('texte')}${uneLigne}` +
+    `#pagebreak()\n\n#amend-sous-titre[${marque('seul')}#"Un sous-titre seul"]\n\n${uneLigne}`
+  await compilerAvec(
+    m,
+    livre,
+    `egal(haut("titre"), 5, "titre du livre"); egal(haut("sous-titre"), ${8 + complement}, "sous-titre"); egal(haut("texte"), 14, "texte"); ` +
+      `egal(haut("seul"), 0, "sous-titre en haut de page, sans blanc avant")`,
+  )
+})
+
+test('haut de page, citation, légende et bibliographie : la demi-ligne avant passe après', async () => {
+  const m = {
+    ...MODELE_EN_LIGNES,
+    styles: { ...MODELE_EN_LIGNES.styles, bibliographie: { corps: 10, blancAvant: 0.5, blancApres: 0.5 } },
+  }
+  const n = m.grille.lignes
+  const blocs = {
+    citation: (nom) => `#quote(block: true)[${marque(nom)}#"Une citation."]\n\n`,
+    legende: (nom) => `#amend-legende[${marque(nom)}#"Une légende."]\n\n`,
+    bibliographie: (nom) => `#amend-bibliographie[${marque(nom)}#"Ascher, François."]\n\n`,
+  }
+  for (const [sorte, bloc] of Object.entries(blocs)) {
+    const livre =
+      uneLigne.repeat(2) +
+      bloc('milieu') +
+      `${marque('apres-milieu')}${uneLigne}` +
+      uneLigne.repeat(n - 5) +
+      bloc('pousse') +
+      `${marque('apres-pousse')}${uneLigne}` +
+      `#pagebreak()\n\n` +
+      bloc('saute') +
+      `${marque('apres-saute')}${uneLigne}`
+    const apres = 2
+    // Dans la bibliographie (un paragraphe explicite, pour le retrait suspendu), Typst rend la position du
+    // repère au pied de sa ligne : une ligne plus bas que pour les autres (mesuré le 06/12/2026).
+    const pied = sorte === 'bibliographie' ? 1 : 0
+    await compilerAvec(
+      m,
+      livre,
+      `egal(haut("milieu"), ${2.5 + pied}, "${sorte} au milieu de la page"); ` +
+        `assert(page("pousse") == 2 and page("saute") == 3, message: "${sorte}, pages : " + str(page("pousse")) + ", " + str(page("saute"))); ` +
+        `egal(haut("pousse"), ${pied}, "${sorte} poussée en haut de page"); egal(haut("saute"), ${pied}, "${sorte} après un saut de page"); ` +
+        `egal(haut("apres-pousse"), ${apres}, "texte sous la ${sorte} poussée"); egal(haut("apres-saute"), ${apres}, "texte sous la ${sorte} après un saut"); ` +
+        `egal(haut("apres-milieu"), 4, "texte sous la ${sorte} du milieu")`,
+    )
+  }
+})
+
+test('haut de page, tableau : pas de demi-ligne avant lui ; ailleurs, elle y est', async () => {
+  const m = MODELE_EN_LIGNES
+  const n = m.grille.lignes
+  const tableau = (nom) =>
+    `#table(columns: (auto, auto), stroke: 0.5pt + amend-filet, inset: 6pt, [${marque(nom)}#"Année"], [#"Titre"], [#"1967"], [#"Petit conte"])\n\n`
+  // Trois tableaux : au milieu d'une page, poussé en haut de la suivante par une page pleine, après un saut de page.
+  const livre =
+    uneLigne.repeat(2) +
+    tableau('milieu') +
+    `${marque('apres-milieu')}${uneLigne}` +
+    `#pagebreak()\n\n` +
+    uneLigne.repeat(n) +
+    tableau('pousse') +
+    uneLigne +
+    `#pagebreak()\n\n` +
+    tableau('saute') +
+    uneLigne
+  // Le repère est dans la première cellule : sous le filet, à la marge intérieure de la cellule (6 pt).
+  const marge = 6 / grille(m).pas
+  await compilerAvec(
+    m,
+    livre,
+    `egal(haut("milieu"), 2.5 + ${marge}, "tableau au milieu de la page"); ` +
+      `assert(page("pousse") == 3 and page("saute") == 4, message: "pages des tableaux : " + str(page("pousse")) + ", " + str(page("saute"))); ` +
+      `egal(haut("pousse"), ${marge}, "tableau poussé en haut de page"); egal(haut("saute"), ${marge}, "tableau après un saut de page")`,
+  )
 })

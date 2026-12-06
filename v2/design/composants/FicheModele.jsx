@@ -119,6 +119,7 @@ function PageApercu({ plan, grille, ouvert, police }) {
         key={i}
         className="amend-apercu-bloc"
         data-titre={b.sorte === 'titre' ? '' : undefined}
+        data-en-haut={b.enHaut ? '' : undefined}
         data-ouvert={b.cle === ouvert ? '' : undefined}
         data-gras={b.gras ? '' : undefined}
         data-italique={b.italique ? '' : undefined}

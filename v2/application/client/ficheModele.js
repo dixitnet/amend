@@ -293,11 +293,15 @@ export function planDePage(modele, vue) {
     const mesure = STYLES_MESURES.includes(nom)
     const b = blancsDuBloc(st.blancAvant, st.blancApres, ouvre)
     const ajoute = demiLigneAjoutee(st.blancAvant, st.blancApres) ? 0.5 : 0
+    // Premier de sa page (il l'ouvre, ou rien ne le précède) : en haut de page, le complément d'un titre passe
+    // sous lui, comme dans le PDF (Sylvain, 06/12/2026) ; son blanc avant reste au-dessus.
+    const enHaut = ouvre || blocs.length === 0
     blanc(ajoute, true)
     blanc(b.dehors + b.dedans - ajoute)
     blocs.push({
       sorte: mesure ? 'titre' : 'brique',
       cle: nom,
+      enHaut: mesure && enHaut,
       texte: contenu,
       police: st.police || texte.police,
       corps: st.corps,
