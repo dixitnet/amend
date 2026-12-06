@@ -667,7 +667,7 @@
         "pied": "Le nombre de lignes par page vient de la marge de pied\u00A0: autant de lignes entières qu’il en tient, le reste s’ajoute au pied.",
         "pas": "L’interligne du texte est le pas de la grille\u00A0: toutes les lignes du livre s’y posent.",
         "alinea": "L’alinéa sert aussi de retrait à la citation et de retrait suspendu à la bibliographie.",
-        "enTetes": "L’en-tête se pose à une ligne blanche du texte. Il n’y en a pas sur une page d’ouverture.",
+        "enTetes": "L’en-tête se pose à une ligne blanche du texte. Il n’y en a pas sur une page d’ouverture ni sur celle du titre du livre.",
         "titre": "Sur une ligne, ce titre occupe {une, plural, one {# ligne} other {# lignes}} de la grille\u202F; sur deux lignes, {deux, plural, one {# ligne} other {# lignes}}.",
         "brique": "Chaque ligne de ce style occupe une ligne de la grille.",
         "ouvre": "Ce titre ouvre une page\u00A0: son blanc avant se compte depuis la première ligne de la page.",
