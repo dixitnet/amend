@@ -306,7 +306,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
         : 'footer: none') +
       ', ' +
       (enHaut
-        ? `header: context { let p = here().page(); ${blanche}${pageDeTitre}${ouverture}` +
+        ? `header: context { let p = here().page(); ${blanche}${f.position === 'haut-exterieur' ? pageDeTitre : ''}${ouverture}` +
           `if not blanche { ` +
           (f.position === 'haut-exterieur'
             ? `if not page-de-titre and ${folioVisible} { place(${cote} + bottom, ${folio}) }; `
