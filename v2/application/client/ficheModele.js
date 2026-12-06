@@ -364,7 +364,8 @@ export function planDePage(modele, vue) {
     marges: { haut: marges.haut, gauche: marges.interieure, droite: marges.exterieure },
     pas: g.interligne,
     corps: g.corps,
-    lignes: g.lignes,
+    // Le nombre de lignes se déduit de la marge de pied (30/11/2026) : il n'est plus dans le modèle.
+    lignes: grille(modele).lignes,
     police: texte.police,
     // Toutes les polices de la page, pour les charger à l'écran.
     polices: [...new Set([texte.police, ...blocs.map((b) => b.police).filter(Boolean)])],

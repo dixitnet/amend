@@ -163,6 +163,16 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
   await page.getByRole('option', { name: 'À droite' }).click()
   await ligne(/^Titre 3\s*Inter, 13 pt, italique, à droite · 1\s½ avant, ½ après/).waitFor()
   await page.locator('.amend-apercu [data-ouvert][data-droite]').waitFor()
+  // Le numéro de page réglé en bas est sous le texte, à une ligne blanche (Sylvain, 06/12/2026 : il paraissait en haut).
+  const sousLeTexte = await page.evaluate(() => {
+    const zone = document.querySelector('.amend-apercu-zone').getBoundingClientRect()
+    const numero = document.querySelector('.amend-apercu-hors-texte[data-place="bas"]').getBoundingClientRect()
+    return (numero.top - zone.bottom) / numero.height
+  })
+  assert.ok(
+    Math.abs(sousLeTexte - 1) < 0.05,
+    `le numéro de page n’est pas sur la deuxième ligne sous le texte (${sousLeTexte})`,
+  )
   // Au format S, pas d'aperçu (Sylvain, 27/11/2026) : la fiche seule, sans défilement de côté.
   const ecran = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
