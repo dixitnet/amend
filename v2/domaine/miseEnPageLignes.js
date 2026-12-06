@@ -257,6 +257,9 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `let blanche = query(<amend-fin>).any(f => f.location().page() == p - 1) and ` +
     `query(<amend-debut>).any(d => d.location().page() == p + 1) and ` +
     `not query(<amend-debut>).any(d => d.location().page() == p); `
+  // La page qui porte le titre du livre (style « Titre ») n'a pas de numéro (Sylvain, 06/12/2026 : « pas de
+  // numéro de page sur une page avec le style "titre" »), comme dans l'aperçu de la fiche.
+  const pageDeTitre = `let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); `
   const ouvertePar = (n) => `query(heading.where(level: ${n}, outlined: true)).any(h => h.location().page() == p)`
   const ouverture = `let ouverture = ${ouvertePar(1)}; ` + (ouvre2 ? `let ouverture2 = ${ouvertePar(2)}; ` : '')
   const folio = `counter(page).display()`
@@ -298,14 +301,16 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
       `margin: (top: ${mm(marges.haut)}, bottom: ${mm(margeBas)} - ${pt(JEU)}, inside: ${mm(marges.interieure)}, outside: ${mm(marges.exterieure)}), ` +
       `footer-descent: amend-pas + ${pt(JEU)}, header-ascent: amend-pas, ` +
       (enBas
-        ? `footer: context { let p = here().page(); ${blanche}${ouverture}` +
-          `if not blanche and ${folioVisible} { align(${f.position === 'bas-centre' ? 'center' : cote} + top, ${folio}) } }`
+        ? `footer: context { let p = here().page(); ${blanche}${pageDeTitre}${ouverture}` +
+          `if not blanche and not page-de-titre and ${folioVisible} { align(${f.position === 'bas-centre' ? 'center' : cote} + top, ${folio}) } }`
         : 'footer: none') +
       ', ' +
       (enHaut
-        ? `header: context { let p = here().page(); ${blanche}${ouverture}` +
+        ? `header: context { let p = here().page(); ${blanche}${pageDeTitre}${ouverture}` +
           `if not blanche { ` +
-          (f.position === 'haut-exterieur' ? `if ${folioVisible} { place(${cote} + bottom, ${folio}) }; ` : '') +
+          (f.position === 'haut-exterieur'
+            ? `if not page-de-titre and ${folioVisible} { place(${cote} + bottom, ${folio}) }; `
+            : '') +
           (avecEnTete
             ? `if not ${pageOuverte} { let c = if calc.odd(p) { ${courant(enTete.droite, enTete.texteDroite)} } else { ${courant(enTete.gauche, enTete.texteGauche)} }; ` +
               `if c != none { align(center, ${texteEnTete}) } }`
@@ -373,7 +378,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     // Un blanc et le séparateur de scène : une ligne de la grille, vide ou portant un signe centré.
     `#let amend-blanc = ${ligneVide}`,
     `#let amend-separateur = ${signe ? `block(width: ${PLEINE_LARGEUR}, align(center, ${chaineTypst(signe)}))` : ligneVide}`,
-    `#let amend-titre(corps) = ${titreMesure('titre', 'corps')}`,
+    `#let amend-titre(corps) = ${titreMesure('titre', '[#metadata(none)<amend-page-de-titre>#corps]')}`,
     `#let amend-sous-titre(corps) = ${titreMesure('sousTitre', 'corps')}`,
     `#let amend-legende(corps) = ${brique('legende', 'corps')}`,
     `#let amend-bibliographie(corps) = ${brique('bibliographie', 'corps')}`,

@@ -169,6 +169,30 @@ test('numéros de page (30/11/2026) : un premier numéro à −1 ; zéro et moin
   }
 })
 
+test('pas de numéro sur la page qui porte le titre du livre (06/12/2026), en bas comme en haut ; les autres le gardent', async () => {
+  for (const position of ['bas-centre', 'haut-exterieur']) {
+    const m = structuredClone(MODELE_EN_LIGNES)
+    m.folio = { ...m.folio, position, depart: 1 }
+    m.enTete = { ...m.enTete, gauche: 'rien', droite: 'rien' }
+    const source =
+      gabaritTypst(m, { langue: 'fr' }) +
+      `#"Mentions."\n\n#pagebreak()\n\n#amend-titre[#"Petit conte"]\n\n#amend-sous-titre[#"Essai"]\n\n#pagebreak()\n\n#"Texte."\n`
+    const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+    const dossier = mkdtempSync(join(tmpdir(), 'folio-titre-'))
+    try {
+      writeFileSync(join(dossier, 'a.pdf'), pdf)
+      const x = execFileSync('pdftotext', ['-layout', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+      const numeros = x
+        .split('\f')
+        .slice(0, 3)
+        .map((page) => page.match(/\b\d+\b/)?.[0] ?? '')
+      assert.deepEqual(numeros, ['1', '', '3'], position)
+    } finally {
+      rmSync(dossier, { recursive: true, force: true })
+    }
+  }
+})
+
 test('le contrôle mord : un bloc de cinq points glissé dans le livre met la suite hors grille', async () => {
   const fausse =
     gabaritTypst(MODELE_EN_LIGNES, { titre: 'Essai', langue: 'fr' }) +

@@ -1,6 +1,6 @@
 #set document(title: "Petit conte immoral", author: "Ada")
 #let amend-pas = 12pt
-#set page(width: 108mm, height: 178mm, margin: (top: 12.4mm, bottom: 17.433mm - 0.1pt, inside: 15mm, outside: 11mm), footer-descent: amend-pas + 0.1pt, header-ascent: amend-pas, footer: context { let p = here().page(); let blanche = query(<amend-fin>).any(f => f.location().page() == p - 1) and query(<amend-debut>).any(d => d.location().page() == p + 1) and not query(<amend-debut>).any(d => d.location().page() == p); let ouverture = query(heading.where(level: 1, outlined: true)).any(h => h.location().page() == p); if not blanche and true { align(center + top, counter(page).display()) } }, header: none)
+#set page(width: 108mm, height: 178mm, margin: (top: 12.4mm, bottom: 17.433mm - 0.1pt, inside: 15mm, outside: 11mm), footer-descent: amend-pas + 0.1pt, header-ascent: amend-pas, footer: context { let p = here().page(); let blanche = query(<amend-fin>).any(f => f.location().page() == p - 1) and query(<amend-debut>).any(d => d.location().page() == p + 1) and not query(<amend-debut>).any(d => d.location().page() == p); let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); let ouverture = query(heading.where(level: 1, outlined: true)).any(h => h.location().page() == p); if not blanche and not page-de-titre and true { align(center + top, counter(page).display()) } }, header: none)
 #set text(font: ("EB Garamond",), size: 9.5pt, weight: "regular", style: "normal", lang: "fr", top-edge: amend-pas, bottom-edge: "baseline", fill: cmyk(0%, 0%, 0%, 100%))
 #set par(justify: true, leading: 0pt, spacing: 0pt, first-line-indent: (amount: 4mm, all: true))
 #set block(spacing: 0pt)
@@ -26,7 +26,7 @@
 #show outline.entry.where(level: 1): set text(weight: "bold")
 #let amend-blanc = block(width: 100%, height: amend-pas, breakable: false)
 #let amend-separateur = block(width: 100%, height: amend-pas, breakable: false)
-#let amend-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 15pt, weight: "bold", style: "normal", top-edge: 17.25pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, corps) })
+#let amend-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 15pt, weight: "bold", style: "normal", top-edge: 17.25pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, [#metadata(none)<amend-page-de-titre>#corps]) })
 #let amend-sous-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 11pt, weight: "regular", style: "italic", top-edge: 12.65pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, corps) })
 #let amend-legende(corps) = amend-brique(0pt, 0pt, 12pt, { set text(size: 8pt, weight: "regular", style: "italic"); set par(justify: false, first-line-indent: 0pt); align(center, corps) })
 #let amend-bibliographie(corps) = amend-brique(0pt, 0pt, 0pt, { set text(size: 9.5pt, weight: "regular", style: "normal"); set par(justify: false, first-line-indent: 0pt, hanging-indent: 4mm); align(left, par(corps)) })

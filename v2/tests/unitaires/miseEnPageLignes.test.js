@@ -359,3 +359,11 @@ test('les cellules d’un tableau : un point de moins que le texte courant (Sylv
   assert.match(gabaritEnLignes(avec({ 'grille.corps': 12.5 })), /^#show table\.cell: set text\(size: 11\.5pt\)$/m)
   assert.match(gabaritEnLignes(avec({ 'grille.corps': 12.25 })), /^#show table\.cell: set text\(size: 11\.25pt\)$/m)
 })
+
+test('la page du titre du livre n’a pas de numéro (Sylvain, 06/12/2026)', () => {
+  const g = gabaritEnLignes(MODELE_EN_LIGNES)
+  assert.match(g, /#let amend-titre\(corps\) = .*\[#metadata\(none\)<amend-page-de-titre>#corps\]/)
+  assert.match(g, /footer: context \{.*if not blanche and not page-de-titre and /)
+  const enHaut = gabaritEnLignes(avec({ 'folio.position': 'haut-exterieur' }))
+  assert.match(enHaut, /header: context \{.*if not page-de-titre and .*place\(/)
+})
