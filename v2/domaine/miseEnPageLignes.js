@@ -15,6 +15,7 @@
 //    au-dessus : sa dernière ligne est sur la grille. Il ne se coupe pas.
 // 4. Une image, un tableau occupent un nombre entier de lignes (un tableau, une
 //    ligne de blanc comprise ; une image, sans ligne de blanc, calée en haut : 30/11/2026).
+//    Un tableau plus haut que la page se coupe, et la suite est ramenée sur la grille (06/12/2026).
 // 5. La page se règle en lignes : la marge de pied s'en déduit ; l'en-tête et
 //    le numéro de page sont à une ligne blanche du texte.
 //
@@ -197,7 +198,7 @@ const TOLERANCE = 0.001
  */
 export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = {}) {
   const { page, marges, grille: g } = modele
-  const { pas, margeBas } = grilleEnLignes(modele)
+  const { pas, margeBas, hauteurTexte } = grilleEnLignes(modele)
   const texte = { police: '', alinea: 0, ...styleDe(modele, 'texte') }
   const c = { debut: 'belle-page', ...modele.chapitre }
   const c2 = { debut: 'continuer', ...modele.ouverture2 }
@@ -345,7 +346,18 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
       `let reste = (calc.ceil(h / amend-pas - ${TOLERANCE}) + blanc) * amend-pas - h; ` +
       `if haut { pad(bottom: reste, corps) } else { pad(top: reste / 2, bottom: reste / 2, corps) } }))`,
     `#show image: it => amend-entier(it, blanc: 0, haut: true)`,
-    `#show table: it => amend-entier(it)`,
+    // Un tableau plus haut que la page ne peut pas rester d'un seul tenant : il déborderait sur la marge et le
+    // folio, sa fin perdue (thèse de 354 pages, p. 113 ; Sylvain, 06/12/2026 : « il devrait être coupé et
+    // continuer sur la page suivante », en-tête non répété, « recalage pour l'alignement »). Celui-là seul se coupe,
+    // entre deux lignes ou dans une cellule ; une demi-ligne de blanc avant, puis un bloc vide ramène la suite
+    // sur la ligne suivante de la grille, à une demi-ligne au moins du tableau (sa hauteur se lit à la position
+    // où il tombe : un bloc de hauteur donnée, pas un `v`, dont la position ne se stabilise pas).
+    `#let amend-tableau(corps) = layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
+      `if h + amend-pas <= ${pt(hauteurTexte)} { amend-entier(corps) } else { v(amend-pas / 2); corps; ` +
+      `context { let y = here().position().y - ${mm(marges.haut)}; ` +
+      `let n = calc.ceil((y + amend-pas / 2) / amend-pas - ${TOLERANCE}); ` +
+      `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } } })`,
+    `#show table: it => amend-tableau(it)`,
     // Un tableau : ses cellules ne sont pas justifiées, et ses filets sont noirs, comme le texte (Sylvain,
     // 30/11/2026 : « 1 + traits en noir ») ; l'export y renvoie (`amend-filet`).
     `#show table.cell: set par(justify: false)`,

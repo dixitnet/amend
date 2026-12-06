@@ -262,3 +262,37 @@ test('une page est pleine : la dernière ligne de la grille est prise, que la pa
     },
   )
 })
+
+test('un tableau plus haut que la page se coupe et continue page suivante ; la suite revient sur la grille (06/12/2026)', async () => {
+  const m = MODELE_EN_LIGNES
+  const cellule = (i) =>
+    `[#"Zones recouvertes de bâtiments ou d’autres types de constructions, ligne ${i}"], [#"Sols nus, ligne ${i}"]`
+  const lignes = Array.from({ length: 40 }, (_, i) => cellule(i)).join(', ')
+  const livre =
+    p() +
+    `#table(columns: (auto, auto), stroke: 0.5pt + amend-filet, inset: 6pt, ` +
+    `[#metadata(none)<premiere>#"Sols artificialisés"], [#"Sols non artificialisés"], ${lignes}, ` +
+    `[#metadata(none)<derniere>#"Dernière ligne"], [#"Fin"])\n\n` +
+    `#amend-legende[#"Tableau : une légende."]\n\n` +
+    Array.from({ length: 45 }, () => p()).join('') +
+    // Un tableau court, après : il reste d'un seul tenant, comme avant.
+    `#table(columns: (auto, auto), stroke: 0.5pt + amend-filet, inset: 6pt, [#metadata(none)<court-debut>#"Année"], [#"Titre"], [#metadata(none)<court-fin>#"1967"], [#"Petit conte"])\n\n` +
+    p()
+  // Le contrôle, en Typst : la fin du tableau est plus loin que son début, et dans la zone de texte de sa page
+  // (elle ne déborde ni sur la marge ni sur le folio) ; tout paragraphe qui suit commence sur la grille.
+  const { pas, lignes: parPage } = grille(m)
+  const controleDuTableau =
+    `#context { let a = query(<premiere>).first().location(); let z = query(<derniere>).first().location(); ` +
+    `assert(z.page() > a.page(), message: "le tableau n'est pas coupé"); ` +
+    `assert(z.position().y < ${m.marges.haut}mm + ${parPage * pas}pt, message: "la fin du tableau déborde de la zone de texte"); ` +
+    `assert(query(<court-debut>).first().location().page() == query(<court-fin>).first().location().page(), message: "un tableau court est coupé"); ` +
+    `let reperes = query(<repere>); assert(reperes.len() > 40, message: "repères absents"); ` +
+    `for r in reperes { let n = (r.location().position().y - ${m.marges.haut}mm) / ${pas}pt; ` +
+    `assert(calc.abs(n - calc.round(n)) < 0.01, message: "hors grille après le tableau, page " + str(r.location().page())) } }\n`
+  const pdf = await compilerPdf(gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) + livre + controleDuTableau, {
+    polices: polices(m),
+    wasm: wasm(),
+  })
+  assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-'))
+  assert.ok(pages(pdf) >= 4)
+})

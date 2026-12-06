@@ -174,7 +174,15 @@ test('NAS : le tirage range données et secrets de la v2 chez lui, signale la co
   chmodSync(ssh, 0o755)
   const tirer = (plus = {}) =>
     spawnSync('bash', [join(PROD, '../nas/tirer-sauvegarde-v2.sh')], {
-      env: { ...process.env, AMEND_V2_SAUVEGARDE_CONF: '/dev/null', HOTE: 'faux', DEST: nas, SSH_CMD: ssh, ...plus },
+      env: {
+        ...process.env,
+        AMEND_V2_SAUVEGARDE_CONF: '/dev/null',
+        HOTE: 'faux',
+        DEST: nas,
+        SSH_CMD: ssh,
+        JOUR_SEMAINE: '5',
+        ...plus,
+      },
       encoding: 'utf8',
     })
   const r = tirer({ HORODATAGE: '20261204-040000' })
