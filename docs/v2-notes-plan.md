@@ -64,7 +64,11 @@ Non tranchés, donc faits comme proposé : une note proposée à l'ajout ou à l
 - Les notes en marge, alignées en face de leur appel : il faut gérer les chevauchements quand plusieurs notes se suivent, et cela ne tient ni au format M à l'étroit ni au format S.
 - Les notes en bas de page à l'écran : l'éditeur n'a pas de pages.
 
+### Mesuré (06/12/2026, environnement de développement, Chromium, 400 notes collées)
+
+- Frappe dans le texte, l'onglet ouvert : 26 ms par signe, comme l'onglet fermé (28 ms). Avant correction, 195 ms : la liste se redessinait à chaque frappe ; elle n'est plus refaite que si les notes changent.
+- Ouvrir l'onglet sur une note depuis son appel : 0,85 s. Enregistrer une note modifiée : 0,4 s.
+
 ### Reste à vérifier
 
-- Un document à plusieurs centaines de notes (thèse) : temps de mise à jour de la liste à la frappe.
 - Le défilement vers un appel situé dans un tableau ou un bloc replié.
