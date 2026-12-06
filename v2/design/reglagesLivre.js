@@ -76,6 +76,8 @@ const STYLES = [
   'bibliographie',
   'legende',
 ]
+/** Les quatre alignements, offerts à chaque style, texte courant compris (Sylvain, 06/12/2026). */
+const ALIGNEMENTS = ['justifie', 'gauche', 'droite', 'centre']
 const reglagesDuStyle = (nom) => [
   // Sa police, ou celle du texte (valeur vide) : Sylvain, 27/11/2026, « ajouter le choix de police ».
   { cle: `styles.${nom}.police`, groupe: 'styles', type: 'police', herite: true },
@@ -85,7 +87,7 @@ const reglagesDuStyle = (nom) => [
     groupe: 'styles',
     type: 'booleen',
   })),
-  { cle: `styles.${nom}.alignement`, groupe: 'styles', type: 'choix', options: ['gauche', 'centre'] },
+  { cle: `styles.${nom}.alignement`, groupe: 'styles', type: 'choix', options: ALIGNEMENTS },
   blanc(`styles.${nom}.blancAvant`),
   blanc(`styles.${nom}.blancApres`),
 ]
@@ -103,7 +105,7 @@ const REGLABLES = [
   { cle: 'styles.texte.police', groupe: 'texte', type: 'police' },
   { cle: 'grille.corps', groupe: 'texte', type: 'nombre', unite: 'pt', min: 5, max: 96, pas: 0.5 },
   { cle: 'grille.interligne', groupe: 'texte', type: 'nombre', unite: 'pt', min: 5, max: 96, pas: 0.1 },
-  { cle: 'styles.texte.alignement', groupe: 'texte', type: 'choix', options: ['justifie', 'gauche'] },
+  { cle: 'styles.texte.alignement', groupe: 'texte', type: 'choix', options: ALIGNEMENTS },
   // L'alinéa sert aussi de retrait à la citation et de retrait suspendu à la bibliographie.
   { cle: 'styles.texte.alinea', groupe: 'texte', type: 'nombre', unite: 'mm', min: 0, max: 50, pas: 0.5 },
   { cle: 'cesure', groupe: 'texte', type: 'booleen' },
@@ -295,7 +297,7 @@ export const REGLAGES_LIVRE = {
           italique: false,
           capitales: false,
           petitesCapitales: false,
-          alignement: 'gauche',
+          alignement: 'justifie',
           blancAvant: 0,
           blancApres: 0,
         },
@@ -467,7 +469,7 @@ export const REGLAGES_LIVRE = {
             italique: false,
             capitales: false,
             petitesCapitales: false,
-            alignement: 'gauche',
+            alignement: 'justifie',
             blancAvant: 0,
             blancApres: 0,
           },
@@ -637,7 +639,7 @@ export const REGLAGES_LIVRE = {
             italique: false,
             capitales: false,
             petitesCapitales: false,
-            alignement: 'gauche',
+            alignement: 'justifie',
             blancAvant: 0,
             blancApres: 0,
           },
@@ -806,7 +808,7 @@ export const REGLAGES_LIVRE = {
             italique: false,
             capitales: false,
             petitesCapitales: false,
-            alignement: 'gauche',
+            alignement: 'justifie',
             blancAvant: 0,
             blancApres: 0,
           },
@@ -976,7 +978,7 @@ export const REGLAGES_LIVRE = {
             italique: false,
             capitales: false,
             petitesCapitales: false,
-            alignement: 'gauche',
+            alignement: 'justifie',
             blancAvant: 0.5,
             blancApres: 0.5,
           },
