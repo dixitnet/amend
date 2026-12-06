@@ -174,7 +174,10 @@ test('le gabarit en lignes : la brique, les blancs en lignes, les titres mesuré
   // Images et tableaux : un nombre entier de lignes.
   assert.match(g, /#show image: it => amend-entier\(it\)\n/)
   // Un tableau : il se coupe d'une page à l'autre, la suite recalée sur la grille (06/12/2026).
-  assert.ok(g.includes('#let amend-tableau(corps) = { v(amend-pas / 2); corps; context { '), 'une demi-ligne avant')
+  assert.ok(
+    g.includes('#let amend-tableau(corps) = { v(amend-pas / 2, weak: true); corps; context { '),
+    'une demi-ligne avant, que Typst retire en haut de page',
+  )
   assert.doesNotMatch(g, /amend-tableau\(corps\) = layout/)
   // Le recalage : jusqu'à la ligne suivante de la grille, à une demi-ligne au moins du tableau.
   assert.ok(
@@ -366,4 +369,41 @@ test('la page du titre du livre n’a pas de numéro (Sylvain, 06/12/2026)', () 
   assert.match(g, /footer: context \{.*if not blanche and not page-de-titre and /)
   const enHaut = gabaritEnLignes(avec({ 'folio.position': 'haut-exterieur' }))
   assert.match(enHaut, /header: context \{.*if not page-de-titre and .*place\(/)
+})
+
+test('exceptions de haut de page (Sylvain, 06/12/2026) : le haut de page se lit à la position, le blanc avant reste pour les titres qui ouvrent', () => {
+  const g = gabaritEnLignes(MODELE_EN_LIGNES, { titre: 'Essai', langue: 'fr' })
+  assert.ok(g.includes('#let amend-en-haut() = calc.abs(here().position().y - 25mm) < amend-pas / 20\n'))
+  // La brique : la demi-ligne dedans, au-dessus ; en haut de page, dessous.
+  assert.match(
+    g,
+    /#let amend-brique\(dehors, dedans, apres, corps\) = .*inset: if haut \{ \(bottom: dedans\) \} else \{ \(top: dedans\) \}/,
+  )
+  // Le titre : le complément au-dessus ; en haut de page, dessous, avec le blanc avant, sauf `garde`.
+  assert.match(g, /#let amend-mesure\(dehors, dedans, apres, corps, garde: false\) = /)
+  assert.ok(
+    g.includes(
+      'context { if not amend-en-haut() { pad(top: reste + dedans, corps) } else if garde { pad(top: dehors + dedans, bottom: reste, corps) } else { pad(bottom: reste + dedans, corps) } }',
+    ),
+  )
+  // `garde` : le titre et le sous-titre du livre, les titres qui ouvrent leur page ; pas les titres dans le fil.
+  const ligne = (debut) => g.split('\n').find((l) => l.startsWith(debut))
+  for (const d of [
+    '#let amend-titre(',
+    '#let amend-sous-titre(',
+    '#show heading.where(level: 1)',
+    '#show heading.where(level: 2)',
+  ])
+    assert.match(ligne(d), /, garde: true\)/, d)
+  for (const d of ['#show heading.where(level: 3)', '#show heading.where(level: 4)', '#show heading: it'])
+    assert.doesNotMatch(ligne(d), /garde/, d)
+  // Un titre 2 à la suite n'ouvre pas sa page : son blanc passe dessous comme pour les autres.
+  const suite = gabaritEnLignes(
+    { ...MODELE_EN_LIGNES, ouverture2: { debut: 'continuer' } },
+    { titre: 'Essai', langue: 'fr' },
+  )
+  assert.doesNotMatch(
+    suite.split('\n').find((l) => l.startsWith('#show heading.where(level: 2)')),
+    /garde/,
+  )
 })

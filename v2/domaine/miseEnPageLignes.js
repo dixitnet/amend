@@ -228,7 +228,10 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     const lignesDuTitre =
       `{ set text(${caractere(st)}, top-edge: ${pt(g.hauteurTitre * st.corps)}, hyphenate: false); ` +
       `set par(justify: ${st.alignement === 'justifie'}, first-line-indent: ${ZERO}); align(${placement(st)}, ${contenu(st, corps)}) }`
-    const bloc = `amend-mesure(${L(b.dehors)}, ${L(b.dedans)}, ${L(b.apres)}, ${lignesDuTitre})`
+    // En haut de page, le blanc avant reste pour le titre et le sous-titre du livre et pour un titre qui ouvre
+    // sa page (Sylvain, 06/12/2026 : « le blanc avant reste ») ; pour les autres, il passe dessous.
+    const garde = nom === 'titre' || nom === 'sousTitre' || debut !== 'continuer'
+    const bloc = `amend-mesure(${L(b.dehors)}, ${L(b.dedans)}, ${L(b.apres)}, ${lignesDuTitre}${garde ? ', garde: true' : ''})`
     if (debut === 'continuer') return bloc
     return (
       `{[#metadata(none) <amend-fin>]; ` +
@@ -336,12 +339,25 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#show footnote.entry: set text(top-edge: "cap-height", bottom-edge: "baseline")`,
     `#show footnote.entry: set par(leading: ${em(INTERLIGNE_TYPST)})`,
     `#set image(width: ${modele.image?.largeur ?? 100}%)`,
-    // Un bloc en briques : ses blancs, la demi-ligne gardée dedans.
-    `#let amend-brique(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, inset: (top: dedans), corps)`,
-    // Un titre : mesuré, arrondi à la ligne supérieure, le complément au-dessus ; d'un seul tenant, avec ce qui le suit.
-    `#let amend-mesure(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, sticky: true, breakable: false, ` +
+    // Les exceptions de haut de page (Sylvain, 06/12/2026 : « créer des exceptions de haut de page pour gérer
+    // les titres et autres styles », « 1 à 5, le blanc avant reste ») : un bloc qui arrive en haut de page
+    // commence sur la première ligne, et ce qui était au-dessus de lui passe en dessous. Sa hauteur ne change
+    // pas : la suite reste sur la grille, la pagination aussi. Le haut de page se lit à la position du bloc,
+    // qui ne dépend pas de ce choix (la mise en page se stabilise).
+    `#let amend-en-haut() = calc.abs(here().position().y - ${mm(marges.haut)}) < amend-pas / 20`,
+    // Un bloc en briques : ses blancs, la demi-ligne gardée dedans ; en haut de page, elle passe après lui.
+    `#let amend-brique(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, ` +
+      `context { let haut = dedans > ${ZERO} and amend-en-haut(); ` +
+      `block(width: ${PLEINE_LARGEUR}, inset: if haut { (bottom: dedans) } else { (top: dedans) }, corps) })`,
+    // Un titre : mesuré, arrondi à la ligne supérieure, le complément au-dessus ; d'un seul tenant, avec ce qui
+    // le suit. En haut de page, le complément passe sous le titre ; son blanc avant aussi, sauf `garde` (le
+    // blanc avant reste alors au-dessus, y compris les lignes entières que Typst retire en haut de page).
+    `#let amend-mesure(dehors, dedans, apres, corps, garde: false) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, sticky: true, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
-      `pad(top: calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h + dedans, corps) }))`,
+      `let reste = calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h; ` +
+      `context { if not amend-en-haut() { pad(top: reste + dedans, corps) } ` +
+      `else if garde { pad(top: dehors + dedans, bottom: reste, corps) } ` +
+      `else { pad(bottom: reste + dedans, corps) } } }))`,
     // Une image ne se coupe pas et occupe un nombre entier de lignes : sans ligne de blanc, calée en haut sur la
     // ligne, le complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes
     // avant et après les images », « l'image doit être alignée sur la ligne du haut »).
@@ -353,10 +369,11 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     // tenant, il débordait sur la marge quand il était plus haut que la page (thèse, p. 113 ; Sylvain, 06/12/2026 :
     // « il devrait être coupé et continuer sur la page suivante », en-tête non répété, « recalage pour
     // l'alignement »), et il laissait un bas de page vide quand il n'y tenait pas (p. 166 ; Sylvain, 06/12/2026 :
-    // « 3 et 4 »). Une demi-ligne de blanc avant, puis un bloc vide ramène la suite sur la ligne suivante de la
+    // « 3 et 4 »). Une demi-ligne de blanc avant, que Typst retire en haut de page (blanc « faible » : le tableau y commence sur
+    // la première ligne, Sylvain, 06/12/2026), puis un bloc vide ramène la suite sur la ligne suivante de la
     // grille, à une demi-ligne au moins du tableau (sa hauteur se lit à la position où il tombe : un bloc de
     // hauteur donnée, pas un `v`, dont la position ne se stabilise pas).
-    `#let amend-tableau(corps) = { v(amend-pas / 2); corps; ` +
+    `#let amend-tableau(corps) = { v(amend-pas / 2, weak: true); corps; ` +
       `context { let y = here().position().y - ${mm(marges.haut)}; ` +
       `let n = calc.ceil((y + amend-pas / 2) / amend-pas - ${TOLERANCE}); ` +
       `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } }`,

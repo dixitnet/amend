@@ -10,11 +10,12 @@
 #show footnote.entry: set text(top-edge: "cap-height", bottom-edge: "baseline")
 #show footnote.entry: set par(leading: 0.65em)
 #set image(width: 100%)
-#let amend-brique(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, inset: (top: dedans), corps)
-#let amend-mesure(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, sticky: true, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; pad(top: calc.ceil(h / amend-pas - 0.001) * amend-pas - h + dedans, corps) }))
+#let amend-en-haut() = calc.abs(here().position().y - 12.4mm) < amend-pas / 20
+#let amend-brique(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, context { let haut = dedans > 0pt and amend-en-haut(); block(width: 100%, inset: if haut { (bottom: dedans) } else { (top: dedans) }, corps) })
+#let amend-mesure(dehors, dedans, apres, corps, garde: false) = block(width: 100%, above: dehors, below: apres, sticky: true, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let reste = calc.ceil(h / amend-pas - 0.001) * amend-pas - h; context { if not amend-en-haut() { pad(top: reste + dedans, corps) } else if garde { pad(top: dehors + dedans, bottom: reste, corps) } else { pad(bottom: reste + dedans, corps) } } }))
 #let amend-entier(corps) = block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; pad(bottom: calc.ceil(h / amend-pas - 0.001) * amend-pas - h, corps) }))
 #show image: it => amend-entier(it)
-#let amend-tableau(corps) = { v(amend-pas / 2); corps; context { let y = here().position().y - 12.4mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } }
+#let amend-tableau(corps) = { v(amend-pas / 2, weak: true); corps; context { let y = here().position().y - 12.4mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } }
 #show table: it => amend-tableau(it)
 #show table.cell: set par(justify: false)
 #show table.cell: set text(size: 8.5pt)
@@ -26,8 +27,8 @@
 #show outline.entry.where(level: 1): set text(weight: "bold")
 #let amend-blanc = block(width: 100%, height: amend-pas, breakable: false)
 #let amend-separateur = block(width: 100%, height: amend-pas, breakable: false)
-#let amend-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 15pt, weight: "bold", style: "normal", top-edge: 17.25pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, [#metadata(none)<amend-page-de-titre>#corps]) })
-#let amend-sous-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 11pt, weight: "regular", style: "italic", top-edge: 12.65pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, corps) })
+#let amend-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 15pt, weight: "bold", style: "normal", top-edge: 17.25pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, [#metadata(none)<amend-page-de-titre>#corps]) }, garde: true)
+#let amend-sous-titre(corps) = amend-mesure(12pt, 0pt, 12pt, { set text(size: 11pt, weight: "regular", style: "italic", top-edge: 12.65pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, corps) }, garde: true)
 #let amend-legende(corps) = amend-brique(0pt, 0pt, 12pt, { set text(size: 8pt, weight: "regular", style: "italic"); set par(justify: false, first-line-indent: 0pt); align(center, corps) })
 #let amend-bibliographie(corps) = amend-brique(0pt, 0pt, 0pt, { set text(size: 9.5pt, weight: "regular", style: "normal"); set par(justify: false, first-line-indent: 0pt, hanging-indent: 4mm); align(left, par(corps)) })
 #let amend-surligne(corps) = highlight(fill: rgb("#d8f5a2"), corps)
@@ -37,7 +38,7 @@
 #show heading.where(level: 4): it => amend-mesure(12pt, 0pt, 0pt, { set text(size: 9.5pt, weight: "regular", style: "italic", top-edge: 10.925pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(left, it.body) })
 #show heading.where(level: 3): it => amend-mesure(12pt, 0pt, 0pt, { set text(size: 9.5pt, weight: "regular", style: "italic", top-edge: 10.925pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(left, it.body) })
 #show heading.where(level: 2): it => amend-mesure(12pt, 0pt, 0pt, { set text(size: 9.5pt, weight: "regular", style: "italic", top-edge: 10.925pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(left, it.body) })
-#show heading.where(level: 1): it => {[#metadata(none) <amend-fin>]; pagebreak(to: "odd", weak: true); [#metadata(none) <amend-debut>]; amend-mesure(0pt, 36pt, 36pt, { set text(size: 13pt, weight: "bold", style: "normal", top-edge: 14.95pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, it.body) })}
+#show heading.where(level: 1): it => {[#metadata(none) <amend-fin>]; pagebreak(to: "odd", weak: true); [#metadata(none) <amend-debut>]; amend-mesure(0pt, 36pt, 36pt, { set text(size: 13pt, weight: "bold", style: "normal", top-edge: 14.95pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, it.body) }, garde: true)}
 
 #amend-titre[#"Petit conte immoral"]
 
