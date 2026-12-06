@@ -309,11 +309,10 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
         : 'footer: none') +
       ', ' +
       (enHaut
-        ? `header: context { let p = here().page(); ${blanche}${f.position === 'haut-exterieur' ? pageDeTitre : ''}${ouverture}` +
-          `if not blanche { ` +
-          (f.position === 'haut-exterieur'
-            ? `if not page-de-titre and ${folioVisible} { place(${cote} + bottom, ${folio}) }; `
-            : '') +
+        ? `header: context { let p = here().page(); ${blanche}${pageDeTitre}${ouverture}` +
+          // La page du titre du livre : ni numéro ni en-tête (Sylvain, 06/12/2026 : « oui masquer l'en-tête »).
+          `if not blanche and not page-de-titre { ` +
+          (f.position === 'haut-exterieur' ? `if ${folioVisible} { place(${cote} + bottom, ${folio}) }; ` : '') +
           (avecEnTete
             ? `if not ${pageOuverte} { let c = if calc.odd(p) { ${courant(enTete.droite, enTete.texteDroite)} } else { ${courant(enTete.gauche, enTete.texteGauche)} }; ` +
               `if c != none { align(center, ${texteEnTete}) } }`
