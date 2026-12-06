@@ -15,6 +15,7 @@ import {
   AlerteHorsLigne,
   Fenetre,
   FenetreNote,
+  PanneauNotes,
   montrerMessage,
   useFormat,
   PageEditionS,
@@ -144,6 +145,12 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [suggestionActive, setSuggestionActive] = useState(null)
   // La note de bas de page ouverte (lue, écrite ou nouvelle), et sa fenêtre.
   const [note, setNote] = useState(null)
+  // Les notes du document, pour l'onglet « Notes » du volet droit (Sylvain, 06/12/2026) : l'onglet n'est là
+  // que si le document en a ; la note choisie depuis le texte (un appel cliqué) y est montrée.
+  const [notes, setNotes] = useState({ liste: [], lectureSeule: true, allerA: () => {}, ecrire: () => false })
+  const [noteActive, setNoteActive] = useState(null)
+  const surNoteActuel = useRef(null)
+  const surNote = useCallback((n) => surNoteActuel.current?.(n), [])
   // La liste a changé (suggestion traitée ou arrivée) : plus de carte active.
   const empreinteListe = (suggestions?.liste ?? []).map((x) => `${x.debut}-${x.type}`).join(' ')
   useEffect(() => setSuggestionActive(null), [empreinteListe])
@@ -364,8 +371,11 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       ? [{ cle: 'supprimer', libelle: t('document.supprimer'), picto: 'supprimer', separe: true, surClic: supprimer }]
       : []),
   ]
-  // En Lire, le texte seul : pas de volet droit (suggestions, commentaires, Margo).
-  const avecVoletDroit = mode !== 'lire'
+  // En Lire, le texte seul, sans suggestions, commentaires ni Margo ; le volet droit n'y paraît que pour les
+  // notes, quand le document en a (Sylvain, 06/12/2026).
+  const relecture = mode !== 'lire'
+  const avecNotes = notes.liste.length > 0
+  const avecVoletDroit = relecture || avecNotes
   // Accepter et refuser : en Éditer et en Corriger, pour qui peut arbitrer
   // (Sylvain, 13/11/2026) ; le correcteur voit tout, sans arbitrer.
   const arbitre = mode !== 'lire' && caps.includes('arbitrer')
@@ -428,6 +438,42 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     else volets.ouvrirDroite()
   }
   const ouvrirCommentaires = () => ouvrirRelecture('commentaires')
+  // Un clic sur un appel de note : le volet s'ouvre sur « Notes », sa carte est choisie ; une note nouvelle
+  // s'écrit dans sa fenêtre.
+  surNoteActuel.current = (n) => {
+    if (!n || n.nouvelle || !(n.rang >= 0)) return setNote(n)
+    setNoteActive(n.rang)
+    ouvrirRelecture('notes')
+  }
+  const nombreDe = new Intl.NumberFormat(t.langue)
+  const ETATS_NOTE = { ajout: t('notes.ajoutProposee'), suppression: t('notes.suppressionProposee') }
+  const panneauNotes = avecNotes ? (
+    <PanneauNotes
+      titre={t('notes.titre')}
+      notes={notes.liste.map((n, i) => ({
+        cle: `${i}-${n.texte}`,
+        numero: nombreDe.format(i + 1),
+        texte: n.texte,
+        etat: ETATS_NOTE[n.etat] ?? null,
+      }))}
+      active={noteActive}
+      lectureSeule={notes.lectureSeule}
+      libelles={{
+        aller: (numero) => t('notes.aller', { numero }),
+        texte: (numero) => t('notes.texte', { numero }),
+      }}
+      surMontrer={(i) => {
+        setNoteActive(i)
+        notes.allerA(i)
+        // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie l'appel.
+        if (formatS) setVolet(null)
+      }}
+      surEnregistrer={(i, texte) => {
+        // La note a changé entre-temps (une autre personne) : rien n'est écrit, on le dit.
+        if (!notes.ecrire(i, notes.liste[i].texte, texte)) montrerMessage(t('notes.changee'), { erreur: true })
+      }}
+    />
+  ) : null
   // Un clic dans le texte sur une correction : le volet s'ouvre sur « Corrections », sa carte est choisie
   // (la liste défile jusqu'à elle), comme pour un passage commenté (Sylvain, 22/11/2026).
   const ouvrirCorrection = (indice) => {
@@ -552,6 +598,12 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       cible={setCibleFils}
     />
   ) : null
+  // L'onglet montré : celui qu'on a choisi, s'il est là ; sinon le premier (en Lire, les notes seules).
+  const ongletsPresents = [
+    ...(relecture ? ['modifications', ...(listeFils ? ['commentaires'] : []), ...(peutMargo ? ['margo'] : [])] : []),
+    ...(avecNotes ? ['notes'] : []),
+  ]
+  const ongletMontre = ongletsPresents.includes(ongletRelecture) ? ongletRelecture : ongletsPresents[0]
   // Un essai de plus de l'éditeur après une panne de l'affichage des
   // suggestions (Éditer ou Corriger) : repli en Lire, qui ne les affiche pas.
   const [essaiEditeur, setEssaiEditeur] = useState(0)
@@ -616,7 +668,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           surSelection={peutMargo ? setSelection : undefined}
           textes={TEXTES_EDITEUR}
           televerser={televerser}
-          surNote={setNote}
+          surNote={surNote}
+          surNotes={setNotes}
           surCompte={formatS || etroit ? undefined : setCompte}
         />
       </FiletDeLEditeur>
@@ -752,20 +805,24 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         }}
         // En Lire, le texte seul : pas de volet droit, comme aux autres formats (13/11/2026).
         voletDroit={
-          avecVoletDroit && (suggestions || peutMargo || listeFils)
+          ongletsPresents.length && (suggestions || peutMargo || listeFils || avecNotes)
             ? {
                 titre: t('telephone.relecture'),
-                nombre: nombreSuggestions + nombreFils,
-                occupe: Boolean(margo.enCours),
+                nombre: relecture ? nombreSuggestions + nombreFils : 0,
+                occupe: relecture && Boolean(margo.enCours),
                 onglets: [
-                  {
-                    cle: 'modifications',
-                    libelle: t('telephone.modifications'),
-                    icone: 'modifications',
-                    nombre: nombreSuggestions,
-                    contenu: modifications,
-                  },
-                  ...(listeFils
+                  ...(relecture
+                    ? [
+                        {
+                          cle: 'modifications',
+                          libelle: t('telephone.modifications'),
+                          icone: 'modifications',
+                          nombre: nombreSuggestions,
+                          contenu: modifications,
+                        },
+                      ]
+                    : []),
+                  ...(relecture && listeFils
                     ? [
                         {
                           cle: 'commentaires',
@@ -776,11 +833,15 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
                         },
                       ]
                     : []),
-                  ...(peutMargo
+                  ...(relecture && peutMargo
                     ? [{ cle: 'margo', libelle: t('interface.margo'), icone: 'margo', contenu: panneauMargo }]
                     : []),
+                  // Sans nombre, à la différence des corrections (Sylvain, 06/12/2026).
+                  ...(avecNotes
+                    ? [{ cle: 'notes', libelle: t('notes.titre'), icone: 'note', contenu: panneauNotes }]
+                    : []),
                 ],
-                actif: ongletRelecture,
+                actif: ongletMontre,
                 surOnglet: setOngletRelecture,
               }
             : null
@@ -875,7 +936,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             avecVoletDroit
               ? {
                   libelle: t('interface.voletDroit'),
-                  nombre: nombreSuggestions + nombreFils,
+                  nombre: relecture ? nombreSuggestions + nombreFils : 0,
                   ouvert: volets.droite,
                   surClic: volets.basculerDroite,
                 }
@@ -906,12 +967,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
               modifications: t('telephone.modifications'),
               commentaires: t('commentaires.titre'),
               margo: t('interface.margo'),
+              notes: t('notes.titre'),
             }}
             nombres={{ modifications: nombreSuggestions, commentaires: nombreFils }}
-            modifications={modifications}
-            commentaires={listeFils}
-            margo={panneauMargo}
-            actif={ongletRelecture}
+            modifications={relecture ? modifications : null}
+            commentaires={relecture ? listeFils : null}
+            margo={relecture ? panneauMargo : null}
+            notes={panneauNotes}
+            actif={ongletMontre}
             surOnglet={setOngletRelecture}
           />
         ) : null

@@ -456,10 +456,11 @@ test('notes et relecture : le correcteur lit une note sans la modifier, en ajout
   for (const t0 = Date.now(); Date.now() - t0 < 10000; await attendre(200))
     if ((await c.locator('.bn-editor [data-amend-note]').count()) === 1) break
   // Le correcteur la lit, sans champ pour la modifier.
+  // Dans l'onglet « Notes » du volet droit (06/12/2026).
   await c.locator('.bn-editor [data-amend-note]').click()
-  assert.equal(await c.getByRole('dialog').getByRole('textbox').count(), 0, 'lecture seule en Corriger')
-  assert.match(await c.getByRole('dialog').innerText(), /Note de l’éditrice\./)
-  await c.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click()
+  const notesDe = (page) => page.getByRole('region', { name: 'Notes' })
+  await notesDe(c).getByText('Note de l’éditrice.').waitFor()
+  assert.equal(await notesDe(c).getByRole('textbox').count(), 0, 'lecture seule en Corriger')
   // Il ajoute une note, par la palette.
   await c.click('.bn-inline-content')
   await c.keyboard.press('Home')
@@ -469,6 +470,16 @@ test('notes et relecture : le correcteur lit une note sans la modifier, en ajout
   await c.getByRole('dialog').getByRole('textbox', { name: 'Texte de la note' }).fill('Note du correcteur.')
   await c.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
   await attendrePanneau(p, /Carla ajoute une note\s?:\s?«\s?Note du correcteur\.\s?»/)
+  // La note proposée est dans la liste, marquée, sans champ.
+  await p.getByRole('tab', { name: 'Notes' }).click()
+  await notesDe(p).getByText('Ajout proposé').waitFor()
+  assert.deepEqual(
+    await notesDe(p)
+      .getByRole('textbox')
+      .evaluateAll((l) => l.map((x) => x.value)),
+    ['Note de l’éditrice.'],
+  )
+  await p.getByRole('tab', { name: 'Corrections' }).click()
   await p
     .getByRole('button', { name: /^Accepter\s*:/ })
     .first()
@@ -483,6 +494,10 @@ test('notes et relecture : le correcteur lit une note sans la modifier, en ajout
     ),
     ['Note de l’éditrice.', 'Note du correcteur.'],
   )
+  // En Lire, le volet droit ne porte que les notes, à lire.
+  assert.deepEqual(await p.getByRole('tablist', { name: 'Relecture' }).getByRole('tab').allInnerTexts(), ['Notes'])
+  assert.equal(await notesDe(p).getByRole('textbox').count(), 0, 'lecture seule en Lire')
+  await notesDe(p).getByText('Note du correcteur.').waitFor()
   await fermer()
 })
 
