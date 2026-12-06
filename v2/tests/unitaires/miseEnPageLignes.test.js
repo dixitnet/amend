@@ -11,6 +11,7 @@ import {
   gabaritTypst,
   grille,
   estEnLignes,
+  citationSelonLeTexte,
 } from '../../domaine/index.js'
 import { MODELE_EN_LIGNES } from '../donnees/modele-en-lignes.js'
 import { REPRISE_EN_POINTS as REPRISE_MODELES } from '../donnees/modeles-en-points.js'
@@ -311,4 +312,40 @@ test('la police d’un style : la sienne dans le gabarit, celle du texte quand e
   assert.match(g, /level: 4\): it => amend-mesure\(14pt, 0pt, 0pt, \{ set text\(size: 11pt, /)
   // Le PDF embarque les polices de tous les styles.
   assert.deepEqual(famillesDuModele(m), ['EB Garamond', 'Inter', 'Lora'])
+})
+
+test('chaque style a son alignement, parmi quatre (Sylvain, 06/12/2026)', () => {
+  // Le texte courant : justifié, à gauche, à droite, centré.
+  const texte = (a) => gabaritEnLignes(avec({ 'styles.texte.alignement': a }))
+  assert.match(texte('justifie'), /#set par\(justify: true,/)
+  assert.doesNotMatch(texte('justifie'), /^#set align\(/m)
+  assert.match(texte('gauche'), /#set par\(justify: false,/)
+  assert.doesNotMatch(texte('gauche'), /^#set align\(/m)
+  assert.match(texte('droite'), /^#set align\(right\)$/m)
+  assert.match(texte('centre'), /^#set align\(center\)$/m)
+  // Un titre : à droite, ou justifié (calé à gauche).
+  const titre = (a) => gabaritEnLignes(avec({ 'styles.titre3.alignement': a }))
+  assert.match(titre('droite'), /set par\(justify: false, first-line-indent: 0pt\); align\(right, /)
+  assert.match(titre('justifie'), /set par\(justify: true, first-line-indent: 0pt\); align\(left, /)
+  // La citation ne suit plus le texte : à gauche dans un texte justifié, elle n'est pas justifiée.
+  const citation = (a) => gabaritEnLignes(avec({ 'styles.citation.alignement': a }))
+  const justifiees = (g) => (g.match(/set par\(justify: true, first-line-indent: 0pt\); pad\(/g) ?? []).length
+  assert.equal(justifiees(citation('justifie')) - justifiees(citation('gauche')), 1)
+  assert.match(citation('droite'), /align\(right, /)
+  assert.doesNotMatch(citation('gauche'), /align\(right, /)
+})
+
+test('reprise : la citation à gauche d’un texte justifié devient justifiée, une fois', () => {
+  const ancien = avec({ 'styles.citation.alignement': 'gauche' })
+  const repris = citationSelonLeTexte(ancien)
+  assert.equal(repris.styles.citation.alignement, 'justifie')
+  assert.equal(ancien.styles.citation.alignement, 'gauche', 'l’original n’est pas touché')
+  assert.equal(citationSelonLeTexte(repris), null)
+  // Rien à reprendre : un texte qui n'est pas justifié, une citation centrée, un modèle en points.
+  assert.equal(
+    citationSelonLeTexte(avec({ 'styles.citation.alignement': 'gauche', 'styles.texte.alignement': 'gauche' })),
+    null,
+  )
+  assert.equal(citationSelonLeTexte(avec({ 'styles.citation.alignement': 'centre' })), null)
+  assert.equal(citationSelonLeTexte({ styles: { texte: { alignement: 'justifie' }, citation: {} } }), null)
 })

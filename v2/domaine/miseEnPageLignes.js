@@ -190,7 +190,7 @@ const TOLERANCE = 0.001
  * @param {string} [modele.separateur]
  * @param {boolean} [modele.cesure]
  * @param {Record<string, { police?: string, corps?: number, gras?: boolean, italique?: boolean, capitales?: boolean, petitesCapitales?: boolean,
- *   alignement?: 'gauche' | 'justifie' | 'centre', alinea?: number, blancAvant?: number, blancApres?: number }>} modele.styles
+ *   alignement?: 'justifie' | 'gauche' | 'droite' | 'centre', alinea?: number, blancAvant?: number, blancApres?: number }>} modele.styles
  *   `texte` porte la police du livre (un autre style peut avoir la sienne ; vide, c'est celle du texte), l'alignement et l'alinéa (mm, qui sert aussi de retrait à la citation et de retrait
  *   suspendu à la bibliographie) ; les autres, leur corps, leur allure et leurs blancs en lignes (par demi-ligne)
  * @param {{ titre?: string, langue?: string, auteur?: string, surlignage?: string }} [document]
@@ -212,7 +212,8 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
 
   const poids = (st) => (st.gras ? '"bold"' : '"regular"')
   const forme = (st) => (st.italique ? '"italic"' : '"normal"')
-  const placement = (st) => (st.alignement === 'centre' ? 'center' : 'left')
+  // Les quatre alignements, pour chaque style (Sylvain, 06/12/2026) : un texte justifié se cale à gauche.
+  const placement = (st) => ({ centre: 'center', droite: 'right' })[st.alignement] ?? 'left'
   // Les majuscules l'emportent sur les petites capitales.
   const contenu = (st, corps) =>
     st.capitales ? `upper(${corps})` : st.petitesCapitales ? `smallcaps(${corps})` : corps
@@ -227,7 +228,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     const b = blancsDuBloc(st.blancAvant, st.blancApres, debut !== 'continuer')
     const lignesDuTitre =
       `{ set text(${caractere(st)}, top-edge: ${pt(g.hauteurTitre * st.corps)}, hyphenate: false); ` +
-      `set par(justify: false, first-line-indent: ${ZERO}); align(${placement(st)}, ${contenu(st, corps)}) }`
+      `set par(justify: ${st.alignement === 'justifie'}, first-line-indent: ${ZERO}); align(${placement(st)}, ${contenu(st, corps)}) }`
     const bloc = `amend-mesure(${L(b.dehors)}, ${L(b.dedans)}, ${L(b.apres)}, ${lignesDuTitre})`
     if (debut === 'continuer') return bloc
     return (
@@ -247,7 +248,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     const dedans = `align(${placement(st)}, ${suspendu ? `par(${contenu(st, corps)})` : contenu(st, corps)})`
     return (
       `amend-brique(${L(b.dehors)}, ${L(b.dedans)}, ${L(b.apres)}, { set text(${caractere(st)}); ` +
-      `set par(justify: ${st.alignement === 'justifie' || (nom === 'citation' && justifie && st.alignement !== 'centre')}, ` +
+      `set par(justify: ${st.alignement === 'justifie'}, ` +
       `first-line-indent: ${ZERO}${suspendu}); ${retrait ? `pad(left: ${retrait}, ${dedans})` : dedans} })`
     )
   }
@@ -319,7 +320,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
       (modele.cesure === false ? 'hyphenate: false, ' : '') +
       `top-edge: amend-pas, bottom-edge: "baseline", fill: ${NOIR})`,
     `#set par(justify: ${justifie}, leading: ${ZERO}, spacing: ${ZERO}, first-line-indent: (amount: ${mm(texte.alinea)}, all: true))`,
-    ...(texte.alignement === 'centre' ? ['#set align(center)'] : []),
+    ...(placement(texte) === 'left' ? [] : [`#set align(${placement(texte)})`]),
     `#set block(spacing: ${ZERO})`,
     `#set list(spacing: ${ZERO})`,
     `#set enum(spacing: ${ZERO})`,
