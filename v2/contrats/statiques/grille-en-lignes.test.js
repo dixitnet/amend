@@ -275,7 +275,7 @@ test('un tableau plus haut que la page se coupe et continue page suivante ; la s
     `[#metadata(none)<derniere>#"Dernière ligne"], [#"Fin"])\n\n` +
     `#amend-legende[#"Tableau : une légende."]\n\n` +
     Array.from({ length: 45 }, () => p()).join('') +
-    // Un tableau court, après : il reste d'un seul tenant, comme avant.
+    // Un tableau court, après, là où il tient : il n'est pas coupé.
     `#table(columns: (auto, auto), stroke: 0.5pt + amend-filet, inset: 6pt, [#metadata(none)<court-debut>#"Année"], [#"Titre"], [#metadata(none)<court-fin>#"1967"], [#"Petit conte"])\n\n` +
     p()
   // Le contrôle, en Typst : la fin du tableau est plus loin que son début, et dans la zone de texte de sa page
@@ -295,4 +295,30 @@ test('un tableau plus haut que la page se coupe et continue page suivante ; la s
   })
   assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-'))
   assert.ok(pages(pdf) >= 4)
+})
+
+test('un tableau qui ne tient pas dans le bas de la page y commence et se coupe dans une cellule : pas de bas de page vide (06/12/2026)', async () => {
+  const m = MODELE_EN_LIGNES
+  const long =
+    'La France s’engage à réduire l’artificialisation des sols, dans les conditions prévues au présent chapitre. '
+  // Quelques paragraphes, puis un tableau de deux lignes dont la seconde est haute (thèse, p. 166).
+  const livre =
+    Array.from({ length: 4 }, () => p()).join('') +
+    `#metadata(none)<avant>#"Mais le fond reste le même :"\n\n` +
+    `#table(columns: (1fr, 1fr), stroke: 0.5pt + amend-filet, inset: 6pt, ` +
+    `[#metadata(none)<debut>#"Rose"], [#"Bleu"], [#"${long.repeat(8)}"#metadata(none)<fin>], [#"${long.repeat(5)}"])\n\n` +
+    Array.from({ length: 12 }, () => p()).join('')
+  const { pas } = grille(m)
+  const controle =
+    `#context { let a = query(<avant>).first().location(); let d = query(<debut>).first().location(); ` +
+    `let f = query(<fin>).first().location(); ` +
+    `assert(d.page() == a.page(), message: "le tableau a quitté la page de ce qui le précède"); ` +
+    `assert(f.page() == d.page() + 1, message: "le tableau n'est pas coupé dans sa cellule"); ` +
+    `for r in query(<repere>) { let n = (r.location().position().y - ${m.marges.haut}mm) / ${pas}pt; ` +
+    `assert(calc.abs(n - calc.round(n)) < 0.01, message: "hors grille après le tableau, page " + str(r.location().page())) } }\n`
+  const pdf = await compilerPdf(gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) + livre + controle, {
+    polices: polices(m),
+    wasm: wasm(),
+  })
+  assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-'))
 })

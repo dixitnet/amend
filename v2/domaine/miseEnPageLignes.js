@@ -13,9 +13,8 @@
 // 3. Un titre est composé à son propre interligne (`grille.hauteurTitre` fois
 //    son corps), mesuré, puis arrondi à la ligne supérieure, le complément
 //    au-dessus : sa dernière ligne est sur la grille. Il ne se coupe pas.
-// 4. Une image, un tableau occupent un nombre entier de lignes (un tableau, une
-//    ligne de blanc comprise ; une image, sans ligne de blanc, calée en haut : 30/11/2026).
-//    Un tableau plus haut que la page se coupe, et la suite est ramenée sur la grille (06/12/2026).
+// 4. Une image occupe un nombre entier de lignes, sans ligne de blanc, calée en haut (30/11/2026).
+//    Un tableau se coupe d'une page à l'autre, et la suite est ramenée sur la grille (06/12/2026).
 // 5. La page se règle en lignes : la marge de pied s'en déduit ; l'en-tête et
 //    le numéro de page sont à une ligne blanche du texte.
 //
@@ -198,7 +197,7 @@ const TOLERANCE = 0.001
  */
 export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = {}) {
   const { page, marges, grille: g } = modele
-  const { pas, margeBas, hauteurTexte } = grilleEnLignes(modele)
+  const { pas, margeBas } = grilleEnLignes(modele)
   const texte = { police: '', alinea: 0, ...styleDe(modele, 'texte') }
   const c = { debut: 'belle-page', ...modele.chapitre }
   const c2 = { debut: 'continuer', ...modele.ouverture2 }
@@ -338,7 +337,7 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#let amend-mesure(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, sticky: true, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
       `pad(top: calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h + dedans, corps) }))`,
-    // Ce qui ne se coupe pas (image, tableau) : un nombre entier de lignes. Un tableau : une ligne de blanc
+    // Ce qui ne se coupe pas : un nombre entier de lignes. Un bloc : une ligne de blanc
     // comprise, le complément réparti autour. Une image : sans ligne de blanc, calée en haut sur la ligne, le
     // complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes avant et
     // après les images », « l'image doit être alignée sur la ligne du haut »).
@@ -347,17 +346,17 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
       `let reste = (calc.ceil(h / amend-pas - ${TOLERANCE}) + blanc) * amend-pas - h; ` +
       `if haut { pad(bottom: reste, corps) } else { pad(top: reste / 2, bottom: reste / 2, corps) } }))`,
     `#show image: it => amend-entier(it, blanc: 0, haut: true)`,
-    // Un tableau plus haut que la page ne peut pas rester d'un seul tenant : il déborderait sur la marge et le
-    // folio, sa fin perdue (thèse de 354 pages, p. 113 ; Sylvain, 06/12/2026 : « il devrait être coupé et
-    // continuer sur la page suivante », en-tête non répété, « recalage pour l'alignement »). Celui-là seul se coupe,
-    // entre deux lignes ou dans une cellule ; une demi-ligne de blanc avant, puis un bloc vide ramène la suite
-    // sur la ligne suivante de la grille, à une demi-ligne au moins du tableau (sa hauteur se lit à la position
-    // où il tombe : un bloc de hauteur donnée, pas un `v`, dont la position ne se stabilise pas).
-    `#let amend-tableau(corps) = layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
-      `if h + amend-pas <= ${pt(hauteurTexte)} { amend-entier(corps) } else { v(amend-pas / 2); corps; ` +
+    // Un tableau se coupe, entre deux lignes ou dans une cellule, et continue sur la page suivante : d'un seul
+    // tenant, il débordait sur la marge quand il était plus haut que la page (thèse, p. 113 ; Sylvain, 06/12/2026 :
+    // « il devrait être coupé et continuer sur la page suivante », en-tête non répété, « recalage pour
+    // l'alignement »), et il laissait un bas de page vide quand il n'y tenait pas (p. 166 ; Sylvain, 06/12/2026 :
+    // « 3 et 4 »). Une demi-ligne de blanc avant, puis un bloc vide ramène la suite sur la ligne suivante de la
+    // grille, à une demi-ligne au moins du tableau (sa hauteur se lit à la position où il tombe : un bloc de
+    // hauteur donnée, pas un `v`, dont la position ne se stabilise pas).
+    `#let amend-tableau(corps) = { v(amend-pas / 2); corps; ` +
       `context { let y = here().position().y - ${mm(marges.haut)}; ` +
       `let n = calc.ceil((y + amend-pas / 2) / amend-pas - ${TOLERANCE}); ` +
-      `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } } })`,
+      `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } }`,
     `#show table: it => amend-tableau(it)`,
     // Un tableau : ses cellules ne sont pas justifiées, et ses filets sont noirs, comme le texte (Sylvain,
     // 30/11/2026 : « 1 + traits en noir ») ; l'export y renvoie (`amend-filet`).
@@ -365,6 +364,9 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     // Leur texte : un point de moins que le texte courant, sur le même pas (Sylvain, 06/12/2026 : « police des
     // tableaux : 1 point de moins que la police du texte »).
     `#show table.cell: set text(size: ${pt(g.corps - 1)})`,
+    // Les mots s'y coupent comme dans le texte, quand le modèle a la césure (Sylvain, 06/12/2026 : « 4 ») : sans
+    // cela Typst ne coupe que dans un texte justifié, et une cellule ne l'est pas.
+    ...(modele.cesure === false ? [] : [`#show table.cell: set text(hyphenate: true)`]),
     `#let amend-filet = ${NOIR}`,
     `#show quote.where(block: true): it => ${brique('citation', 'it.body')}`,
     `#show link: set text(fill: ${NOIR})`,

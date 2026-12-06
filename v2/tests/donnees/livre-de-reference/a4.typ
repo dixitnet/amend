@@ -14,10 +14,11 @@
 #let amend-mesure(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, sticky: true, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; pad(top: calc.ceil(h / amend-pas - 0.001) * amend-pas - h + dedans, corps) }))
 #let amend-entier(corps, blanc: 1, haut: false) = block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let reste = (calc.ceil(h / amend-pas - 0.001) + blanc) * amend-pas - h; if haut { pad(bottom: reste, corps) } else { pad(top: reste / 2, bottom: reste / 2, corps) } }))
 #show image: it => amend-entier(it, blanc: 0, haut: true)
-#let amend-tableau(corps) = layout(size => { let h = measure(block(width: size.width, corps)).height; if h + amend-pas <= 700pt { amend-entier(corps) } else { v(amend-pas / 2); corps; context { let y = here().position().y - 23.2mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } } })
+#let amend-tableau(corps) = { v(amend-pas / 2); corps; context { let y = here().position().y - 23.2mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } }
 #show table: it => amend-tableau(it)
 #show table.cell: set par(justify: false)
 #show table.cell: set text(size: 10pt)
+#show table.cell: set text(hyphenate: true)
 #let amend-filet = cmyk(0%, 0%, 0%, 100%)
 #show quote.where(block: true): it => amend-brique(0pt, 0pt, 0pt, { set text(size: 11pt, weight: "regular", style: "normal"); set par(justify: true, first-line-indent: 0pt); pad(left: 5mm, align(left, it.body)) })
 #show link: set text(fill: cmyk(0%, 0%, 0%, 100%))
