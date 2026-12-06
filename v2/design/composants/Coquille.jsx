@@ -382,48 +382,55 @@ function OngletCompact({ valeur, actif, libelle, nombre, role = valeur }) {
   )
 }
 
-/** Le volet droit : onglets Suggestions, Commentaires et Margo (IA). Le titre
+/** Le volet droit : onglets Suggestions, Commentaires, Margo (IA) et Notes. Le titre
  * (« Relecture ») n'est plus affiché (Sylvain, 10/11/2026) : il nomme les
  * onglets pour les lecteurs d'écran. L'onglet ouvert peut être piloté
- * (`actif`, `surOnglet`) : « Corriger » ouvre Margo (étape 8). Sans `margo`,
- * pas d'onglet Margo (le correcteur n'y a pas accès). */
-export function VoletRelecture({ titre, onglets, nombres = {}, modifications, commentaires, margo, actif, surOnglet }) {
-  const [local, setLocal] = useState('modifications')
-  const valeur = actif ?? local
+ * (`actif`, `surOnglet`) : « Corriger » ouvre Margo (étape 8). Un onglet n'est
+ * là que si son contenu est donné : sans `margo`, pas d'onglet Margo (le
+ * correcteur n'y a pas accès) ; sans `notes`, pas d'onglet Notes (le document
+ * n'en a pas) ; en Lire, les notes seules (Sylvain, 06/12/2026). L'onglet
+ * Notes n'a pas de nombre. */
+export function VoletRelecture({
+  titre,
+  onglets,
+  nombres = {},
+  modifications,
+  commentaires,
+  margo,
+  notes,
+  actif,
+  surOnglet,
+}) {
+  const presents = [
+    modifications ? { cle: 'modifications', contenu: modifications, nombre: nombres.modifications } : null,
+    commentaires ? { cle: 'commentaires', contenu: commentaires, nombre: nombres.commentaires, garde: true } : null,
+    margo ? { cle: 'margo', contenu: margo } : null,
+    notes ? { cle: 'notes', contenu: notes, role: 'note' } : null,
+  ].filter(Boolean)
+  const [local, setLocal] = useState(null)
+  const voulu = actif ?? local
+  const valeur = presents.some((o) => o.cle === voulu) ? voulu : presents[0]?.cle
   return (
     <>
       <Tabs value={valeur} onChange={surOnglet ?? setLocal} className="amend-coquille-onglets">
         <Tabs.List aria-label={titre}>
-          <OngletCompact
-            valeur="modifications"
-            actif={valeur}
-            libelle={onglets.modifications}
-            nombre={nombres.modifications}
-          />
-          {commentaires ? (
+          {presents.map((o) => (
             <OngletCompact
-              valeur="commentaires"
+              key={o.cle}
+              valeur={o.cle}
               actif={valeur}
-              libelle={onglets.commentaires}
-              nombre={nombres.commentaires}
+              libelle={onglets[o.cle]}
+              nombre={o.nombre}
+              role={o.role ?? o.cle}
             />
-          ) : null}
-          {margo ? <OngletCompact valeur="margo" actif={valeur} libelle={onglets.margo} /> : null}
+          ))}
         </Tabs.List>
         <AppShell.Section grow component={ScrollArea}>
-          <Tabs.Panel value="modifications">
-            <div className="amend-coquille-volet-corps">{modifications}</div>
-          </Tabs.Panel>
-          {commentaires ? (
-            <Tabs.Panel value="commentaires" keepMounted>
-              <div className="amend-coquille-volet-corps">{commentaires}</div>
+          {presents.map((o) => (
+            <Tabs.Panel key={o.cle} value={o.cle} keepMounted={o.garde}>
+              <div className="amend-coquille-volet-corps">{o.contenu}</div>
             </Tabs.Panel>
-          ) : null}
-          {margo ? (
-            <Tabs.Panel value="margo">
-              <div className="amend-coquille-volet-corps">{margo}</div>
-            </Tabs.Panel>
-          ) : null}
+          ))}
         </AppShell.Section>
       </Tabs>
     </>
