@@ -194,9 +194,20 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
   await page.getByText(/son blanc avant se compte depuis la première ligne de la page/).waitFor()
   // Il est alors en haut de sa page : dans l'aperçu comme dans le PDF, son complément passe sous lui (06/12/2026).
   await page.locator('.amend-apercu [data-ouvert][data-titre][data-en-haut]').waitFor()
-  assert.equal(
-    await page.evaluate(() => getComputedStyle(document.querySelector('.amend-apercu [data-ouvert]')).paddingTop),
-    '0px',
+  const marges = await page.evaluate(() => {
+    const titre = document.querySelector('.amend-apercu [data-ouvert]')
+    const style = getComputedStyle(titre)
+    return {
+      haut: style.paddingTop,
+      bas: parseFloat(style.paddingBottom),
+      complement: parseFloat(titre.style.getPropertyValue('--amend-complement')),
+    }
+  })
+  assert.equal(marges.haut, '0px')
+  assert.ok(marges.complement > 0, 'un complément à déplacer')
+  assert.ok(
+    Math.abs(marges.bas - marges.complement) < 0.01,
+    `complément sous le titre : ${marges.bas} pour ${marges.complement}`,
   )
   // Un titre dans le fil (le titre 3 de la page courante) garde son complément au-dessus.
   await ligne(/^Titre 3\s/).click()
