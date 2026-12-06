@@ -337,15 +337,13 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#let amend-mesure(dehors, dedans, apres, corps) = block(width: ${PLEINE_LARGEUR}, above: dehors, below: apres, sticky: true, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
       `pad(top: calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h + dedans, corps) }))`,
-    // Ce qui ne se coupe pas : un nombre entier de lignes. Un bloc : une ligne de blanc
-    // comprise, le complément réparti autour. Une image : sans ligne de blanc, calée en haut sur la ligne, le
-    // complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes avant et
-    // après les images », « l'image doit être alignée sur la ligne du haut »).
-    `#let amend-entier(corps, blanc: 1, haut: false) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
+    // Une image ne se coupe pas et occupe un nombre entier de lignes : sans ligne de blanc, calée en haut sur la
+    // ligne, le complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes
+    // avant et après les images », « l'image doit être alignée sur la ligne du haut »).
+    `#let amend-entier(corps) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
-      `let reste = (calc.ceil(h / amend-pas - ${TOLERANCE}) + blanc) * amend-pas - h; ` +
-      `if haut { pad(bottom: reste, corps) } else { pad(top: reste / 2, bottom: reste / 2, corps) } }))`,
-    `#show image: it => amend-entier(it, blanc: 0, haut: true)`,
+      `pad(bottom: calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h, corps) }))`,
+    `#show image: it => amend-entier(it)`,
     // Un tableau se coupe, entre deux lignes ou dans une cellule, et continue sur la page suivante : d'un seul
     // tenant, il débordait sur la marge quand il était plus haut que la page (thèse, p. 113 ; Sylvain, 06/12/2026 :
     // « il devrait être coupé et continuer sur la page suivante », en-tête non répété, « recalage pour

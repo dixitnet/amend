@@ -55,10 +55,8 @@ const LIVRE =
   `#table(columns: (auto, auto), stroke: 0.5pt + luma(200), inset: 6pt, [#"Année"], [#"Titre"], [#"1967"], [#"Petit conte"])\n\n` +
   `#amend-legende[#"Tableau 1 : une légende."]\n\n` +
   p() +
-  // Un bloc d'une hauteur quelconque, à la place d'un tableau, puis d'une image (sans ligne de blanc).
+  // Un bloc d'une hauteur quelconque, à la place d'une image (sans ligne de blanc).
   `#amend-entier(rect(width: 100%, height: 83pt))\n\n` +
-  p() +
-  `#amend-entier(rect(width: 100%, height: 83pt), blanc: 0, haut: true)\n\n` +
   p() +
   Array.from(
     { length: 18 },
@@ -130,9 +128,9 @@ test('image (30/11/2026) : sans ligne de blanc, calée en haut sur la ligne, le 
   const source =
     gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
     ligne(1) +
-    `#amend-entier(rect(width: 100%, height: ${2 * pas}pt), blanc: 0, haut: true)\n\n` +
+    `#amend-entier(rect(width: 100%, height: ${2 * pas}pt))\n\n` +
     ligne(2) +
-    `#amend-entier([#rect(width: 100%, height: ${1.5 * pas}pt)<image-basse>], blanc: 0, haut: true)\n\n` +
+    `#amend-entier([#rect(width: 100%, height: ${1.5 * pas}pt)<image-basse>])\n\n` +
     ligne(3) +
     mesure +
     // Une image d'une ligne et demie : en haut, juste sous la ligne 2 ; la demi-ligne qui manque passe dessous.

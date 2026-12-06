@@ -172,10 +172,10 @@ test('le gabarit en lignes : la brique, les blancs en lignes, les titres mesuré
     /#let amend-bibliographie\(corps\) = amend-brique\(0pt, 0pt, 0pt, .*hanging-indent: 5mm\); align\(left, par\(corps\)\)/,
   )
   // Images et tableaux : un nombre entier de lignes.
-  assert.match(g, /#show image: it => amend-entier\(it, blanc: 0, haut: true\)\n/)
+  assert.match(g, /#show image: it => amend-entier\(it\)\n/)
   // Un tableau : il se coupe d'une page à l'autre, la suite recalée sur la grille (06/12/2026).
   assert.ok(g.includes('#let amend-tableau(corps) = { v(amend-pas / 2); corps; context { '), 'une demi-ligne avant')
-  assert.doesNotMatch(g, /amend-entier\(corps\)/)
+  assert.doesNotMatch(g, /amend-tableau\(corps\) = layout/)
   // Le recalage : jusqu'à la ligne suivante de la grille, à une demi-ligne au moins du tableau.
   assert.ok(
     g.includes(

@@ -12,8 +12,8 @@
 #set image(width: 100%)
 #let amend-brique(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, inset: (top: dedans), corps)
 #let amend-mesure(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, sticky: true, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; pad(top: calc.ceil(h / amend-pas - 0.001) * amend-pas - h + dedans, corps) }))
-#let amend-entier(corps, blanc: 1, haut: false) = block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let reste = (calc.ceil(h / amend-pas - 0.001) + blanc) * amend-pas - h; if haut { pad(bottom: reste, corps) } else { pad(top: reste / 2, bottom: reste / 2, corps) } }))
-#show image: it => amend-entier(it, blanc: 0, haut: true)
+#let amend-entier(corps) = block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; pad(bottom: calc.ceil(h / amend-pas - 0.001) * amend-pas - h, corps) }))
+#show image: it => amend-entier(it)
 #let amend-tableau(corps) = { v(amend-pas / 2); corps; context { let y = here().position().y - 18.2mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } }
 #show table: it => amend-tableau(it)
 #show table.cell: set par(justify: false)
