@@ -474,7 +474,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         }}
         surEnregistrer={(i, texte) => {
           // La note a changé entre-temps (une autre personne) : rien n'est écrit, on le dit.
-          if (!notes.ecrire(i, notes.liste[i].texte, texte)) montrerMessage(t('notes.changee'), { erreur: true })
+          if (!notes.liste[i] || !notes.ecrire(i, notes.liste[i].texte, texte))
+            montrerMessage(t('notes.changee'), { erreur: true })
         }}
       />
     )
