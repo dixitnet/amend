@@ -12,6 +12,7 @@ import { ouvrirComptes } from '../../adaptateurs/postgres/comptes.js'
 import { ouvrirCommentaires } from '../../adaptateurs/postgres/index.js'
 import { creerCourrier } from '../../adaptateurs/courrier/index.js'
 import { REPRISE_EN_POINTS } from '../donnees/modeles-en-points.js'
+import { MODELE_EN_LIGNES } from '../donnees/modele-en-lignes.js'
 import { grille } from '../../domaine/index.js'
 
 let comptes, commentaires, serveur, base
@@ -381,6 +382,24 @@ test('un modèle enregistré en points est servi en lignes, puis converti une fo
     })
     assert.equal(r.statut, 200)
     assert.equal((await comptes.modele(id)).valeurs.styles.titre3.blancApres, 1.5)
+  } finally {
+    await comptes.supprimerModele(id)
+  }
+})
+
+test('la citation d’un modèle enregistré avant le 06/12/2026 est reprise une fois : justifiée comme son texte', async () => {
+  const { eq } = await equipeEtDocument()
+  const valeurs = structuredClone(MODELE_EN_LIGNES)
+  valeurs.styles.citation.alignement = 'gauche'
+  const id = await comptes.creerModele(eq.id, 'Citation à gauche', valeurs, null)
+  try {
+    await comptes.definirReglage('modeles.citationsReprises', null, null)
+    await serveur.reprendreModeles()
+    assert.equal((await comptes.modele(id)).valeurs.styles.citation.alignement, 'justifie')
+    // Ensuite, « à gauche » est un choix : il est gardé.
+    await comptes.modifierModele(id, { valeurs })
+    await serveur.reprendreModeles()
+    assert.equal((await comptes.modele(id)).valeurs.styles.citation.alignement, 'gauche')
   } finally {
     await comptes.supprimerModele(id)
   }

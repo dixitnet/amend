@@ -155,6 +155,14 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
     )
   })
   assert.ok(ecart < 0.02, `un paragraphe de l’aperçu est hors grille (${ecart})`)
+  // L'alignement d'un style : les quatre options, par une liste (Sylvain, 06/12/2026) ; l'aperçu suit.
+  const alignement = page.getByRole('combobox', { name: 'Alignement' })
+  assert.equal(await alignement.inputValue(), 'À gauche')
+  await alignement.click()
+  assert.deepEqual(await page.getByRole('option').allTextContents(), ['Justifié', 'À gauche', 'À droite', 'Centré'])
+  await page.getByRole('option', { name: 'À droite' }).click()
+  await ligne(/^Titre 3\s*Inter, 13 pt, italique, à droite · 1\s½ avant, ½ après/).waitFor()
+  await page.locator('.amend-apercu [data-ouvert][data-droite]').waitFor()
   // Au format S, pas d'aperçu (Sylvain, 27/11/2026) : la fiche seule, sans défilement de côté.
   const ecran = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -205,8 +213,9 @@ test('modèle d’équipe : le gestionnaire le règle, l’export l’applique e
       regle.styles.titre3.corps,
       regle.styles.titre3.blancAvant,
       regle.styles.titre3.blancApres,
+      regle.styles.titre3.alignement,
     ],
-    [36.7, 'Inter', 13, 1.5, 0.5],
+    [36.7, 'Inter', 13, 1.5, 0.5, 'droite'],
     'la marge de pied, la police et les blancs du titre 3 sont enregistrés',
   )
   assert.equal(vue.retenu, vue.choisi)
