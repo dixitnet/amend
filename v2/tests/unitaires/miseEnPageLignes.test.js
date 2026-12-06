@@ -171,7 +171,12 @@ test('le gabarit en lignes : la brique, les blancs en lignes, les titres mesuré
     /#let amend-bibliographie\(corps\) = amend-brique\(0pt, 0pt, 0pt, .*hanging-indent: 5mm\); align\(left, par\(corps\)\)/,
   )
   // Images et tableaux : un nombre entier de lignes.
-  assert.match(g, /#show image: it => amend-entier\(it, blanc: 0, haut: true\)\n#show table: it => amend-entier\(it\)/)
+  assert.match(g, /#show image: it => amend-entier\(it, blanc: 0, haut: true\)\n/)
+  // Un tableau : d'un seul tenant s'il tient dans la page, sinon coupé, la suite recalée sur la grille (06/12/2026).
+  assert.match(
+    g,
+    /#let amend-tableau\(corps\) = layout\(size => .*amend-entier\(corps\).*breakable: false\) \} \} \}\)\n#show table: it => amend-tableau\(it\)/,
+  )
   assert.match(g, /#let amend-surligne\(corps\) = highlight\(fill: rgb\("#d8f5a2"\), corps\)/)
   // Toutes les fonctions que le corps du document appelle existent.
   for (const nom of [
