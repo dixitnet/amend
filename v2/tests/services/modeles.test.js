@@ -401,6 +401,7 @@ test('la citation d’un modèle enregistré avant le 06/12/2026 est reprise une
     await serveur.reprendreModeles()
     assert.equal((await comptes.modele(id)).valeurs.styles.citation.alignement, 'gauche')
   } finally {
+    await comptes.definirReglage('modeles.citationsReprises', true, null)
     await comptes.supprimerModele(id)
   }
 })

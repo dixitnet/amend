@@ -485,7 +485,8 @@ export function valeursEnLignes(valeurs, hauteurTitre) {
  */
 export function citationSelonLeTexte(valeurs) {
   const { texte, citation } = valeurs?.styles ?? {}
-  if (!estEnLignes(valeurs) || texte?.alignement !== 'justifie' || (citation?.alignement ?? 'gauche') !== 'gauche')
-    return null
+  // Sans style de citation enregistré, rien à reprendre : il vient du modèle du code, déjà justifié.
+  if (!estEnLignes(valeurs) || !citation || texte?.alignement !== 'justifie') return null
+  if ((citation.alignement ?? 'gauche') !== 'gauche') return null
   return { ...valeurs, styles: { ...valeurs.styles, citation: { ...citation, alignement: 'justifie' } } }
 }

@@ -348,4 +348,8 @@ test('reprise : la citation à gauche d’un texte justifié devient justifiée,
   )
   assert.equal(citationSelonLeTexte(avec({ 'styles.citation.alignement': 'centre' })), null)
   assert.equal(citationSelonLeTexte({ styles: { texte: { alignement: 'justifie' }, citation: {} } }), null)
+  // Sans style de citation : rien n'est inventé.
+  const sans = avec({})
+  delete sans.styles.citation
+  assert.equal(citationSelonLeTexte(sans), null)
 })
