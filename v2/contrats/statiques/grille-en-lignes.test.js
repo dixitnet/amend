@@ -193,6 +193,28 @@ test('pas de numéro sur la page qui porte le titre du livre (06/12/2026), en ba
   }
 })
 
+test('pas d’en-tête sur la page qui porte le titre du livre (06/12/2026) ; les autres le gardent', async () => {
+  const m = structuredClone(MODELE_EN_LIGNES)
+  m.enTete = { ...m.enTete, gauche: 'titreDocument', droite: 'titreDocument', petitesCapitales: false }
+  // Le titre du livre en page 2 (paire) puis en page 3 (impaire) : l'en-tête manque sur ces deux pages seulement.
+  const source =
+    gabaritTypst(m, { titre: 'Courant', langue: 'fr' }) +
+    `#"Mentions."\n\n#pagebreak()\n\n#amend-titre[#"Petit conte"]\n\n#pagebreak()\n\n#amend-titre[#"Autre conte"]\n\n#pagebreak()\n\n#"Texte."\n`
+  const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+  const dossier = mkdtempSync(join(tmpdir(), 'entete-titre-'))
+  try {
+    writeFileSync(join(dossier, 'a.pdf'), pdf)
+    const x = execFileSync('pdftotext', ['-layout', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    const enTetes = x
+      .split('\f')
+      .slice(0, 4)
+      .map((page) => page.includes('Courant'))
+    assert.deepEqual(enTetes, [true, false, false, true])
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
+})
+
 test('le contrôle mord : un bloc de cinq points glissé dans le livre met la suite hors grille', async () => {
   const fausse =
     gabaritTypst(MODELE_EN_LIGNES, { titre: 'Essai', langue: 'fr' }) +

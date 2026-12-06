@@ -363,12 +363,14 @@ test('les cellules d’un tableau : un point de moins que le texte courant (Sylv
   assert.match(gabaritEnLignes(avec({ 'grille.corps': 12.25 })), /^#show table\.cell: set text\(size: 11\.25pt\)$/m)
 })
 
-test('la page du titre du livre n’a pas de numéro (Sylvain, 06/12/2026)', () => {
+test('la page du titre du livre n’a ni numéro ni en-tête (Sylvain, 06/12/2026)', () => {
   const g = gabaritEnLignes(MODELE_EN_LIGNES)
   assert.match(g, /#let amend-titre\(corps\) = .*\[#metadata\(none\)<amend-page-de-titre>#corps\]/)
   assert.match(g, /footer: context \{.*if not blanche and not page-de-titre and /)
   const enHaut = gabaritEnLignes(avec({ 'folio.position': 'haut-exterieur' }))
-  assert.match(enHaut, /header: context \{.*if not page-de-titre and .*place\(/)
+  assert.match(enHaut, /header: context \{.*if not blanche and not page-de-titre \{ if .*place\(/)
+  // L'en-tête courant aussi, où que soit le numéro.
+  assert.match(g, /header: context \{.*let page-de-titre = .*if not blanche and not page-de-titre \{ /)
 })
 
 test('exceptions de haut de page (Sylvain, 06/12/2026) : le haut de page se lit à la position, le blanc avant reste pour les titres qui ouvrent', () => {

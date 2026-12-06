@@ -667,7 +667,7 @@
         "pied": "The number of lines per page follows from the bottom margin: as many whole lines as fit, the remainder is added to the bottom margin.",
         "pas": "The line spacing of the text is the step of the grid: every line of the book sits on it.",
         "alinea": "The indent is also the left indent of block quotes and the hanging indent of the bibliography.",
-        "enTetes": "The running head sits one blank line above the text. Opening pages have none.",
+        "enTetes": "The running head sits one blank line above the text. Opening pages and the book title page have none.",
         "titre": "On one line, this heading takes {une, plural, one {# line} other {# lines}} of the grid; on two lines, {deux, plural, one {# line} other {# lines}}.",
         "brique": "Each line of this style takes one line of the grid.",
         "ouvre": "This heading opens a page: its space before is counted from the first line of the page.",
