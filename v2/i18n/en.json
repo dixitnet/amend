@@ -590,6 +590,7 @@
       "alignement": {
         "gauche": "Left",
         "justifie": "Justified",
+        "droite": "Right",
         "centre": "Centered"
       }
     },
@@ -644,7 +645,6 @@
       "enTetes": "Running heads",
       "folio": "Page numbers",
       "allure": "Style",
-      "centre": "Centred",
       "resume": {
         "corps": "{corps, number} pt",
         "blancs": "{avant} before, {apres} after",
