@@ -759,5 +759,13 @@
     "texte": "Texte de la note",
     "enregistrer": "Enregistrer",
     "retirer": "Supprimer la note"
+  },
+  "notes": {
+    "titre": "Notes",
+    "aller": "Aller à la note {numero} dans le texte",
+    "texte": "Texte de la note {numero}",
+    "ajoutProposee": "Ajout proposé",
+    "suppressionProposee": "Suppression proposée",
+    "changee": "Cette note a changé entre-temps\u00a0: votre modification n’a pas été enregistrée."
   }
 }

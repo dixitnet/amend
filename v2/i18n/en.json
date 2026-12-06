@@ -759,5 +759,13 @@
     "texte": "Footnote text",
     "enregistrer": "Save",
     "retirer": "Delete the footnote"
+  },
+  "notes": {
+    "titre": "Notes",
+    "aller": "Go to note {numero} in the text",
+    "texte": "Text of note {numero}",
+    "ajoutProposee": "Suggested addition",
+    "suppressionProposee": "Suggested deletion",
+    "changee": "This note has changed in the meantime: your edit was not saved."
   }
 }
