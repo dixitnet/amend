@@ -22,7 +22,7 @@ export const MODELE_EN_LIGNES = Object.freeze({
     titre3: style(13, 1.5, 0.5, { gras: true }),
     titre4: style(11, 1, 0, { italique: true }),
     titre5: style(11, 0.5, 0, { italique: true }),
-    citation: style(10, 0.5, 0.5),
+    citation: style(10, 0.5, 0.5, { alignement: 'justifie' }),
     bibliographie: style(10, 0, 0),
     legende: style(9, 0.5, 0.5, { italique: true, alignement: 'centre' }),
   },

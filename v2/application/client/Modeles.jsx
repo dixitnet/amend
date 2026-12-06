@@ -62,6 +62,7 @@ const NOMS_OPTIONS = {
   alignement: {
     gauche: () => t('modeles.options.alignement.gauche'),
     justifie: () => t('modeles.options.alignement.justifie'),
+    droite: () => t('modeles.options.alignement.droite'),
     centre: () => t('modeles.options.alignement.centre'),
   },
   separateur: {

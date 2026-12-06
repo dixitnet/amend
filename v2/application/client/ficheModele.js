@@ -60,12 +60,14 @@ export function rubriquesDeLaFiche(champ) {
     rangs: [
       ...(DEBUT[nom] ? [segments(DEBUT[nom])] : []),
       rang(`styles.${nom}.police`),
+      // Les quatre alignements, par une liste (Sylvain, 06/12/2026).
+      rang(`styles.${nom}.alignement`),
       rang(`styles.${nom}.corps`, `styles.${nom}.blancAvant`, `styles.${nom}.blancApres`),
-      pastilles(`styles.${nom}.allure`, t('modeles.fiche.allure'), [
-        ...Object.entries(ALLURES).map(([p, libelle]) => ({ cle: `styles.${nom}.${p}`, libelle: libelle() })),
-        // « Centré » : l'alignement, à gauche sinon.
-        { cle: `styles.${nom}.alignement`, libelle: t('modeles.fiche.centre'), oui: 'centre', non: 'gauche' },
-      ]),
+      pastilles(
+        `styles.${nom}.allure`,
+        t('modeles.fiche.allure'),
+        Object.entries(ALLURES).map(([p, libelle]) => ({ cle: `styles.${nom}.${p}`, libelle: libelle() })),
+      ),
     ],
   })
   return [
@@ -94,7 +96,7 @@ export function rubriquesDeLaFiche(champ) {
           cle: 'paragraphes',
           nom: t('modeles.fiche.paragraphes'),
           rangs: [
-            segments('styles.texte.alignement'),
+            rang('styles.texte.alignement'),
             rang('styles.texte.alinea'),
             rang('cesure'),
             rang('chapitre.premierSansAlinea'),
@@ -153,7 +155,10 @@ export function lectureDeLaFiche(complet, regles, optionsDe) {
       ...Object.keys(ALLURES)
         .filter((p) => cle(p))
         .map((p) => minuscule(ALLURES[p]())),
-      ...(cle('alignement') === 'centre' ? [minuscule(t('modeles.fiche.centre'))] : []),
+      // L'alignement, quand ce n'est pas le plus courant (à gauche).
+      ...(cle('alignement') && cle('alignement') !== 'gauche'
+        ? [minuscule(option(`styles.${nom}.alignement`, cle('alignement')))]
+        : []),
     ])
     const [avant, apres] = [cle('blancAvant') || 0, cle('blancApres') || 0]
     const blancs =
@@ -303,8 +308,9 @@ export function planDePage(modele, vue) {
       capitales: Boolean(st.capitales),
       petitesCapitales: Boolean(st.petitesCapitales) && !st.capitales,
       centre: st.alignement === 'centre',
+      droite: st.alignement === 'droite',
+      justifie: st.alignement === 'justifie',
       ...retraitsDuStyle(nom, texte.alinea),
-      justifie: nom === 'citation' && texte.alignement === 'justifie' && st.alignement !== 'centre',
     })
     blanc(b.apres)
     apresTitre = mesure
@@ -363,6 +369,8 @@ export function planDePage(modele, vue) {
     // Toutes les polices de la page, pour les charger à l'écran.
     polices: [...new Set([texte.police, ...blocs.map((b) => b.police).filter(Boolean)])],
     justifie: texte.alignement === 'justifie',
+    centre: texte.alignement === 'centre',
+    droite: texte.alignement === 'droite',
     cesure: modele.cesure !== false,
     enTete:
       !ouverture && courant

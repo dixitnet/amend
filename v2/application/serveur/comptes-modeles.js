@@ -20,6 +20,7 @@ import {
   versModeleParStyle,
   valeursEnLignes,
   estEnLignes,
+  citationSelonLeTexte,
 } from '../../domaine/index.js'
 import { REGLAGE_DESACTIVEES } from './polices.js'
 import { MODELES_LIVRE, REGLES_MODELES, REPRISE_MODELES, HAUTEUR_TITRE_DU_LIVRE } from '../../design/livre.js'
@@ -31,6 +32,8 @@ const ID_CODE = MODELES_LIVRE[0].id
 const REGLAGE_DEFAUT = 'modeles.defaut'
 /** Le réglage qui garde trace des modèles repris du code. */
 const REGLAGE_REPRISE = 'modeles.reprise'
+/** Le réglage qui note que l'alignement des citations a été repris (06/12/2026). */
+const REGLAGE_CITATIONS = 'modeles.citationsReprises'
 
 /** L'adresse d'un fichier de police de l'instance. */
 const adressePolice = (id) => `/api/polices/${id}`
@@ -303,6 +306,25 @@ export function creerModeles(ctx) {
   }
 
   /**
+   * L'alignement des citations, une fois (Sylvain, 06/12/2026) : chaque style a désormais le sien, et la citation
+   * ne suit plus le texte. Celle d'un modèle au texte justifié, justifiée jusque-là sans le dire, le devient en
+   * toutes lettres : les PDF ne changent pas. Sans effet la seconde fois.
+   */
+  async function reprendreLesCitations() {
+    if (await comptes.reglage(REGLAGE_CITATIONS)) return
+    const tous = [...(await comptes.modelesInstance()), ...(await comptes.modelesDeToutesLesEquipes())]
+    let repris = 0
+    for (const m of tous) {
+      const valeurs = m.valeurs && citationSelonLeTexte(m.valeurs)
+      if (!valeurs) continue
+      await comptes.modifierModele(m.id, { valeurs })
+      repris++
+    }
+    await comptes.definirReglage(REGLAGE_CITATIONS, true, null)
+    if (repris) console.log(`[modèles] ${repris} modèle(s) : la citation justifiée comme le texte, en toutes lettres`)
+  }
+
+  /**
    * La reprise des modèles qui quittent le code (12/11/2026) : chacun est
    * recréé une fois en modèle de l'instance, ce qui le citait est repris, et le
    * premier devient le défaut de l'instance s'il n'y en a pas. Les modèles
@@ -312,6 +334,7 @@ export function creerModeles(ctx) {
   async function reprendre() {
     await convertir()
     await convertirEnLignes()
+    await reprendreLesCitations()
     const faits = (await comptes.reglage(REGLAGE_REPRISE)) ?? {}
     for (const r of REPRISE_MODELES) {
       if (faits[r.id]) continue

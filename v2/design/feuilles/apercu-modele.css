@@ -95,8 +95,13 @@
 .amend-apercu [data-petites-capitales] {
   font-variant-caps: small-caps;
 }
+.amend-apercu[data-centre] .amend-apercu-zone p,
 .amend-apercu [data-centre] {
   text-align: center;
+}
+.amend-apercu[data-droite] .amend-apercu-zone p,
+.amend-apercu [data-droite] {
+  text-align: right;
 }
 .amend-apercu-vide {
   height: calc(var(--amend-n) * var(--amend-pas) * 1px);

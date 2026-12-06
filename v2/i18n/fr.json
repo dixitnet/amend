@@ -590,6 +590,7 @@
       "alignement": {
         "gauche": "À gauche",
         "justifie": "Justifié",
+        "droite": "À droite",
         "centre": "Centré"
       }
     },
@@ -644,7 +645,6 @@
       "enTetes": "En-têtes",
       "folio": "Numéros de page",
       "allure": "Allure",
-      "centre": "Centré",
       "resume": {
         "corps": "{corps, number} pt",
         "blancs": "{avant} avant, {apres} après",

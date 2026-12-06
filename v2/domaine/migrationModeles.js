@@ -369,7 +369,8 @@ export function versModeleEnLignes(ancien, hauteurTitre) {
     capitales: Boolean(st.capitales),
     petitesCapitales: Boolean(st.petitesCapitales),
   })
-  // Hors du texte courant, un style est à gauche ou centré ; la citation suit le texte.
+  // Hors du texte courant, un style ancien est à gauche ou centré ; la citation suivait le texte : elle en
+  // prend l'alignement (chaque style a le sien depuis le 06/12/2026).
   const place = (st) => (st.alignement === 'centre' ? 'centre' : 'gauche')
   const style = (nom) => {
     const st = ancien.styles?.[nom] ?? {}
@@ -448,7 +449,13 @@ export function versModeleEnLignes(ancien, hauteurTitre) {
       titre4: style('titre4'),
       titre5: style('titre5'),
       // Un style en briques ne dépasse pas le pas.
-      citation: { ...style('citation'), corps: Math.min(pas, ancien.styles?.citation?.corps ?? g.corps) },
+      citation: {
+        ...style('citation'),
+        ...(style('citation').alignement === 'gauche' && texte.alignement === 'justifie'
+          ? { alignement: 'justifie' }
+          : {}),
+        corps: Math.min(pas, ancien.styles?.citation?.corps ?? g.corps),
+      },
       bibliographie: {
         ...style('bibliographie'),
         corps: Math.min(pas, ancien.styles?.bibliographie?.corps ?? g.corps),
@@ -467,4 +474,19 @@ export function versModeleEnLignes(ancien, hauteurTitre) {
 export function valeursEnLignes(valeurs, hauteurTitre) {
   if (estEnLignes(valeurs)) return valeurs
   return versModeleEnLignes(completerModele(valeurs ?? {}, A4_EN_POINTS), hauteurTitre)
+}
+
+/**
+ * La citation d'un modèle enregistré avant le 06/12/2026 : elle n'avait que « à gauche » ou « centré » et
+ * suivait la justification du texte courant. Chaque style a maintenant son alignement : pour que le PDF ne
+ * change pas, une citation à gauche dans un texte justifié devient justifiée.
+ * @param {object} valeurs  un modèle compté en lignes
+ * @returns {object | null}  les valeurs reprises, ou `null` quand il n'y a rien à reprendre
+ */
+export function citationSelonLeTexte(valeurs) {
+  const { texte, citation } = valeurs?.styles ?? {}
+  // Sans style de citation enregistré, rien à reprendre : il vient du modèle du code, déjà justifié.
+  if (!estEnLignes(valeurs) || !citation || texte?.alignement !== 'justifie') return null
+  if ((citation.alignement ?? 'gauche') !== 'gauche') return null
+  return { ...valeurs, styles: { ...valeurs.styles, citation: { ...citation, alignement: 'justifie' } } }
 }

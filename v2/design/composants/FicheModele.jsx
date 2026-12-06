@@ -125,6 +125,7 @@ function PageApercu({ plan, grille, ouvert, police }) {
         data-capitales={b.capitales ? '' : undefined}
         data-petites-capitales={b.petitesCapitales ? '' : undefined}
         data-centre={b.centre ? '' : undefined}
+        data-droite={b.droite ? '' : undefined}
         data-justifie={b.justifie ? '' : undefined}
         data-suspendu={b.suspendu ? '' : undefined}
         ref={poser({
@@ -163,6 +164,8 @@ function PageApercu({ plan, grille, ouvert, police }) {
           className="amend-apercu"
           data-grille={grille ? '' : undefined}
           data-justifie={plan.justifie ? '' : undefined}
+          data-centre={plan.centre ? '' : undefined}
+          data-droite={plan.droite ? '' : undefined}
           data-cesure={plan.cesure ? '' : undefined}
           data-police={police}
           lang={typeof document === 'undefined' ? undefined : document.documentElement.lang}
