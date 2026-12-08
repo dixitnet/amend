@@ -57,6 +57,15 @@ function ancreDeLaSelection(editeur) {
   })
 }
 
+/** Les fils ancrés dans un document ProseMirror : ceux dont une marque de commentaire y reste. */
+export function filsAncres(doc) {
+  const ancres = new Set()
+  doc.descendants((n) => {
+    for (const m of n.marks) if (m.type.name === 'comment') ancres.add(m.attrs.threadId)
+  })
+  return ancres
+}
+
 /** Les droits sur les fils, dits par le domaine. */
 class AutorisationsFils extends ThreadStoreAuth {
   constructor(caps, idPersonne) {
@@ -71,7 +80,8 @@ class AutorisationsFils extends ThreadStoreAuth {
   // L'auteur du fil, enregistré à sa création (Sylvain, 10/11/2026, Q4).
   canDeleteThread = (f) => this.peut('supprimer', { auteur: f.auteur })
   canResolveThread = (f) => this.peut('resoudre', { auteur: f.auteur })
-  canUnresolveThread = (f) => this.peut('resoudre', { auteur: f.auteur })
+  // Un fil orphelin n'est rangé dans « Résolus » que par l'affichage : « Rouvrir » n'y ferait rien.
+  canUnresolveThread = (f) => !f.orphelin && this.peut('resoudre', { auteur: f.auteur })
   // BlockNote choisit entre ajouter et retirer une réaction d'après ces deux réponses, pour un emoji
   // donné, et montre la pastille « choisie » d'après la seconde : comme `DefaultThreadStoreAuth`, elles
   // disent si la personne a déjà cette réaction (sans emoji : la permission seule). Ignorer l'emoji
@@ -109,6 +119,13 @@ function typographierCorps(blocs, langue) {
   })
 }
 
+/** Les fils orphelins d'une table, en une chaîne comparable. */
+const cleDesOrphelins = (vus) =>
+  [...vus.values()]
+    .filter((f) => f.orphelin)
+    .map((f) => f.id)
+    .join(' ')
+
 const enDates = ({ resolvedBy, ...f }) => ({
   ...f,
   createdAt: new Date(f.createdAt),
@@ -140,6 +157,10 @@ export class MagasinFils extends ThreadStore {
     this.langue = langue
     this.service = service
     this.fils = new Map()
+    // Les fils ancrés dans le texte au dernier relevé, et ceux qu'on connaissait alors : `null` tant que
+    // le texte n'a pas été relevé (rien n'est rangé). Voir `rangerOrphelins`.
+    this.releve = null
+    this.vus = new Map()
     this.rappels = new Set()
     this.arreter = null
     if (ancreParLeServeur)
@@ -164,7 +185,31 @@ export class MagasinFils extends ThreadStore {
   async recharger() {
     const fils = await this.service.lister()
     this.fils = new Map(fils.map((f) => [f.id, enDates(f)]))
-    for (const r of this.rappels) r(this.fils)
+    this.presenter()
+    for (const r of this.rappels) r(this.vus)
+  }
+  /**
+   * Un fil ouvert dont le passage a disparu du texte (un orphelin) est rangé avec les fils résolus,
+   * pour l'affichage seulement : son statut ne change pas, et il revient parmi les ouverts si son
+   * passage revient (Ctrl+Z, version rétablie). Écart à Docs et à BlockNote, qui le laissent ouvert
+   * (Sylvain, 08/12/2026). Un fil créé après le relevé n'est pas un orphelin : son ancre suit.
+   * @param {Set<string> | null} ancres  les fils ancrés dans le texte ; `null` : texte pas encore là
+   */
+  rangerOrphelins(ancres) {
+    const avant = this.vus
+    this.releve = ancres ? { ancres, connus: new Set(this.fils.keys()) } : null
+    this.presenter()
+    if (cleDesOrphelins(this.vus) === cleDesOrphelins(avant)) this.vus = avant
+    else for (const r of this.rappels) r(this.vus)
+  }
+  estOrphelin(f) {
+    return !f.resolved && !!this.releve && this.releve.connus.has(f.id) && !this.releve.ancres.has(f.id)
+  }
+  /** Les fils tels que BlockNote les affiche (une même table tant que rien ne change). */
+  presenter() {
+    this.vus = new Map(
+      [...this.fils].map(([id, f]) => [id, this.estOrphelin(f) ? { ...f, resolved: true, orphelin: true } : f]),
+    )
   }
   async apres(promesse) {
     const r = await promesse
@@ -172,12 +217,12 @@ export class MagasinFils extends ThreadStore {
     return r
   }
   getThread(id) {
-    const f = this.fils.get(id)
+    const f = this.vus.get(id)
     if (!f) throw Object.assign(new Error('fil introuvable'), { code: 'fil-introuvable' })
     return f
   }
   getThreads() {
-    return this.fils
+    return this.vus
   }
   subscribe(rappel) {
     this.rappels.add(rappel)

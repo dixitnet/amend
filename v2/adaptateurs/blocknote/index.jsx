@@ -65,7 +65,7 @@ import { CommentsExtension } from '@blocknote/core/comments'
 import { dictionnaire } from './dictionnaire.js'
 import { schemaLivre } from './schema.js'
 import { boutonsGardes, boutonsGardesEnSuggestion, partagerLaBarre } from './palette.js'
-import { MagasinFils } from './commentaires.js'
+import { MagasinFils, filsAncres } from './commentaires.js'
 import {
   creerAfficheur,
   suivreAuteurs,
@@ -775,6 +775,29 @@ export function EditeurCollaboratif({
       surNombreFils(0)
     }
   }, [magasin, surNombreFils])
+
+  // Les fils orphelins (leur passage a disparu du texte) rangés avec les résolus (Sylvain, 08/12/2026) :
+  // les fils ancrés sont relevés au repos de la frappe, une fois le texte arrivé (avant, tous paraîtraient
+  // orphelins). Pendant l'historique, l'éditeur montre une version : le dernier relevé reste.
+  useEffect(() => {
+    if (!magasin || historique) return
+    const fournisseur = contexte.fournisseur
+    let minuterie = null
+    const relever = () => magasin.rangerOrphelins(filsAncres(editeur.prosemirrorState.doc))
+    const bientot = () => {
+      clearTimeout(minuterie)
+      if (fournisseur.synced) minuterie = setTimeout(relever, LISTE_AU_REPOS)
+    }
+    const surSync = (recu) => recu && bientot()
+    fournisseur.on('sync', surSync)
+    bientot()
+    const arreter = editeur.onChange(bientot)
+    return () => {
+      arreter()
+      fournisseur.off('sync', surSync)
+      clearTimeout(minuterie)
+    }
+  }, [editeur, magasin, contexte, historique])
 
   // Un clic sur un passage commenté choisit son fil : sans bulle, il se lit
   // dans la colonne de droite, que l'application ouvre (13/11/2026) ; la liste

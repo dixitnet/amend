@@ -628,6 +628,96 @@ test('commentaires : le filtre ne propose que « Ouverts » et « Résolus » (S
   await p.context().close()
 })
 
+/** Un document d'une phrase, le mot « endormie » commenté, le volet ouvert sur « Commentaires ». */
+async function filCommente(nom) {
+  const p = await ouvrir('Paule', docTest(nom))
+  await p.click('.bn-editor')
+  await p.keyboard.type('Il faisait nuit sur la ville endormie depuis longtemps.')
+  await p.getByText('endormie', { exact: false }).first().dblclick()
+  await attendre(600)
+  await p.locator('.bn-formatting-toolbar button[aria-label="Ajouter un commentaire"]').click()
+  await attendre(400)
+  await p.keyboard.type('Pourquoi ?')
+  await p.keyboard.press('Control+Enter')
+  const passage = p.locator('.bn-editor .bn-thread-mark').first()
+  await passage.waitFor()
+  const voletOuvert = async () => {
+    const volet = p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' })
+    if ((await volet.getAttribute('aria-expanded')) === 'false') await volet.click()
+    await p.locator('[role=tab][aria-label="Commentaires"]').click()
+  }
+  await voletOuvert()
+  const cartes = p.locator('.bn-threads-sidebar .bn-thread')
+  return {
+    p,
+    passage,
+    cartes,
+    voletOuvert,
+    onglet: p.locator('[role=tab][aria-label="Commentaires"]'),
+    // Le filtre ; le passage revenu par Ctrl+Z reste choisi, et la barre de mise en forme ouverte au-dessus
+    // de lui peut couvrir le filtre : le clic est envoyé au choix lui-même (ce n'est pas ce qu'on essaie ici).
+    filtre: (nom) => p.getByRole('radio', { name: nom, exact: true }).dispatchEvent('click'),
+    attendreCartes: async (n, message) => {
+      for (const t0 = Date.now(); Date.now() - t0 < 5000 && (await cartes.count()) !== n;) await attendre(150)
+      assert.equal(await cartes.count(), n, message)
+    },
+    effacer: async () => {
+      await passage.dblclick()
+      await attendre(600)
+      await p.keyboard.press('Backspace')
+    },
+  }
+}
+
+test('commentaires : un fil dont le passage est effacé passe dans « Résolus », sans changer de statut ; Ctrl+Z le ramène (Sylvain, 08/12/2026)', async () => {
+  const { p, passage, cartes, voletOuvert, onglet, filtre, attendreCartes, effacer } = await filCommente('fil-orphelin')
+  await attendreCartes(1, 'le fil, parmi les ouverts')
+  // En Éditer, le passage disparaît : le fil passe dans « Résolus », sans « Rouvrir » ; plus de pastille.
+  await choisirMode(p, 'Éditer')
+  await effacer()
+  await attendreCartes(0, 'plus de fil parmi les ouverts')
+  assert.equal((await onglet.innerText()).trim(), 'Commentaires', 'pas de pastille')
+  await filtre('Résolus')
+  await attendreCartes(1, 'le fil, parmi les résolus')
+  assert.match(await cartes.first().innerText(), /Contenu d'origine supprimé[\s\S]*Pourquoi/)
+  await cartes.first().hover()
+  assert.equal(
+    await p
+      .locator('.bn-threads-sidebar')
+      .getByRole('button', { name: /ouvrir/i })
+      .count(),
+    0,
+    'pas de « Rouvrir »',
+  )
+  // Son statut n'a pas changé : le passage revient (Ctrl+Z), le fil aussi.
+  await p.keyboard.press('Control+z')
+  await passage.waitFor()
+  await attendreCartes(0, 'plus rien parmi les résolus')
+  await filtre('Ouverts')
+  await attendreCartes(1, 'de nouveau parmi les ouverts')
+  // Effacé de nouveau, puis la page rechargée : à l'arrivée du texte, le fil est rangé parmi les résolus.
+  await effacer()
+  await attendreCartes(0, 'effacé de nouveau')
+  await attendre(1000)
+  await p.reload()
+  await p.locator('.bn-editor').first().waitFor()
+  await voletOuvert()
+  await attendre(1500)
+  await attendreCartes(0, 'après rechargement, rien parmi les ouverts')
+  await filtre('Résolus')
+  await attendreCartes(1, 'après rechargement, le fil parmi les résolus')
+  await p.context().close()
+})
+
+test('commentaires : en Corriger, un passage commenté effacé reste, barré, et son fil reste ouvert (08/12/2026)', async () => {
+  const { p, attendreCartes, effacer } = await filCommente('fil-barre')
+  await choisirMode(p, 'Corriger')
+  await effacer()
+  await attendre(1500)
+  await attendreCartes(1, 'suppression proposée : le fil reste ouvert')
+  await p.context().close()
+})
+
 test('suggestions : un clic sur la carte, hors boutons, mène au passage (Sylvain, 15/11/2026)', async () => {
   const doc = docTest('carte-cliquable')
   const p = await ouvrir('Paule', doc)
