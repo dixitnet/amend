@@ -1299,8 +1299,18 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
   await p.locator('.bn-editor').getByText('Premier.').click()
   await p.keyboard.press('End')
   await attendre(400)
+  // Le curseur doit être au bout de « Premier. » (diagnostic de la CI, 09/12/2026).
+  const curseur = await p.evaluate(() => {
+    const s = window.getSelection()
+    return `${s.anchorNode?.textContent ?? ''}@${s.anchorOffset}`
+  })
   await p.keyboard.press('Enter')
-  await message.first().waitFor({ timeout: 5000 })
+  await message
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(async (e) => {
+      throw new Error(`${e.message} ; curseur : ${curseur} ; paragraphes : ${JSON.stringify(await paragraphes())}`)
+    })
   assert.equal((await paragraphes()).length, 3)
   await attendre(1200) // le message n'est redit qu'une fois par seconde
   // Juste après lui : refusé.
