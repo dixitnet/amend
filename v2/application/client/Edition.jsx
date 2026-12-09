@@ -188,6 +188,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     if (voletPourHistorique.current) volets.fermerDroite()
     voletPourHistorique.current = false
   }
+  // Le volet droit fermé par un autre chemin (à l'étroit, ouvrir le volet gauche le ferme) : l'historique,
+  // qui n'aurait plus où se montrer, se ferme avec lui.
+  useEffect(() => {
+    if (historique && !volets.droite) {
+      setHistorique(false)
+      voletPourHistorique.current = false
+    }
+  }, [historique, volets.droite])
   const [partage, setPartage] = useState(false)
   // Le volet « Documents », chargé à l'ouverture dans tous les formats : l'étoile
   // du bandeau en dépend (audit du 10/11/2026).
@@ -960,8 +968,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
                   libelle: t('interface.voletDroit'),
                   nombre: relecture ? nombreSuggestions + nombreFils : 0,
                   ouvert: volets.droite,
-                  // Fermer le volet pendant l'historique, c'est en sortir.
-                  surClic: historiqueAffiche ? fermerHistorique : volets.basculerDroite,
+                  // Fermer le volet pendant l'historique, c'est aussi en sortir.
+                  surClic: volets.basculerDroite,
                 }
               : null
           }

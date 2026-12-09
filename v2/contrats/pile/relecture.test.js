@@ -277,6 +277,13 @@ test('historique : ouvert pour tous ; nommer une version seulement pour l’édi
   await p.locator('aside').getByRole('button', { name: 'Fermer', exact: true }).click()
   await p.locator('.bn-versioning-sidebar').waitFor({ state: 'detached' })
   assert.deepEqual(await etat(p), { dansLeVolet: false, ailleurs: false, onglets: true, volet: true })
+  // Fermer le volet pendant l'historique, c'est aussi en sortir.
+  await p.getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('menuitem', { name: 'Historique' }).click()
+  await p.locator('aside .bn-versioning-sidebar').waitFor()
+  await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
+  await p.locator('.bn-versioning-sidebar').waitFor({ state: 'detached' })
+  assert.deepEqual(await etat(p), { dansLeVolet: false, ailleurs: false, onglets: true, volet: false })
   await fermer()
 })
 
