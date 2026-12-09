@@ -151,16 +151,9 @@ test('schéma du livre : le menu « / » ne propose que les blocs retenus', asyn
     `titre, sous-titre, légende et bibliographie en bas : ${tout}`,
   )
   // Titres 1 à 5 (Sylvain, 09/11/2026, journal des décisions) : le niveau 6 reste exclu.
-  for (const cle of [
-    'heading_6',
-    'toggle_heading',
-    'check_list',
-    'toggle_list',
-    'code_block',
-    'video',
-    'audio',
-    'file',
-  ])
+  // La liste à cocher est rendue le 09/12/2026 (renoncement n° 8 levé pour elle).
+  assert.ok(titres.includes(libelle('check_list')), `liste à cocher présente : ${tout}`)
+  for (const cle of ['heading_6', 'toggle_heading', 'toggle_list', 'code_block', 'video', 'audio', 'file'])
     assert.ok(!titres.includes(libelle(cle)), `${cle} (${libelle(cle)}) absent : ${tout}`)
   await page.context().close()
 })
@@ -779,6 +772,7 @@ test('liste à cocher (09/12/2026) : « [ ] » la crée, la case cochée barre s
   // En Corriger : le clic ne change rien.
   await choisirMode(page, 'Corriger')
   await ligne.locator('input[type=checkbox]').click()
+  await ligne.locator('input[type=checkbox]').press('Space')
   await attendre(800)
   assert.deepEqual(await barree(page), { cochee: true, barree: true })
   assert.deepEqual(await barree(autre), { cochee: true, barree: true })

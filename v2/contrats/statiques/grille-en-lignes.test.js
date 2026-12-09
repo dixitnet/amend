@@ -528,7 +528,10 @@ test('liste à cocher (09/12/2026) : la case en puce, le texte d’une ligne coc
     {
       type: 'checkListItem',
       content: [t('Envoyer à l’éditrice')],
-      children: [{ type: 'paragraph', content: [t('Avec la préface.')] }],
+      children: [
+        { type: 'paragraph', content: [t('Avec la préface.')] },
+        { type: 'checkListItem', props: { checked: true }, content: [t('Imbriquée')] },
+      ],
     },
     { type: 'paragraph', content: [t('Après.')] },
   ])
@@ -539,12 +542,15 @@ test('liste à cocher (09/12/2026) : la case en puce, le texte d’une ligne coc
     cases: CASES_DU_LIVRE,
   })
   assert.match(source, /#list\(marker: amend-case\(true\), \[#strike\[#"Relire/)
-  assert.match(source, /#list\(marker: amend-case\(false\), \[#"Envoyer à l’éditrice"\n\n#"Avec la préface\."\]\)/)
+  assert.match(
+    source,
+    /#list\(marker: amend-case\(false\), \[#"Envoyer à l’éditrice"\n\n#"Avec la préface\."\n\n#list\(marker: amend-case\(true\), \[#strike\[#"Imbriquée"\]\]\)\]\)/,
+  )
   // Compilée, avec la case du design et sans (les signes de Typst) ; les paragraphes autour, repérés, sur la grille.
   for (const cases of [CASES_DU_LIVRE, undefined]) {
     const corps =
       p() +
-      `#list(marker: amend-case(true), [#strike[#"${long}"]])\n#list(marker: amend-case(false), [#"Envoyer."\n\n#"Avec la préface."])\n\n` +
+      `#list(marker: amend-case(true), [#strike[#"${long}"]])\n#list(marker: amend-case(false), [#"Envoyer."\n\n#"Avec la préface."\n\n#list(marker: amend-case(true), [#strike[#"Imbriquée"]])])\n\n` +
       p() +
       p()
     const pdf = await compilerPdf(
