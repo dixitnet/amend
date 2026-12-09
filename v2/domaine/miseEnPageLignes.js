@@ -44,8 +44,9 @@ function caseACocher(c) {
     `place(top + left, curve(stroke: (paint: ${NOIR}, thickness: ${em(c.coche)}, cap: "round", join: "round"), ` +
     `curve.move(${debut}), ${suite.map((p) => `curve.line(${p})`).join(', ')}))`
   return (
-    `#let amend-case(cochee) = box(baseline: ${em(c.decalage)}, width: ${em(c.taille)}, height: ${em(c.taille)}, ` +
-    `radius: ${pt(c.coins)}, stroke: ${em(c.trait)} + ${NOIR}, if cochee { ${coche} })`
+    `#let amend-case(cochee) = box(width: ${em(c.taille)}, place(top + left, dy: ${em(c.decalage - c.taille)}, ` +
+    `box(width: ${em(c.taille)}, height: ${em(c.taille)}, radius: ${pt(c.coins)}, stroke: ${em(c.trait)} + ${NOIR}, ` +
+    `if cochee { ${coche} })))`
   )
 }
 
