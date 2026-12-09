@@ -1286,11 +1286,18 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
   const c = await ouvrir('Carla', doc, { role: 'correcteur' })
   await c.locator('.bn-editor').getByText('Troisième.').waitFor()
   await c.locator('.bn-editor').getByText('Premier.').click()
+  // ProseMirror relit la sélection un instant après le clic (CI du 09/12/2026 : sans attente, la
+  // proposition partait à la fin du texte).
+  await attendre(400)
   await c.keyboard.press('End')
   await c.keyboard.press('Enter')
   await c.keyboard.type('Proposé.')
   // Le paragraphe arrive d'abord comme texte, puis comme correction : on attend la correction.
   await p.locator('.bn-editor ins', { hasText: 'Proposé.' }).first().waitFor()
+  assert.match(
+    (await c.evaluate(() => document.querySelectorAll('.bn-editor .bn-inline-content')[1]?.textContent)) ?? '',
+    /^Proposé\./,
+  )
   await attendre(1000)
   const paragraphes = () =>
     p.evaluate(() => [...document.querySelectorAll('.bn-editor .bn-inline-content')].map((e) => e.textContent))
