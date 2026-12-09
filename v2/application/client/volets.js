@@ -58,5 +58,6 @@ export function useVolets(etroit) {
     basculerGauche,
     basculerDroite: () => (droite ? fermerDroite() : ouvrirDroite()),
     ouvrirDroite,
+    fermerDroite,
   }
 }

@@ -174,6 +174,20 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [demandeMargo, setDemandeMargo] = useState('')
   const [ongletRelecture, setOngletRelecture] = useState('modifications')
   const [historique, setHistorique] = useState(false)
+  // L'historique se montre dans le volet droit (Sylvain, 09/12/2026) : l'élément où l'éditeur place la liste
+  // des versions ; le volet ouvert pour lui se referme avec lui.
+  const [cibleHistorique, setCibleHistorique] = useState(null)
+  const voletPourHistorique = useRef(false)
+  const ouvrirHistorique = () => {
+    voletPourHistorique.current = !volets.droite
+    if (!volets.droite) volets.ouvrirDroite()
+    setHistorique(true)
+  }
+  const fermerHistorique = () => {
+    setHistorique(false)
+    if (voletPourHistorique.current) volets.fermerDroite()
+    voletPourHistorique.current = false
+  }
   const [partage, setPartage] = useState(false)
   // Le volet « Documents », chargé à l'ouverture dans tous les formats : l'étoile
   // du bandeau en dépend (audit du 10/11/2026).
@@ -357,7 +371,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       cle: 'historique',
       libelle: t('document.historique'),
       picto: 'historique',
-      surClic: () => setHistorique((h) => !h),
+      surClic: () => (historique ? fermerHistorique() : ouvrirHistorique()),
     },
     { cle: 'exporter', libelle: t('document.exporter'), picto: 'exporter', surClic: ouvrirExport },
     {
@@ -375,7 +389,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // notes, quand le document en a (Sylvain, 06/12/2026).
   const relecture = mode !== 'lire'
   const avecNotes = notes.liste.length > 0
-  const avecVoletDroit = relecture || avecNotes
+  const historiqueAffiche = historique && !formatS
+  const avecVoletDroit = relecture || avecNotes || historiqueAffiche
   // Accepter et refuser : en Éditer et en Corriger, pour qui peut arbitrer
   // (Sylvain, 13/11/2026) ; le correcteur voit tout, sans arbitrer.
   const arbitre = mode !== 'lire' && caps.includes('arbitrer')
@@ -641,9 +656,10 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           surNombreFils={commentaires ? setNombreFils : undefined}
           surFilChoisi={ouvrirCommentaires}
           surSuggestionChoisie={ouvrirCorrection}
-          historique={historique && !formatS}
+          historique={historiqueAffiche}
+          cibleHistorique={cibleHistorique}
           peutRestaurer={caps.includes('restaurer')}
-          surFermerHistorique={() => setHistorique(false)}
+          surFermerHistorique={fermerHistorique}
           fils={commentaires ? { element: cibleFils, filtre: filtreFils } : null}
           surRefus={(code) =>
             montrerMessage(
@@ -944,7 +960,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
                   libelle: t('interface.voletDroit'),
                   nombre: relecture ? nombreSuggestions + nombreFils : 0,
                   ouvert: volets.droite,
-                  surClic: volets.basculerDroite,
+                  // Fermer le volet pendant l'historique, c'est en sortir.
+                  surClic: historiqueAffiche ? fermerHistorique : volets.basculerDroite,
                 }
               : null
           }
@@ -980,6 +997,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             commentaires={relecture ? listeFils : null}
             margo={relecture ? panneauMargo : null}
             notes={panneauNotes}
+            historique={historiqueAffiche ? setCibleHistorique : null}
             actif={ongletMontre}
             surOnglet={setOngletRelecture}
           />

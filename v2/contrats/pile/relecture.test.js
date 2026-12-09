@@ -257,6 +257,26 @@ test('historique : ouvert pour tous ; nommer une version seulement pour l’édi
   const boutonsEnTete = (page) =>
     page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.closest('[class*=ersioning]')).length)
   assert.ok((await boutonsEnTete(p)) > (await boutonsEnTete(c)), 'le correcteur a moins d’actions')
+  // Dans le volet droit, à la place des onglets (Sylvain, 09/12/2026) ; fermé, le volet revient comme avant.
+  const etat = (page) =>
+    page.evaluate(() => ({
+      dansLeVolet: Boolean(document.querySelector('aside .bn-versioning-sidebar')),
+      ailleurs: [...document.querySelectorAll('.bn-versioning-sidebar')].some((e) => !e.closest('aside')),
+      onglets: Boolean(document.querySelector('aside [role=tablist]')),
+      volet: document.querySelector('aside')?.hasAttribute('inert') === false,
+    }))
+  assert.deepEqual(await etat(p), { dansLeVolet: true, ailleurs: false, onglets: false, volet: true })
+  await p.locator('aside').getByRole('button', { name: 'Fermer', exact: true }).click()
+  await p.locator('.bn-versioning-sidebar').waitFor({ state: 'detached' })
+  assert.deepEqual(await etat(p), { dansLeVolet: false, ailleurs: false, onglets: true, volet: false })
+  // Le volet déjà ouvert le reste.
+  await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
+  await p.getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('menuitem', { name: 'Historique' }).click()
+  await p.locator('aside .bn-versioning-sidebar').waitFor()
+  await p.locator('aside').getByRole('button', { name: 'Fermer', exact: true }).click()
+  await p.locator('.bn-versioning-sidebar').waitFor({ state: 'detached' })
+  assert.deepEqual(await etat(p), { dansLeVolet: false, ailleurs: false, onglets: true, volet: true })
   await fermer()
 })
 
