@@ -407,6 +407,35 @@ function itemsDuMenu(editeur, table, textesTitres) {
   return items
 }
 
+/** Ce qui garde son clic dans la zone du texte : les éléments interactifs. */
+const INTERACTIFS =
+  'button, a, input, textarea, select, [contenteditable], [role=button], [role=link], [role=menu], ' +
+  '[role=menuitem], [role=dialog], [role=tab], [role=textbox], [role=checkbox], [role=radio], [role=switch]'
+
+/**
+ * Le curseur au point (x, y) de l'écran : par la sélection du navigateur, que l'éditeur relit (sans importer
+ * ProseMirror hors de ses points d'extension, règle 1 ; audit du 09/11/2026). Rien hors de l'éditeur.
+ */
+function curseurAuPoint(editeur, x, y) {
+  const plage = document.caretPositionFromPoint
+    ? (() => {
+        const p = document.caretPositionFromPoint(x, y)
+        if (!p) return null
+        const r = document.createRange()
+        r.setStart(p.offsetNode, p.offset)
+        return r
+      })()
+    : document.caretRangeFromPoint?.(x, y)
+  if (!plage || !editeur.domElement?.contains(plage.startContainer)) return
+  plage.collapse(true)
+  const s = window.getSelection()
+  s.removeAllRanges()
+  s.addRange(plage)
+  // Le navigateur ne signale ce changement qu'un instant plus tard : une touche frappée aussitôt (Fin, une
+  // lettre) partirait de l'ancienne position (CI du 09/12/2026). L'éditeur est prévenu tout de suite.
+  document.dispatchEvent(new Event('selectionchange'))
+}
+
 /**
  * @param {object} p
  * @param {'editer' | 'corriger' | 'lire'} p.mode
@@ -432,6 +461,8 @@ function itemsDuMenu(editeur, table, textesTitres) {
  * @param {boolean} [p.historique]  le panneau de l'historique est ouvert
  * @param {HTMLElement | null} [p.cibleHistorique]  où placer la liste des versions (le volet droit,
  *   Sylvain, 09/12/2026) ; sans elle, rien n'est montré
+ * @param {HTMLElement | null} [p.zoneDeClic]  la zone autour de l'éditeur où un clic dans le blanc
+ *   met le curseur à la ligne la plus proche (Sylvain, 09/12/2026)
  * @param {boolean} [p.peutRestaurer]  nommer une version et y revenir
  * @param {() => void} [p.surFermerHistorique]
  * @param {{ element: HTMLElement | null, filtre: 'open' | 'resolved' } | null} [p.fils]
@@ -491,6 +522,7 @@ export function EditeurCollaboratif({
   surCarteDeFil,
   historique = false,
   cibleHistorique = null,
+  zoneDeClic = null,
   peutRestaurer = false,
   surFermerHistorique,
   confirmerRestauration,
@@ -1132,26 +1164,33 @@ export function EditeurCollaboratif({
     if (!appui || editeur.isEditable) return
     editeur.isEditable = true
     editeur.prosemirrorView?.focus()
-    // Le curseur à l'endroit touché : par la sélection du navigateur, que
-    // l'éditeur relit (sans importer ProseMirror hors de ses points
-    // d'extension, règle 1 ; audit du 09/11/2026).
-    const plage = document.caretPositionFromPoint
-      ? (() => {
-          const p = document.caretPositionFromPoint(evenement.clientX, evenement.clientY)
-          if (!p) return null
-          const r = document.createRange()
-          r.setStart(p.offsetNode, p.offset)
-          return r
-        })()
-      : document.caretRangeFromPoint?.(evenement.clientX, evenement.clientY)
-    if (plage && editeur.domElement?.contains(plage.startContainer)) {
-      plage.collapse(true)
-      const s = window.getSelection()
-      s.removeAllRanges()
-      s.addRange(plage)
-    }
+    curseurAuPoint(editeur, evenement.clientX, evenement.clientY)
     setEnModification(true)
   }
+  // Un clic dans le blanc de la zone du texte, autour de l'éditeur (marges de la page, dessous, et le
+  // fond autour de la feuille) : le curseur va à la ligne la plus proche, comme dans un traitement de
+  // texte (Sylvain, 09/12/2026, « on devrait pouvoir cliquer dans tout le blanc »). La zone est donnée par
+  // l'application ; ce qui est dans l'éditeur ou à lui (son conteneur, où il place ses menus) et les
+  // éléments interactifs gardent leur clic. Comme dans un traitement de texte, on ne commence pas de
+  // sélection à la souris dans ce blanc.
+  useEffect(() => {
+    const racine = editeur.domElement
+    const zone = zoneDeClic
+    if (!racine || !zone) return
+    const surAppui = (e) => {
+      if (e.button !== 0 || !editeur.isEditable) return
+      const cible = e.target
+      if (racine.parentElement?.contains(cible) || cible.closest?.(INTERACTIFS)) return
+      const r = racine.getBoundingClientRect()
+      const x = Math.min(Math.max(e.clientX, r.left + 1), r.right - 1)
+      const y = Math.min(Math.max(e.clientY, r.top + 1), r.bottom - 1)
+      e.preventDefault()
+      editeur.prosemirrorView?.focus()
+      curseurAuPoint(editeur, x, y)
+    }
+    zone.addEventListener('mousedown', surAppui)
+    return () => zone.removeEventListener('mousedown', surAppui)
+  }, [editeur, editeur.domElement, zoneDeClic])
   // Retour en lecture quand le clavier se ferme : la zone visible
   // (visualViewport) retrouve sa hauteur après avoir rétréci.
   useEffect(() => {

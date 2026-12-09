@@ -55,6 +55,7 @@ export function Coquille({
   droiteOuvert,
   libelleRedimension,
   children,
+  zoneTexte,
 }) {
   const resize = useAppShellResize({
     navbar: { min: C.voletGauche.min, max: C.voletGauche.max, label: libelleRedimension },
@@ -73,7 +74,8 @@ export function Coquille({
       <AppShell.Header>{bandeau}</AppShell.Header>
       <AppShell.Navbar inert={!gaucheOuvert}>{voletGauche}</AppShell.Navbar>
       {voletDroit ? <AppShell.Aside inert={!droiteOuvert}>{voletDroit}</AppShell.Aside> : null}
-      <AppShell.Main>
+      {/* `zoneTexte` : rappel de référence vers la zone centrale, où l'éditeur reçoit les clics dans le blanc. */}
+      <AppShell.Main ref={zoneTexte}>
         {/* Le texte défile seul, son ascenseur le long de la colonne (comme
             Docs) : le bandeau et les volets ne bougent pas. Les tests de la
             pile font défiler le texte par cette classe. */}

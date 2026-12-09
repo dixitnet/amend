@@ -1286,11 +1286,18 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
   const c = await ouvrir('Carla', doc, { role: 'correcteur' })
   await c.locator('.bn-editor').getByText('Troisième.').waitFor()
   await c.locator('.bn-editor').getByText('Premier.').click()
+  // ProseMirror relit la sélection un instant après le clic (CI du 09/12/2026 : sans attente, la
+  // proposition partait à la fin du texte).
+  await attendre(400)
   await c.keyboard.press('End')
   await c.keyboard.press('Enter')
   await c.keyboard.type('Proposé.')
   // Le paragraphe arrive d'abord comme texte, puis comme correction : on attend la correction.
   await p.locator('.bn-editor ins', { hasText: 'Proposé.' }).first().waitFor()
+  assert.match(
+    (await c.evaluate(() => document.querySelectorAll('.bn-editor .bn-inline-content')[1]?.textContent)) ?? '',
+    /^Proposé\./,
+  )
   await attendre(1000)
   const paragraphes = () =>
     p.evaluate(() => [...document.querySelectorAll('.bn-editor .bn-inline-content')].map((e) => e.textContent))
@@ -1299,8 +1306,18 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
   await p.locator('.bn-editor').getByText('Premier.').click()
   await p.keyboard.press('End')
   await attendre(400)
+  // Le curseur doit être au bout de « Premier. » (diagnostic de la CI, 09/12/2026).
+  const curseur = await p.evaluate(() => {
+    const s = window.getSelection()
+    return `${s.anchorNode?.textContent ?? ''}@${s.anchorOffset}`
+  })
   await p.keyboard.press('Enter')
-  await message.first().waitFor({ timeout: 5000 })
+  await message
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(async (e) => {
+      throw new Error(`${e.message} ; curseur : ${curseur} ; paragraphes : ${JSON.stringify(await paragraphes())}`)
+    })
   assert.equal((await paragraphes()).length, 3)
   await attendre(1200) // le message n'est redit qu'une fois par seconde
   // Juste après lui : refusé.

@@ -788,3 +788,40 @@ test('liste à cocher (09/12/2026) : « [ ] » la crée, la case cochée barre s
   await page.context().close()
   await autre.context().close()
 })
+
+test('clic dans le blanc (09/12/2026) : sous le texte ou à côté de la feuille, le curseur va à la ligne la plus proche ; le titre se modifie d’un clic dans toute sa zone', async () => {
+  const page = await ouvrir('Alice', docTest('blanc'))
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.locator('.bn-editor').waitFor()
+  await attendre(500)
+  const zone = await page.locator('main').boundingBox()
+  const editeur = await page.locator('.bn-editor').boundingBox()
+  // Document vide : un clic tout en bas de la zone centrale, loin de la première ligne.
+  await page.mouse.click(zone.x + zone.width / 2, zone.y + zone.height - 20)
+  await page.keyboard.type('Bonjour')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Deux')
+  const paragraphes = () =>
+    page.evaluate(() => [...document.querySelectorAll('.bn-editor .bn-inline-content')].map((e) => e.textContent))
+  // À côté de la feuille, à hauteur de la première ligne : la frappe va dans le premier paragraphe.
+  await page.mouse.click(zone.x + zone.width - 10, editeur.y + 10)
+  await page.keyboard.press('End')
+  await page.keyboard.type(' à tous')
+  await page.waitForFunction(
+    () => document.querySelector('.bn-editor .bn-inline-content')?.textContent === 'Bonjour à tous',
+  )
+  // Tout en bas : la frappe va dans le dernier.
+  await page.mouse.click(zone.x + zone.width / 2, zone.y + zone.height - 20)
+  await page.keyboard.press('End')
+  await page.keyboard.type(' fois')
+  await page.waitForFunction(
+    () => document.querySelectorAll('.bn-editor .bn-inline-content')[1]?.textContent === 'Deux fois',
+  )
+  assert.deepEqual(await paragraphes(), ['Bonjour à tous', 'Deux fois'])
+  // Le titre : un clic à l'autre bout de sa zone, loin de son texte, ouvre la modification.
+  const titre = await page.locator('h1.amend-coquille-titre').boundingBox()
+  await page.mouse.click(titre.x + titre.width - 5, titre.y + titre.height / 2)
+  await page.getByRole('textbox', { name: 'Renommer' }).waitFor()
+  await page.keyboard.press('Escape')
+  await page.context().close()
+})

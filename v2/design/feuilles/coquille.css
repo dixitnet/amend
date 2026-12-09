@@ -33,6 +33,18 @@
   text-overflow: ellipsis;
 }
 
+/* réglage : css.coquille.titreCliquable */
+/* Le titre se modifie d'un clic n'importe où dans sa zone, jusqu'au compteur, et non sur son seul texte,
+   comme Docs (DocTitle : toute la largeur, curseur de texte) : Sylvain, 09/12/2026, « 1a ». */
+.amend-coquille-titre > button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+  cursor: text;
+}
+
 /* réglage : css.coquille.onglets */
 .amend-coquille-onglets {
   display: flex;
