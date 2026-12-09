@@ -178,6 +178,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // des versions ; le volet ouvert pour lui se referme avec lui.
   const [cibleHistorique, setCibleHistorique] = useState(null)
   const voletPourHistorique = useRef(false)
+  // La zone centrale (rendue par la coquille), où un clic dans le blanc va au texte (Sylvain, 09/12/2026).
+  const [zoneTexte, setZoneTexte] = useState(null)
   const ouvrirHistorique = () => {
     voletPourHistorique.current = !volets.droite
     if (!volets.droite) volets.ouvrirDroite()
@@ -666,6 +668,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           surSuggestionChoisie={ouvrirCorrection}
           historique={historiqueAffiche}
           cibleHistorique={cibleHistorique}
+          zoneDeClic={formatS ? null : zoneTexte}
           peutRestaurer={caps.includes('restaurer')}
           surFermerHistorique={fermerHistorique}
           fils={commentaires ? { element: cibleFils, filtre: filtreFils } : null}
@@ -897,6 +900,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
 
   return (
     <Coquille
+      zoneTexte={setZoneTexte}
       connexion={connexion}
       gaucheOuvert={volets.gauche}
       droiteOuvert={volets.droite}
