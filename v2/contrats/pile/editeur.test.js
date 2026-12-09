@@ -443,8 +443,8 @@ test('notes de bas de page : « /note », texte typographié, modification et re
   // Entrée l'enregistre ; la vider la retire, et l'onglet disparaît avec la dernière note.
   await page.locator('.bn-editor [data-amend-note]').click()
   const onglet = page.getByRole('tab', { name: 'Notes' })
-  await onglet.waitFor()
-  assert.equal(await onglet.getAttribute('aria-selected'), 'true')
+  // L'onglet paraît, puis est choisi au rendu suivant.
+  await page.getByRole('tab', { name: 'Notes', selected: true }).waitFor()
   assert.equal(await page.getByRole('dialog').count(), 0, 'plus de fenêtre pour une note existante')
   assert.equal(await onglet.locator('.mantine-Indicator-indicator').count(), 0, 'pas de nombre sur l’onglet')
   const champ = page.getByRole('textbox', { name: 'Texte de la note 1' })
