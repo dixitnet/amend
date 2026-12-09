@@ -410,7 +410,7 @@ export function VoletRelecture({
   if (historique)
     return (
       <AppShell.Section grow component={ScrollArea}>
-        <div ref={historique} />
+        <div ref={historique} className="amend-historique" />
       </AppShell.Section>
     )
   const presents = [

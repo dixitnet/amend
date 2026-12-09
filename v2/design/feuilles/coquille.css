@@ -173,3 +173,19 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* réglage : css.historique.versionChoisie */
+/* La version choisie (et celle qu'on compare) de la couleur de l'interface, et non du bleu de BlockNote
+   (Sylvain, 09/12/2026, « historique : couleur de l'interface ») : comme le fil choisi des commentaires, la
+   couleur est lue sur le conteneur de la liste, dans le thème de l'application, et transmise par une variable. */
+.amend-historique {
+  --amend-version-choisie: var(--mantine-primary-color-filled);
+}
+.bn-mantine .bn-snapshot.selected {
+  background-color: var(--amend-version-choisie);
+}
+.bn-mantine .bn-snapshot-comparison-source,
+.bn-mantine .bn-snapshot.comparing {
+  border-color: var(--amend-version-choisie);
+  box-shadow: 0 0 0 1px var(--amend-version-choisie);
+}
