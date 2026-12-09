@@ -408,6 +408,27 @@ function itemsDuMenu(editeur, table, textesTitres) {
 }
 
 /**
+ * Le curseur au point (x, y) de l'écran : par la sélection du navigateur, que l'éditeur relit (sans importer
+ * ProseMirror hors de ses points d'extension, règle 1 ; audit du 09/11/2026). Rien hors de l'éditeur.
+ */
+function curseurAuPoint(editeur, x, y) {
+  const plage = document.caretPositionFromPoint
+    ? (() => {
+        const p = document.caretPositionFromPoint(x, y)
+        if (!p) return null
+        const r = document.createRange()
+        r.setStart(p.offsetNode, p.offset)
+        return r
+      })()
+    : document.caretRangeFromPoint?.(x, y)
+  if (!plage || !editeur.domElement?.contains(plage.startContainer)) return
+  plage.collapse(true)
+  const s = window.getSelection()
+  s.removeAllRanges()
+  s.addRange(plage)
+}
+
+/**
  * @param {object} p
  * @param {'editer' | 'corriger' | 'lire'} p.mode
  * @param {(ids: string[]) => Promise<Array<{ id: string, username: string, avatarUrl: string }>>} p.nomsDe
@@ -1132,26 +1153,35 @@ export function EditeurCollaboratif({
     if (!appui || editeur.isEditable) return
     editeur.isEditable = true
     editeur.prosemirrorView?.focus()
-    // Le curseur à l'endroit touché : par la sélection du navigateur, que
-    // l'éditeur relit (sans importer ProseMirror hors de ses points
-    // d'extension, règle 1 ; audit du 09/11/2026).
-    const plage = document.caretPositionFromPoint
-      ? (() => {
-          const p = document.caretPositionFromPoint(evenement.clientX, evenement.clientY)
-          if (!p) return null
-          const r = document.createRange()
-          r.setStart(p.offsetNode, p.offset)
-          return r
-        })()
-      : document.caretRangeFromPoint?.(evenement.clientX, evenement.clientY)
-    if (plage && editeur.domElement?.contains(plage.startContainer)) {
-      plage.collapse(true)
-      const s = window.getSelection()
-      s.removeAllRanges()
-      s.addRange(plage)
-    }
+    curseurAuPoint(editeur, evenement.clientX, evenement.clientY)
     setEnModification(true)
   }
+  // Un clic dans le blanc de la zone du texte, autour de l'éditeur (marges de la page, dessous, et le
+  // fond autour de la feuille) : le curseur va à la ligne la plus proche, comme dans un traitement de
+  // texte (Sylvain, 09/12/2026, « on devrait pouvoir cliquer dans tout le blanc »). La zone est celle du
+  // contenu principal de la page (`main`), où se trouve l'éditeur ; un élément interactif garde son clic.
+  useEffect(() => {
+    const racine = editeur.domElement
+    const zone = racine?.closest('main')
+    if (!zone) return
+    const surAppui = (e) => {
+      if (e.button !== 0 || !editeur.isEditable) return
+      const cible = e.target
+      if (
+        racine.contains(cible) ||
+        cible.closest?.('.bn-container, button, a, input, textarea, select, [role], [contenteditable]')
+      )
+        return
+      const r = racine.getBoundingClientRect()
+      const x = Math.min(Math.max(e.clientX, r.left + 1), r.right - 1)
+      const y = Math.min(Math.max(e.clientY, r.top + 1), r.bottom - 1)
+      e.preventDefault()
+      editeur.prosemirrorView?.focus()
+      curseurAuPoint(editeur, x, y)
+    }
+    zone.addEventListener('mousedown', surAppui)
+    return () => zone.removeEventListener('mousedown', surAppui)
+  }, [editeur, editeur.domElement])
   // Retour en lecture quand le clavier se ferme : la zone visible
   // (visualViewport) retrouve sa hauteur après avoir rétréci.
   useEffect(() => {
