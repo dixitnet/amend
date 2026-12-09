@@ -266,6 +266,18 @@ test('historique : ouvert pour tous ; nommer une version seulement pour l’édi
       volet: document.querySelector('aside')?.hasAttribute('inert') === false,
     }))
   assert.deepEqual(await etat(p), { dansLeVolet: true, ailleurs: false, onglets: false, volet: true })
+  // La version choisie a la couleur de l'interface, non le bleu de BlockNote (Sylvain, 09/12/2026).
+  const couleurs = await p.evaluate(() => {
+    const zone = document.querySelector('aside')
+    const temoin = document.createElement('span')
+    temoin.style.backgroundColor = 'var(--mantine-primary-color-filled)'
+    zone.append(temoin)
+    const interface_ = getComputedStyle(temoin).backgroundColor
+    temoin.remove()
+    const choisie = document.querySelector('.bn-snapshot.selected')
+    return { interface: interface_, choisie: choisie && getComputedStyle(choisie).backgroundColor }
+  })
+  assert.equal(couleurs.choisie, couleurs.interface)
   await p.locator('aside').getByRole('button', { name: 'Fermer', exact: true }).click()
   await p.locator('.bn-versioning-sidebar').waitFor({ state: 'detached' })
   assert.deepEqual(await etat(p), { dansLeVolet: false, ailleurs: false, onglets: true, volet: false })
