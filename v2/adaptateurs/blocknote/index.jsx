@@ -431,6 +431,9 @@ function curseurAuPoint(editeur, x, y) {
   const s = window.getSelection()
   s.removeAllRanges()
   s.addRange(plage)
+  // Le navigateur ne signale ce changement qu'un instant plus tard : une touche frappée aussitôt (Fin, une
+  // lettre) partirait de l'ancienne position (CI du 09/12/2026). L'éditeur est prévenu tout de suite.
+  document.dispatchEvent(new Event('selectionchange'))
 }
 
 /**
