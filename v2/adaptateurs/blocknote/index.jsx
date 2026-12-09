@@ -430,6 +430,8 @@ function itemsDuMenu(editeur, table, textesTitres) {
  *   rappelé avec les suggestions à chaque changement (pour qui les voit) ; la liste
  *   n'est remplie qu'en Éditer et Corriger, `enAttente` dit dans tous les modes s'il y en a ; doit être stable
  * @param {boolean} [p.historique]  le panneau de l'historique est ouvert
+ * @param {HTMLElement | null} [p.cibleHistorique]  où placer la liste des versions (le volet droit,
+ *   Sylvain, 09/12/2026) ; sans elle, rien n'est montré
  * @param {boolean} [p.peutRestaurer]  nommer une version et y revenir
  * @param {() => void} [p.surFermerHistorique]
  * @param {{ element: HTMLElement | null, filtre: 'open' | 'resolved' } | null} [p.fils]
@@ -488,6 +490,7 @@ export function EditeurCollaboratif({
   surSuggestionChoisie,
   surCarteDeFil,
   historique = false,
+  cibleHistorique = null,
   peutRestaurer = false,
   surFermerHistorique,
   confirmerRestauration,
@@ -1211,24 +1214,28 @@ export function EditeurCollaboratif({
           </div>
         </RenderInPortalElement>
       ) : null}
-      {historique && historiqueOuvert ? (
-        <VersioningSidebar
-          onClose={surFermerHistorique}
-          snapshotMenu={
-            confirmerRestauration ? (
-              <VersionMenu>
-                <NameVersionItem />
-                <CompareWithVersionItem />
-                <CompareSinceBeginningItem />
-                <RestaurerApresConfirmation
-                  libelle={dictionnaire(langue).versioning.restore_menuitem}
-                  confirmer={confirmerRestauration}
-                />
-                <DeleteVersionItem />
-              </VersionMenu>
-            ) : undefined
-          }
-        />
+      {/* La liste des versions, placée dans le volet droit comme la liste des fils (Sylvain, 09/12/2026 :
+          « en volet à droite, pas en bas de page »). */}
+      {historique && historiqueOuvert && cibleHistorique ? (
+        <RenderInPortalElement target={cibleHistorique}>
+          <VersioningSidebar
+            onClose={surFermerHistorique}
+            snapshotMenu={
+              confirmerRestauration ? (
+                <VersionMenu>
+                  <NameVersionItem />
+                  <CompareWithVersionItem />
+                  <CompareSinceBeginningItem />
+                  <RestaurerApresConfirmation
+                    libelle={dictionnaire(langue).versioning.restore_menuitem}
+                    confirmer={confirmerRestauration}
+                  />
+                  <DeleteVersionItem />
+                </VersionMenu>
+              ) : undefined
+            }
+          />
+        </RenderInPortalElement>
       ) : null}
     </BlockNoteView>
   )
