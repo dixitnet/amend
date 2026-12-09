@@ -62,7 +62,7 @@ test('schéma du livre : blocs et styles retirés refusés avec un code, jamais 
   for (const blocs of [
     [{ type: 'video', props: { url: 'v.mp4' } }],
     [{ type: 'codeBlock', content: 'x' }],
-    [{ type: 'checkListItem', content: 'x' }],
+    [{ type: 'toggleListItem', content: 'x' }],
     [{ type: 'paragraph', content: [{ type: 'text', text: 'c', styles: { code: true } }] }],
     [{ type: 'paragraph', content: [{ type: 'text', text: 'c', styles: { textColor: 'red' } }] }],
   ])

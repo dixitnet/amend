@@ -12,7 +12,13 @@ import { createRequire } from 'node:module'
 import { BlockNoteEditor } from '@blocknote/core'
 import { schemaLivre } from '../../adaptateurs/blocknote/schema.js'
 import { versTypst, compilerPdf } from '../../adaptateurs/blocknote/export.js'
-import { MODELES_LIVRE, REPRISE_MODELES, REGLES_MODELES, SURLIGNAGE_DU_LIVRE } from '../../design/livre.js'
+import {
+  MODELES_LIVRE,
+  REPRISE_MODELES,
+  REGLES_MODELES,
+  SURLIGNAGE_DU_LIVRE,
+  CASES_DU_LIVRE,
+} from '../../design/livre.js'
 import { famillesDuModele } from '../../domaine/index.js'
 
 const DOSSIER = new URL('../../tests/donnees/livre-de-reference/', import.meta.url)
@@ -67,6 +73,9 @@ const LIVRE = [
   { type: 'bulletListItem', content: [t('deux')] },
   { type: 'numberedListItem', content: [t('premier')] },
   { type: 'numberedListItem', content: [t('second')] },
+  // La liste à cocher (09/12/2026) : une case cochée, une vide.
+  { type: 'checkListItem', props: { checked: true }, content: [t('fait')] },
+  { type: 'checkListItem', content: [t('à faire')] },
   {
     type: 'table',
     content: { type: 'tableContent', rows: [{ cells: ['Année', 'Titre'] }, { cells: ['1967', 'Petit conte'] }] },
@@ -119,6 +128,7 @@ for (const [id, modele] of MODELES)
       langue: 'fr',
       auteur: 'Ada',
       surlignage: SURLIGNAGE_DU_LIVRE,
+      cases: CASES_DU_LIVRE,
     })
     const pdf = await compilerPdf(source, { fichiers, polices: polices(modele), wasm: wasm() })
     const constat = { pages: pages(pdf), largeur: modele.page.largeur, hauteur: modele.page.hauteur }

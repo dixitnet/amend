@@ -32,6 +32,7 @@
 #let amend-legende(corps) = amend-brique(0pt, 0pt, 12.4pt, { set text(size: 9pt, weight: "regular", style: "italic"); set par(justify: false, first-line-indent: 0pt); align(center, corps) })
 #let amend-bibliographie(corps) = amend-brique(0pt, 0pt, 0pt, { set text(size: 10.5pt, weight: "regular", style: "normal"); set par(justify: false, first-line-indent: 0pt, hanging-indent: 4.5mm); align(left, par(corps)) })
 #let amend-surligne(corps) = highlight(fill: rgb("#d8f5a2"), corps)
+#let amend-case(cochee) = box(baseline: 0.13em, width: 0.9em, height: 0.9em, radius: 2pt, stroke: 0.08em + cmyk(0%, 0%, 0%, 100%), if cochee { place(top + left, curve(stroke: (paint: cmyk(0%, 0%, 0%, 100%), thickness: 0.11em, cap: "round", join: "round"), curve.move((0.2em, 0.47em)), curve.line((0.37em, 0.63em)), curve.line((0.7em, 0.27em)))) })
 #let amend-sans-alinea(corps) = par(first-line-indent: 0pt, corps)
 #let amend-sans-alinea-2(corps) = corps
 #show heading: it => amend-mesure(12.4pt, 0pt, 0pt, { set text(size: 10.5pt, weight: "regular", style: "italic", top-edge: 12.075pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(left, it.body) })
@@ -93,6 +94,10 @@
 #list([#"un"], [#"deux"])
 
 #enum([#"premier"], [#"second"])
+
+#list(marker: amend-case(true), [#strike[#"fait"]])
+
+#list(marker: amend-case(false), [#"à faire"])
 
 #table(
   columns: (auto, auto),
