@@ -35,6 +35,20 @@ import {
   em,
 } from './ecritureTypst.js'
 
+/** La case d'une liste à cocher, dessinée d'après le design (`livre.cases`) : la forme du module PDF de
+ * BlockNote, en noir ; la coche, posée hors du flux, garde à la case cochée la même hauteur. */
+function caseACocher(c) {
+  if (!c) return `#let amend-case(cochee) = if cochee { sym.ballot.check } else { sym.ballot }`
+  const [debut, ...suite] = c.trace.map(([x, y]) => `(${em(x)}, ${em(y)})`)
+  const coche =
+    `place(top + left, curve(stroke: (paint: ${NOIR}, thickness: ${em(c.coche)}, cap: "round", join: "round"), ` +
+    `curve.move(${debut}), ${suite.map((p) => `curve.line(${p})`).join(', ')}))`
+  return (
+    `#let amend-case(cochee) = box(baseline: ${em(c.decalage)}, width: ${em(c.taille)}, height: ${em(c.taille)}, ` +
+    `radius: ${pt(c.coins)}, stroke: ${em(c.trait)} + ${NOIR}, if cochee { ${coche} })`
+  )
+}
+
 /** L'interligne par défaut de Typst (`par.leading`), rendu aux notes de bas de page. */
 const INTERLIGNE_TYPST = 0.65
 
@@ -192,10 +206,11 @@ const TOLERANCE = 0.001
  *   alignement?: 'justifie' | 'gauche' | 'droite' | 'centre', alinea?: number, blancAvant?: number, blancApres?: number }>} modele.styles
  *   `texte` porte la police du livre (un autre style peut avoir la sienne ; vide, c'est celle du texte), l'alignement et l'alinéa (mm, qui sert aussi de retrait à la citation et de retrait
  *   suspendu à la bibliographie) ; les autres, leur corps, leur allure et leurs blancs en lignes (par demi-ligne)
- * @param {{ titre?: string, langue?: string, auteur?: string, surlignage?: string }} [document]
+ * @param {{ titre?: string, langue?: string, auteur?: string, surlignage?: string, cases?: object }} [document]
+ *   `cases` : la case d'une liste à cocher (design, `livre.cases`) ; sans elle, les signes ☐ et ☑ de Typst
  * @returns {string}
  */
-export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = {}) {
+export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cases } = {}) {
   const { page, marges, grille: g } = modele
   const { pas, margeBas } = grilleEnLignes(modele)
   const texte = { police: '', alinea: 0, ...styleDe(modele, 'texte') }
@@ -399,6 +414,8 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage } = 
     `#let amend-legende(corps) = ${brique('legende', 'corps')}`,
     `#let amend-bibliographie(corps) = ${brique('bibliographie', 'corps')}`,
     `#let amend-surligne(corps) = highlight(${couleurTypst(surlignage)}corps)`,
+    // La case d'une liste à cocher (Sylvain, 09/12/2026), puce de sa ligne : vide, ou cochée.
+    caseACocher(cases),
     c.premierSansAlinea === false
       ? `#let amend-sans-alinea(corps) = corps`
       : `#let amend-sans-alinea(corps) = par(first-line-indent: ${ZERO}, corps)`,
