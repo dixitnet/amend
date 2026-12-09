@@ -382,7 +382,7 @@ function OngletCompact({ valeur, actif, libelle, nombre, role = valeur }) {
   )
 }
 
-/** Le volet droit : onglets Suggestions, Commentaires, Margo (IA) et Notes. Le titre
+/** Le volet droit : onglets Suggestions, Commentaires, Margo (IA) et Notes, ou l'historique seul. Le titre
  * (« Relecture ») n'est plus affiché (Sylvain, 10/11/2026) : il nomme les
  * onglets pour les lecteurs d'écran. L'onglet ouvert peut être piloté
  * (`actif`, `surOnglet`) : « Corriger » ouvre Margo (étape 8). Un onglet n'est
@@ -398,9 +398,19 @@ export function VoletRelecture({
   commentaires,
   margo,
   notes,
+  historique,
   actif,
   surOnglet,
 }) {
+  // L'historique ouvert prend tout le volet, à la place des onglets : le texte montre alors une version, où
+  // corrections, commentaires et notes n'ont plus cours (Sylvain, 09/12/2026). La liste et son en-tête sont
+  // ceux de BlockNote, placés par l'éditeur dans l'élément que rend `historique` (rappel de référence).
+  if (historique)
+    return (
+      <AppShell.Section grow component={ScrollArea}>
+        <div ref={historique} />
+      </AppShell.Section>
+    )
   const presents = [
     modifications ? { cle: 'modifications', contenu: modifications, nombre: nombres.modifications } : null,
     commentaires ? { cle: 'commentaires', contenu: commentaires, nombre: nombres.commentaires, garde: true } : null,
