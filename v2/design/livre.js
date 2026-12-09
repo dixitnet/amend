@@ -19,6 +19,9 @@ export const REPRISE_MODELES = REGLAGES_LIVRE.reprise
  * réglage de modèle. */
 export const SURLIGNAGE_DU_LIVRE = REGLAGES_LIVRE.surlignage
 
+/** La case d'une liste à cocher dans le PDF (09/12/2026), la même pour tous les modèles. */
+export const CASES_DU_LIVRE = REGLAGES_LIVRE.cases
+
 /** La hauteur d'une ligne de titre par unité de corps (27/11/2026) : la même pour tous les modèles, et pour ceux
  * que le serveur convertit des points aux lignes. */
 export const HAUTEUR_TITRE_DU_LIVRE = REGLAGES_LIVRE.hauteurTitre

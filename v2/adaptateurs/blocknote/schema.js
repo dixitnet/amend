@@ -19,7 +19,7 @@ import { styleSurligne } from '../../extensions/surligne/index.js'
 import { blocTitre, blocSousTitre, blocLegende, blocBibliographie } from '../../extensions/titres/index.js'
 import { elementNote } from '../../extensions/note/index.js'
 
-const { paragraph, quote, bulletListItem, numberedListItem, divider, table, image } = defaultBlockSpecs
+const { paragraph, quote, bulletListItem, numberedListItem, checkListItem, divider, table, image } = defaultBlockSpecs
 const { bold, italic, underline, strike } = defaultStyleSpecs
 
 const BLOCS_DU_LIVRE = {
@@ -30,6 +30,9 @@ const BLOCS_DU_LIVRE = {
   quote,
   bulletListItem,
   numberedListItem,
+  // La liste à cocher de BlockNote, telle quelle : cochée, la ligne est barrée (Sylvain, 09/12/2026 :
+  // renoncement n° 8 levé pour elle).
+  checkListItem,
   divider,
   table,
   image,

@@ -14,7 +14,7 @@ import { createRequire } from 'node:module'
 import { BlockNoteEditor } from '@blocknote/core'
 import { schemaLivre } from '../../adaptateurs/blocknote/schema.js'
 import { versTypst, compilerPdf } from '../../adaptateurs/blocknote/export.js'
-import { REGLES_MODELES, SURLIGNAGE_DU_LIVRE } from '../../design/livre.js'
+import { REGLES_MODELES, SURLIGNAGE_DU_LIVRE, CASES_DU_LIVRE } from '../../design/livre.js'
 import { famillesDuModele, gabaritTypst, grille } from '../../domaine/index.js'
 import { MODELE_EN_LIGNES } from '../../tests/donnees/modele-en-lignes.js'
 
@@ -516,4 +516,49 @@ test('haut de page, tableau : pas de demi-ligne avant lui ; ailleurs, elle y est
       `assert(page("pousse") == 3 and page("saute") == 4, message: "pages des tableaux : " + str(page("pousse")) + ", " + str(page("saute"))); ` +
       `egal(haut("pousse"), ${marge}, "tableau poussé en haut de page"); egal(haut("saute"), ${marge}, "tableau après un saut de page")`,
   )
+})
+
+test('liste à cocher (09/12/2026) : la case en puce, le texte d’une ligne cochée barré, la suite sur la grille', async () => {
+  const t = (text) => ({ type: 'text', text, styles: {} })
+  const editeur = BlockNoteEditor.create({ schema: schemaLivre })
+  const long = 'Relire tout le chapitre et vérifier les citations, assez longtemps pour passer à la ligne.'
+  editeur.replaceBlocks(editeur.document, [
+    { type: 'paragraph', content: [t('Avant.')] },
+    { type: 'checkListItem', props: { checked: true }, content: [t(long)] },
+    {
+      type: 'checkListItem',
+      content: [t('Envoyer à l’éditrice')],
+      children: [
+        { type: 'paragraph', content: [t('Avec la préface.')] },
+        { type: 'checkListItem', props: { checked: true }, content: [t('Imbriquée')] },
+      ],
+    },
+    { type: 'paragraph', content: [t('Après.')] },
+  ])
+  const m = MODELE_EN_LIGNES
+  const { source } = await versTypst(editeur, editeur.document, m, {
+    titre: 'Essai',
+    langue: 'fr',
+    cases: CASES_DU_LIVRE,
+  })
+  assert.match(source, /#list\(marker: amend-case\(true\), \[#strike\[#"Relire/)
+  assert.match(
+    source,
+    /#list\(marker: amend-case\(false\), \[#"Envoyer à l’éditrice"\n\n#"Avec la préface\."\n\n#list\(marker: amend-case\(true\), \[#strike\[#"Imbriquée"\]\]\)\]\)/,
+  )
+  // Compilée, avec la case du design et sans (les signes de Typst) ; les paragraphes autour, repérés, sur la grille.
+  for (const cases of [CASES_DU_LIVRE, undefined]) {
+    const corps =
+      p() +
+      `#list(marker: amend-case(true), [#strike[#"${long}"]])\n#list(marker: amend-case(false), [#"Envoyer."\n\n#"Avec la préface."\n\n#list(marker: amend-case(true), [#strike[#"Imbriquée"]])])\n\n` +
+      p() +
+      p()
+    const pdf = await compilerPdf(
+      gabaritTypst(m, { titre: 'Essai', langue: 'fr', cases }) +
+        corps +
+        controle(m).replace('reperes.len() > 40', 'reperes.len() > 2'),
+      { polices: polices(m), wasm: wasm() },
+    )
+    assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-'))
+  }
 })

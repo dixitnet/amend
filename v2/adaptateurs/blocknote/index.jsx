@@ -776,6 +776,19 @@ export function EditeurCollaboratif({
     }
   }, [magasin, surNombreFils])
 
+  // Une case de liste à cocher ne se coche qu'en Éditer (Sylvain, 09/12/2026) : en Corriger, l'éditeur reste
+  // modifiable et BlockNote changerait la case sans passer par une correction ; le clic est arrêté avant que
+  // la case ne bascule. En Lire, BlockNote la désactive déjà.
+  useEffect(() => {
+    const racine = editeur.domElement
+    if (!racine || mode === 'editer') return
+    const arreter = (e) => {
+      if (e.target.closest?.('[data-content-type="checkListItem"] input[type="checkbox"]')) e.preventDefault()
+    }
+    racine.addEventListener('click', arreter, true)
+    return () => racine.removeEventListener('click', arreter, true)
+  }, [editeur, editeur.domElement, mode])
+
   // Les fils orphelins (leur passage a disparu du texte) rangés avec les résolus (Sylvain, 08/12/2026) :
   // les fils ancrés sont relevés au repos de la frappe, une fois le texte arrivé (avant, tous paraîtraient
   // orphelins). Pendant l'historique, l'éditeur montre une version : le dernier relevé reste.
@@ -933,10 +946,10 @@ export function EditeurCollaboratif({
   useEffect(() => {
     if (!ecrit) terminer()
   }, [ecrit])
-  const exporter = async (format, { modele, polices, titre, langue, auteur, surlignage } = {}) => {
+  const exporter = async (format, { modele, polices, titre, langue, auteur, surlignage, cases } = {}) => {
     const blocs = blocsDuTexte(editeur, contexte.fragment)
     if (format === 'markdown') return versMarkdown(editeur, blocs)
-    const { source, fichiers } = await versTypst(editeur, blocs, modele, { titre, langue, auteur, surlignage })
+    const { source, fichiers } = await versTypst(editeur, blocs, modele, { titre, langue, auteur, surlignage, cases })
     return compilerPdf(source, { fichiers, polices })
   }
   // Aller à un bloc cité par Margo : le curseur, et le bloc sous le bandeau.

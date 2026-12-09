@@ -15,6 +15,7 @@ import {
   modeChoisi,
   panneau,
   defilerJusquEnBas,
+  NAVIGATEUR,
 } from './outils.mjs'
 
 let pile, nav
@@ -1042,58 +1043,62 @@ test('Corriger : une touche maintenue sur un geste refusé ne donne qu’un mess
 // 03/12/2026 : une saisie composée (touche morte « ^ » puis « o », dictée, clavier d'un téléphone)
 // ne passe ni par les touches ni par la frappe ordinaire : en Corriger, sur une sélection à cheval,
 // elle supprimait les paragraphes sélectionnés, lignes vides comprises.
-test('Corriger : une saisie composée sur une sélection à cheval est refusée et dite ; rien n’est proposé à la suppression', async () => {
-  const doc = docTest('composee')
-  const p = await ouvrir('Paule', doc)
-  await p.click('.bn-editor')
-  await p.keyboard.type('Premier paragraphe.')
-  await p.keyboard.press('Enter')
-  await p.keyboard.type('Second paragraphe.')
-  await p.keyboard.press('Enter')
-  await p.keyboard.press('Enter')
-  await p.keyboard.type('Dernier paragraphe.')
-  await choisirMode(p, 'Corriger')
-  for (const lignes of [1, 3]) {
-    await p.locator('.bn-editor').getByText('Premier paragraphe.').click()
-    await attendre(400)
+test(
+  'Corriger : une saisie composée sur une sélection à cheval est refusée et dite ; rien n’est proposé à la suppression',
+  { skip: NAVIGATEUR !== 'chromium' && 'la composition se simule par CDP, propre à Chromium' },
+  async () => {
+    const doc = docTest('composee')
+    const p = await ouvrir('Paule', doc)
+    await p.click('.bn-editor')
+    await p.keyboard.type('Premier paragraphe.')
+    await p.keyboard.press('Enter')
+    await p.keyboard.type('Second paragraphe.')
+    await p.keyboard.press('Enter')
+    await p.keyboard.press('Enter')
+    await p.keyboard.type('Dernier paragraphe.')
+    await choisirMode(p, 'Corriger')
+    for (const lignes of [1, 3]) {
+      await p.locator('.bn-editor').getByText('Premier paragraphe.').click()
+      await attendre(400)
+      await p.keyboard.press('End')
+      for (let i = 0; i < lignes; i++) await p.keyboard.press('Shift+ArrowDown')
+      await p.keyboard.press('Shift+End')
+      await attendre(300)
+      const cdp = await p.context().newCDPSession(p)
+      await cdp.send('Input.imeSetComposition', { text: '^', selectionStart: 1, selectionEnd: 1 })
+      await attendre(200)
+      await cdp.send('Input.imeSetComposition', { text: 'ô', selectionStart: 1, selectionEnd: 1 })
+      await attendre(200)
+      await cdp.send('Input.insertText', { text: 'ô' })
+      await p.getByText('ne peut pas franchir la fin d’un paragraphe').first().waitFor()
+      await attendre(1500)
+      assert.equal(
+        await p.locator('.bn-editor del, .bn-editor .bn-suggestion-node').count(),
+        0,
+        `${lignes} : rien de supprimé`,
+      )
+      assert.match(
+        await texte(p),
+        /Premier paragraphe\.\s*Second paragraphe\.\s*Dernier paragraphe\./,
+        `${lignes} : le texte est intact`,
+      )
+    }
+    // Le refus ne bloque pas la suite : une proposition ordinaire passe.
+    await p.locator('.bn-editor').getByText('Second paragraphe.').click()
     await p.keyboard.press('End')
-    for (let i = 0; i < lignes; i++) await p.keyboard.press('Shift+ArrowDown')
-    await p.keyboard.press('Shift+End')
     await attendre(300)
-    const cdp = await p.context().newCDPSession(p)
-    await cdp.send('Input.imeSetComposition', { text: '^', selectionStart: 1, selectionEnd: 1 })
-    await attendre(200)
-    await cdp.send('Input.imeSetComposition', { text: 'ô', selectionStart: 1, selectionEnd: 1 })
-    await attendre(200)
-    await cdp.send('Input.insertText', { text: 'ô' })
-    await p.getByText('ne peut pas franchir la fin d’un paragraphe').first().waitFor()
-    await attendre(1500)
-    assert.equal(
-      await p.locator('.bn-editor del, .bn-editor .bn-suggestion-node').count(),
-      0,
-      `${lignes} : rien de supprimé`,
-    )
-    assert.match(
-      await texte(p),
-      /Premier paragraphe\.\s*Second paragraphe\.\s*Dernier paragraphe\./,
-      `${lignes} : le texte est intact`,
-    )
-  }
-  // Le refus ne bloque pas la suite : une proposition ordinaire passe.
-  await p.locator('.bn-editor').getByText('Second paragraphe.').click()
-  await p.keyboard.press('End')
-  await attendre(300)
-  await p.keyboard.type(' Ajout')
-  await attendrePanneau(p, /Paule ajoute «\s?Ajout\s?»/)
-  // Ni l'annulation : défaire sa propre coupure de paragraphe est une fusion, et elle passe.
-  await p.keyboard.press('Enter')
-  await attendre(800)
-  assert.equal(await p.locator('.bn-editor .bn-block-outer').count(), 5)
-  await p.keyboard.press('Control+z')
-  await attendre(800)
-  assert.equal(await p.locator('.bn-editor .bn-block-outer').count(), 4, 'Ctrl+Z défait la coupure')
-  await p.context().close()
-})
+    await p.keyboard.type(' Ajout')
+    await attendrePanneau(p, /Paule ajoute «\s?Ajout\s?»/)
+    // Ni l'annulation : défaire sa propre coupure de paragraphe est une fusion, et elle passe.
+    await p.keyboard.press('Enter')
+    await attendre(800)
+    assert.equal(await p.locator('.bn-editor .bn-block-outer').count(), 5)
+    await p.keyboard.press('Control+z')
+    await attendre(800)
+    assert.equal(await p.locator('.bn-editor .bn-block-outer').count(), 4, 'Ctrl+Z défait la coupure')
+    await p.context().close()
+  },
+)
 
 // 04/12/2026 : en Corriger, pas de poignée de bloc (son « Supprimer » proposait la suppression d'un bloc
 // entier, qui ne se refuse pas à l'unité sans l'appliquer) ; en Éditer, elle est là, avec « Supprimer ».
@@ -1257,7 +1262,8 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
   await c.keyboard.press('End')
   await c.keyboard.press('Enter')
   await c.keyboard.type('Proposé.')
-  await p.locator('.bn-editor').getByText('Proposé.').waitFor()
+  // Le paragraphe arrive d'abord comme texte, puis comme correction : on attend la correction.
+  await p.locator('.bn-editor ins', { hasText: 'Proposé.' }).first().waitFor()
   await attendre(1000)
   const paragraphes = () =>
     p.evaluate(() => [...document.querySelectorAll('.bn-editor .bn-inline-content')].map((e) => e.textContent))

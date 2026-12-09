@@ -270,7 +270,7 @@ function adressesDesImages(blocs) {
  *   introuvable est omise plutôt que de faire échouer l'export
  * @returns {Promise<{ source: string, fichiers: Map<string, Uint8Array> }>}
  */
-export async function versTypst(editeur, blocs, modele, { titre, langue, auteur, surlignage } = {}) {
+export async function versTypst(editeur, blocs, modele, { titre, langue, auteur, surlignage, cases } = {}) {
   // Toutes les images partent ensemble : chargées une à une, chacune avec ses 15 s de délai,
   // N images lentes s'additionnaient (audit du 16/11/2026).
   const charges = new Map(adressesDesImages(blocs).map((url) => [url, chargerFichier(url)]))
@@ -282,7 +282,7 @@ export async function versTypst(editeur, blocs, modele, { titre, langue, auteur,
   })
   const corps = await parcourir(exportateur, blocs)
   return {
-    source: nfc(gabaritTypst(modele, { titre, langue, auteur, surlignage }) + '\n' + corps.join('\n\n') + '\n'),
+    source: nfc(gabaritTypst(modele, { titre, langue, auteur, surlignage, cases }) + '\n' + corps.join('\n\n') + '\n'),
     fichiers: exportateur.assetFiles,
   }
 }
@@ -325,6 +325,17 @@ async function parcourir(exportateur, blocs, racine = true) {
       }
       i--
       sortie.push(`#${liste}(${items.join(', ')})`)
+      precedent = b
+      continue
+    }
+    // Une liste à cocher (09/12/2026) : comme le module PDF de BlockNote, chaque ligne est une liste d'un
+    // élément dont la puce est sa case (les lignes suivantes s'alignent sous le texte), son texte barré si la
+    // case est cochée (pas celui des lignes qu'elle contient). La case vient du gabarit (`amend-case`).
+    if (b.type === 'checkListItem') {
+      const cochee = b.props?.checked === true
+      const enfants = await parcourir(exportateur, b.children ?? [], false)
+      const propre = cochee && texte ? `#strike[${texte}]` : texte
+      sortie.push(`#list(marker: amend-case(${cochee}), [${[propre, ...enfants].join('\n\n')}])`)
       precedent = b
       continue
     }

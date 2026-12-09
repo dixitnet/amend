@@ -1013,5 +1013,20 @@ export const REGLAGES_LIVRE = {
   largeurUtileMin: 40,
   // Le surlignage dans le PDF (Sylvain, 27/11/2026) : le citron vert de l'écran, `lime.2` de Mantine.
   surlignage: '#d8f5a2',
+  // La case d'une liste à cocher dans le PDF (09/12/2026, « Go selon tes préconisations », à confirmer) : la
+  // forme du module PDF de BlockNote, telle quelle (en em du texte, coins en pt), en noir comme les filets
+  // des tableaux (Sylvain, 30/11/2026 : « traits en noir ») ; la coche est un tracé de trois points.
+  cases: {
+    taille: 0.9,
+    decalage: 0.13,
+    coins: 2,
+    trait: 0.08,
+    coche: 0.11,
+    trace: [
+      [0.2, 0.47],
+      [0.37, 0.63],
+      [0.7, 0.27],
+    ],
+  },
   hauteurTitre: HAUTEUR_TITRE,
 }

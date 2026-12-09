@@ -100,7 +100,7 @@ function blancSurGrille({ pas, corps }, n, corpsDuBloc, cote) {
  * les modèles comptés en lignes en production (Sylvain : « retire l'ancien gabarit en points une fois en ligne ») ;
  * un modèle en points se convertit d'abord (`valeursEnLignes`) : ici, il est refusé.
  * @param {object} modele  un modèle compté en lignes
- * @param {{ titre?: string, langue?: string, auteur?: string, surlignage?: string }} [document]
+ * @param {{ titre?: string, langue?: string, auteur?: string, surlignage?: string, cases?: object }} [document]
  * @returns {string}
  */
 export function gabaritTypst(modele, document = {}) {

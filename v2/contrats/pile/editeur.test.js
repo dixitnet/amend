@@ -151,16 +151,9 @@ test('schéma du livre : le menu « / » ne propose que les blocs retenus', asyn
     `titre, sous-titre, légende et bibliographie en bas : ${tout}`,
   )
   // Titres 1 à 5 (Sylvain, 09/11/2026, journal des décisions) : le niveau 6 reste exclu.
-  for (const cle of [
-    'heading_6',
-    'toggle_heading',
-    'check_list',
-    'toggle_list',
-    'code_block',
-    'video',
-    'audio',
-    'file',
-  ])
+  // La liste à cocher est rendue le 09/12/2026 (renoncement n° 8 levé pour elle).
+  assert.ok(titres.includes(libelle('check_list')), `liste à cocher présente : ${tout}`)
+  for (const cle of ['heading_6', 'toggle_heading', 'toggle_list', 'code_block', 'video', 'audio', 'file'])
     assert.ok(!titres.includes(libelle(cle)), `${cle} (${libelle(cle)}) absent : ${tout}`)
   await page.context().close()
 })
@@ -450,8 +443,8 @@ test('notes de bas de page : « /note », texte typographié, modification et re
   // Entrée l'enregistre ; la vider la retire, et l'onglet disparaît avec la dernière note.
   await page.locator('.bn-editor [data-amend-note]').click()
   const onglet = page.getByRole('tab', { name: 'Notes' })
-  await onglet.waitFor()
-  assert.equal(await onglet.getAttribute('aria-selected'), 'true')
+  // L'onglet paraît, puis est choisi au rendu suivant.
+  await page.getByRole('tab', { name: 'Notes', selected: true }).waitFor()
   assert.equal(await page.getByRole('dialog').count(), 0, 'plus de fenêtre pour une note existante')
   assert.equal(await onglet.locator('.mantine-Indicator-indicator').count(), 0, 'pas de nombre sur l’onglet')
   const champ = page.getByRole('textbox', { name: 'Texte de la note 1' })
@@ -747,6 +740,51 @@ test('surligner (26/11/2026) : un bouton et un raccourci, citron vert, vu par le
   await page.getByRole('menuitem', { name: fr.drag_handle.delete_menuitem }).waitFor()
   const entrees = await page.getByRole('menuitem').allInnerTexts()
   assert.ok(!entrees.includes(fr.drag_handle.colors_menuitem), `pas de « Couleurs » : ${entrees}`)
+  await page.context().close()
+  await autre.context().close()
+})
+
+test('liste à cocher (09/12/2026) : « [ ] » la crée, la case cochée barre sa ligne, chez l’autre aussi ; en « Corriger », la case ne bouge pas', async () => {
+  const doc = docTest('cases')
+  const page = await ouvrir('Paule', doc)
+  await page.click('.bn-editor')
+  await page.keyboard.type('[ ] Relire le chapitre')
+  const ligne = page.locator('.bn-editor [data-content-type="checkListItem"]').first()
+  await ligne.waitFor()
+  assert.equal(await ligne.locator('.bn-inline-content').innerText(), 'Relire le chapitre')
+  const autre = await ouvrir('Quentin', doc)
+  await attendreTexte(autre, 'Relire le chapitre')
+  const barree = (p) =>
+    p.evaluate(() => {
+      const c = document.querySelector('.bn-editor [data-content-type="checkListItem"]')
+      return {
+        cochee: c?.querySelector('input[type=checkbox]')?.checked,
+        barree: getComputedStyle(c.querySelector('.bn-inline-content')).textDecorationLine.includes('line-through'),
+      }
+    })
+  assert.deepEqual(await barree(page), { cochee: false, barree: false })
+  // En Éditer : cocher barre la ligne, chez soi et chez l'autre.
+  await ligne.locator('input[type=checkbox]').click()
+  await page.waitForFunction(() => document.querySelector('[data-content-type="checkListItem"] input')?.checked)
+  assert.deepEqual(await barree(page), { cochee: true, barree: true })
+  await autre.waitForFunction(() => document.querySelector('[data-content-type="checkListItem"] input')?.checked)
+  assert.deepEqual(await barree(autre), { cochee: true, barree: true })
+  // En Corriger : le clic ne change rien.
+  await choisirMode(page, 'Corriger')
+  await ligne.locator('input[type=checkbox]').click()
+  await ligne.locator('input[type=checkbox]').press('Space')
+  await attendre(800)
+  assert.deepEqual(await barree(page), { cochee: true, barree: true })
+  assert.deepEqual(await barree(autre), { cochee: true, barree: true })
+  // Le menu « / » la propose, sous son nom français.
+  await choisirMode(page, 'Éditer')
+  await page.locator('.bn-editor .bn-inline-content', { hasText: 'Relire' }).click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('/tâches')
+  await page.locator('.bn-suggestion-menu').getByText('Liste de tâches').waitFor()
+  await page.keyboard.press('Escape')
   await page.context().close()
   await autre.context().close()
 })
