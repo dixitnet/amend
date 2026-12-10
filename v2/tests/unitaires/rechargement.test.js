@@ -6,7 +6,7 @@ import { clientDeLaPage, surveillerMiseAJour } from '../../application/client/re
 const page = (empreinte) =>
   `<!doctype html><html><head><script type="module" crossorigin src="/assets/index-${empreinte}.js"></script></head></html>`
 
-function banc({ servie = page('B'), visible = 'visible', html = page('A') } = {}) {
+function banc({ servie = page('B'), visible = 'visible', html = page('A'), reponse } = {}) {
   const ecouteurs = {}
   const cible = { addEventListener: (t, f) => (ecouteurs[t] = f), removeEventListener: (t) => delete ecouteurs[t] }
   const doc = { ...cible, visibilityState: visible, documentElement: { outerHTML: html } }
@@ -15,7 +15,7 @@ function banc({ servie = page('B'), visible = 'visible', html = page('A') } = {}
   b.arreter = surveillerMiseAJour({
     doc,
     fen: cible,
-    lire: async () => (b.lectures++, { ok: true, text: async () => servie }),
+    lire: async () => (b.lectures++, reponse ? reponse() : { ok: true, text: async () => servie }),
     stockage: () => ({ getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, v) }),
     recharger: () => b.recharges++,
     maintenant: () => b.temps,
@@ -50,4 +50,15 @@ test('le même client : rien ; au plus une lecture par minute ; rien dans un ong
   assert.equal(cache.lectures, 0)
   b.arreter()
   assert.deepEqual(Object.keys(b.ecouteurs), [])
+})
+
+test('lecture en échec (réponse en erreur, hors ligne) : rien, et l’on réessaie au retour suivant', async () => {
+  for (const reponse of [() => ({ ok: false }), () => Promise.reject(new TypeError('hors ligne'))]) {
+    const b = banc({ reponse })
+    await b.ecouteurs.focus()
+    assert.equal(b.recharges, 0)
+    b.temps += 60_000
+    await b.ecouteurs.focus()
+    assert.equal(b.lectures, 2)
+  }
 })
