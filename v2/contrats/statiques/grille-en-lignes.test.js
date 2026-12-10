@@ -518,6 +518,95 @@ test('haut de page, tableau : pas de demi-ligne avant lui ; ailleurs, elle y est
   )
 })
 
+test('pages blanches (10/12/2026) : sans folio ni titre courant ; une page d’image ou de texte garde le sien', async () => {
+  const m = structuredClone(MODELE_EN_LIGNES)
+  m.folio = { ...m.folio, position: 'bas-centre', depart: 1 }
+  // Comme l'export : les blocs écrits voisins d'un vide marqués ; deux sauts de page de suite, des lignes
+  // blanches seules en fin de livre.
+  const plein = (corps) => `#(amend-plein)${corps}#(amend-plein)\n\n`
+  const source =
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+    plein('#"Pageun."') +
+    '#amend-saut\n\n#amend-saut\n\n' +
+    plein('#"Pagetrois."') +
+    '#amend-saut\n\n' +
+    plein('#box(width: 1cm, height: 1cm, fill: black)') +
+    '#amend-saut\n\n#amend-blanc\n\n#amend-blanc\n'
+  const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+  const dossier = mkdtempSync(join(tmpdir(), 'blanches-'))
+  try {
+    writeFileSync(join(dossier, 'a.pdf'), pdf)
+    let x = ''
+    try {
+      x = execFileSync('pdftotext', ['-layout', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    } catch (e) {
+      assert.fail(`pdftotext introuvable ou en échec (poppler-utils requis) : ${e.message}`)
+    }
+    const pages = x
+      .split('\f')
+      .slice(0, 5)
+      .map((p) => p.trim())
+    assert.deepEqual(
+      pages.map((p) => p.match(/(\d+)$/)?.[1] ?? ''),
+      ['1', '', '3', '4', ''],
+    )
+    assert.equal(pages[1], '', 'la page blanche n’a ni folio ni titre courant')
+    assert.equal(pages[4], '', 'la dernière page, faite de lignes blanches, est blanche')
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
+})
+
+test('retour à la ligne dans un titre (10/12/2026) : coupé dans la page, une espace dans la table et les signets', async () => {
+  const t = (text) => ({ type: 'text', text, styles: {} })
+  const editeur = BlockNoteEditor.create({ schema: schemaLivre })
+  editeur.replaceBlocks(editeur.document, [
+    { type: 'tableDesMatieres' },
+    { type: 'heading', props: { level: 1 }, content: [t(' Nîmes, \nquartier ')] },
+    { type: 'paragraph', content: [t('Texte.')] },
+    // En gras, la ligne s'écrit `#strong("…")` : la coupure se pose entre deux appels.
+    {
+      type: 'heading',
+      props: { level: 2 },
+      content: [{ type: 'text', text: 'Gras, \nsur deux', styles: { bold: true } }],
+    },
+  ])
+  const m = MODELE_EN_LIGNES
+  const { source } = await versTypst(editeur, editeur.document, m, { titre: 'Essai', langue: 'fr' })
+  assert.match(source, /#heading\(level: 1\)\[#"Nîmes,"#amend-coupure#"quartier"\]/)
+  assert.match(source, /#heading\(level: 2\)\[#strong\("Gras,"\)#amend-coupure#strong\("sur deux"\)\]/)
+  const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+  // Les signets du PDF : une seule espace, ni retour à la ligne ni espace en trop (en UTF-16, ou en clair).
+  const signets = [
+    ...Buffer.from(pdf)
+      .toString('latin1')
+      .matchAll(/\/Title ?(?:<FEFF([0-9A-F]+)>|\(([^)]*)\))/g),
+  ].map((r) => (r[1] ? Buffer.from(r[1], 'hex').swap16().toString('utf16le') : r[2]))
+  assert.ok(
+    signets.includes('Nîmes, quartier') && signets.includes('Gras, sur deux'),
+    `signets : ${JSON.stringify(signets)}`,
+  )
+  const dossier = mkdtempSync(join(tmpdir(), 'coupure-'))
+  try {
+    writeFileSync(join(dossier, 'a.pdf'), pdf)
+    let x = ''
+    try {
+      x = execFileSync('pdftotext', [join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    } catch (e) {
+      assert.fail(`pdftotext introuvable ou en échec (poppler-utils requis) : ${e.message}`)
+    }
+    const pages = x.split('\f')
+    // La table, une page laissée blanche, le chapitre en belle page.
+    assert.ok(pages.length >= 3, `pages : ${JSON.stringify(pages)}`)
+    const [table, , chapitre] = pages
+    assert.match(table, /^Nîmes, quartier \. \./m, 'la table, sur une ligne')
+    assert.doesNotMatch(table, /\u2060/, 'sans gluon invisible devant le numéro')
+    assert.match(chapitre, /Nîmes,\nquartier/, 'le titre, coupé')
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
+})
+
 test('liste à cocher (09/12/2026) : la case en puce, le texte d’une ligne cochée barré, la suite sur la grille', async () => {
   const t = (text) => ({ type: 'text', text, styles: {} })
   const editeur = BlockNoteEditor.create({ schema: schemaLivre })

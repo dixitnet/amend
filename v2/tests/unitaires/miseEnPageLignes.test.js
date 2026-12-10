@@ -207,7 +207,8 @@ test('le gabarit en lignes : la brique, les blancs en lignes, les titres mesuré
 test('le gabarit en lignes : débuts, numéros de page, en-têtes, séparateur', () => {
   const suite = gabaritEnLignes(avec({ 'chapitre.debut': 'continuer', 'ouverture2.debut': 'continuer' }))
   assert.match(suite, /#show heading\.where\(level: 1\): it => amend-mesure\(182pt, 0pt, 0pt, /)
-  assert.doesNotMatch(suite, /pagebreak/)
+  // Les titres n'ouvrent pas de page ; seul le saut de page de l'autrice en garde un.
+  assert.doesNotMatch(suite.replace('#let amend-saut = { amend-vide; pagebreak(); amend-vide }', ''), /pagebreak/)
   assert.doesNotMatch(suite, /ouverture2/)
   const page = gabaritEnLignes(avec({ 'chapitre.debut': 'page' }))
   assert.match(page, /level: 1\): it => \{\[#metadata\(none\) <amend-fin>\]; pagebreak\(weak: true\); /)
