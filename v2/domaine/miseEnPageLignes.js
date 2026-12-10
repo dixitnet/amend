@@ -271,14 +271,15 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cas
     )
   }
 
-  // Pages : page blanche avant une belle page, page d'ouverture, côté (comme le gabarit en points).
-  // Une page qui ne porte que du vide (sauts de page, lignes blanches) est blanche aussi, sans numéro ni en-tête
-  // (Sylvain, 10/12/2026, « A ») : elle a une marque de vide et aucune marque de contenu (le corps en pose une au
-  // début et à la fin de chaque bloc écrit). Les marques de contenu ne sont cherchées que sur une page qui a du vide.
+  // Pages : page blanche, page d'ouverture, côté. Deux sortes de pages blanches, sans numéro ni en-tête :
+  // - la page que Typst laisse blanche avant un titre qui ouvre en belle page : elle ne peut rien porter ; c'est la
+  //   page entre la fin et le début du même titre (chaque titre qui ouvre une page pose les deux marques, dans
+  //   l'ordre). Apparier fin et début : sinon un chapitre de deux pages passait pour blanc (Sylvain, 10/12/2026) ;
+  // - une page qui ne porte que du vide (sauts de page, lignes blanches) (Sylvain, 10/12/2026, « A ») : une marque
+  //   de vide et aucune marque de contenu (le corps en pose une sur chaque bloc écrit voisin d'un vide).
   const blanche =
-    `let blanche = (query(<amend-fin>).any(f => f.location().page() == p - 1) and ` +
-    `query(<amend-debut>).any(d => d.location().page() == p + 1) and ` +
-    `not query(<amend-debut>).any(d => d.location().page() == p)) or ` +
+    `let blanche = query(<amend-fin>).zip(query(<amend-debut>)).any(((f, d)) => ` +
+    `f.location().page() == p - 1 and d.location().page() == p + 1) or ` +
     `(query(<amend-vide>).any(v => v.location().page() == p) and ` +
     `not query(<amend-plein>).any(c => c.location().page() == p)); `
   // La page qui porte le titre du livre (style « Titre ») n'a pas de numéro (Sylvain, 06/12/2026 : « pas de
