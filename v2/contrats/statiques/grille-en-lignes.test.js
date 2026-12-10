@@ -557,6 +557,41 @@ test('pages blanches (10/12/2026) : sans folio ni titre courant ; une page d’i
   }
 })
 
+test('page blanche avant une belle page (10/12/2026) : seule celle que Typst ajoute ; un chapitre de deux pages garde ses folios', async () => {
+  const m = structuredClone(MODELE_EN_LIGNES)
+  m.chapitre = { ...m.chapitre, debut: 'belle-page' }
+  m.folio = { ...m.folio, position: 'bas-centre', depart: 1 }
+  // « Un » sur deux pages (1 et 2), « Deux » en page 3, « Trois » après la page 4 laissée blanche.
+  const source =
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+    '#heading(level: 1)[#"Un"]\n\n#"Pageun."\n\n#pagebreak()\n\n#"Pagedeux."\n\n' +
+    '#heading(level: 1)[#"Deux"]\n\n#"Pagetrois."\n\n#heading(level: 1)[#"Trois"]\n\n#"Pagecinq."\n'
+  const pdf = await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+  const dossier = mkdtempSync(join(tmpdir(), 'belle-page-'))
+  try {
+    writeFileSync(join(dossier, 'a.pdf'), pdf)
+    let x = ''
+    try {
+      x = execFileSync('pdftotext', ['-layout', join(dossier, 'a.pdf'), '-'], { encoding: 'utf8' })
+    } catch (e) {
+      assert.fail(`pdftotext introuvable ou en échec (poppler-utils requis) : ${e.message}`)
+    }
+    const pages = x
+      .split('\f')
+      .slice(0, 5)
+      .map((p) => p.trim())
+    assert.match(
+      pages[1],
+      /Pagedeux\.[\s\S]*\b2$/,
+      `la deuxième page du chapitre a son folio : ${JSON.stringify(pages)}`,
+    )
+    assert.equal(pages[3], '', `la page laissée blanche avant « Trois » : ${JSON.stringify(pages)}`)
+    assert.match(pages[4], /Pagecinq/)
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
+})
+
 test('retour à la ligne dans un titre (10/12/2026) : coupé dans la page, une espace dans la table et les signets', async () => {
   const t = (text) => ({ type: 'text', text, styles: {} })
   const editeur = BlockNoteEditor.create({ schema: schemaLivre })
@@ -601,7 +636,7 @@ test('retour à la ligne dans un titre (10/12/2026) : coupé dans la page, une e
     const [table, , chapitre] = pages
     assert.match(table, /^Nîmes, quartier \. \./m, 'la table, sur une ligne')
     assert.doesNotMatch(table, /\u2060/, 'sans gluon invisible devant le numéro')
-    assert.match(chapitre, /Nîmes,\nquartier/, 'le titre, coupé')
+    assert.match(chapitre, /Nîmes,\nquartier/, `le titre, coupé : ${JSON.stringify(pages)}`)
   } finally {
     rmSync(dossier, { recursive: true, force: true })
   }
