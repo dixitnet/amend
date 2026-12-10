@@ -272,10 +272,15 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cas
   }
 
   // Pages : page blanche avant une belle page, page d'ouverture, côté (comme le gabarit en points).
+  // Une page qui ne porte que du vide (sauts de page, lignes blanches) est blanche aussi, sans numéro ni en-tête
+  // (Sylvain, 10/12/2026, « A ») : elle a une marque de vide et aucune marque de contenu (le corps en pose une au
+  // début et à la fin de chaque bloc écrit). Les marques de contenu ne sont cherchées que sur une page qui a du vide.
   const blanche =
-    `let blanche = query(<amend-fin>).any(f => f.location().page() == p - 1) and ` +
+    `let blanche = (query(<amend-fin>).any(f => f.location().page() == p - 1) and ` +
     `query(<amend-debut>).any(d => d.location().page() == p + 1) and ` +
-    `not query(<amend-debut>).any(d => d.location().page() == p); `
+    `not query(<amend-debut>).any(d => d.location().page() == p)) or ` +
+    `(query(<amend-vide>).any(v => v.location().page() == p) and ` +
+    `not query(<amend-plein>).any(c => c.location().page() == p)); `
   // La page qui porte le titre du livre (style « Titre ») n'a pas de numéro (Sylvain, 06/12/2026 : « pas de
   // numéro de page sur une page avec le style "titre" »), comme dans l'aperçu de la fiche.
   const pageDeTitre = `let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); `
@@ -405,10 +410,19 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cas
     `#let amend-filet = ${NOIR}`,
     `#show quote.where(block: true): it => ${brique('citation', 'it.body')}`,
     `#show link: set text(fill: ${NOIR})`,
-    `#show outline.entry: it => { show linebreak: [ ]; show regex("[\\n\\r]+"): [ ]; it }`,
+    // Un retour à la ligne dans un titre : une espace repérée, que le titre affiche en retour à la ligne ; la table
+    // des matières, le titre courant et les signets du PDF gardent l'espace (Sylvain, 10/12/2026, « B »).
+    `#let amend-coupure = [#" "<amend-coupure>]`,
+    `#show <amend-coupure>: it => linebreak()`,
+    // La table des matières : sur une ligne, et sans le gluon invisible (U+2060) que Typst met devant le numéro.
+    `#show outline.entry: it => { show "\\u{2060}": none; show linebreak: [ ]; show regex("[\\n\\r]+"): [ ]; it }`,
     `#show outline.entry.where(level: 1): set text(weight: ${poids(styleDe(modele, 'titre1'))})`,
     // Un blanc et le séparateur de scène : une ligne de la grille, vide ou portant un signe centré.
-    `#let amend-blanc = ${ligneVide}`,
+    // Les marques des pages blanches : du vide (une ligne blanche, un saut de page, de part et d'autre) et du contenu.
+    `#let amend-vide = [#metadata(none) <amend-vide>]`,
+    `#let amend-plein = [#metadata(none) <amend-plein>]`,
+    `#let amend-blanc = { amend-vide; ${ligneVide} }`,
+    `#let amend-saut = { amend-vide; pagebreak(); amend-vide }`,
     `#let amend-separateur = ${signe ? `block(width: ${PLEINE_LARGEUR}, align(center, ${chaineTypst(signe)}))` : ligneVide}`,
     `#let amend-titre(corps) = ${titreMesure('titre', '[#metadata(none)<amend-page-de-titre>#corps]')}`,
     `#let amend-sous-titre(corps) = ${titreMesure('sousTitre', 'corps')}`,
