@@ -292,6 +292,30 @@ async function parcourir(exportateur, blocs, racine = true) {
   // (`tableContent`), une image aucun (audit du 10/11/2026 : un tableau faisait
   // échouer tout l'export).
   const enLigne = (b) => (Array.isArray(b.content) ? exportateur.transformInlineContent(b.content).join('') : '')
+  // Un titre : ses retours à la ligne, des coupures du gabarit (une espace dans la table des matières et les signets :
+  // Sylvain, 10/12/2026, « B ») ; chaque ligne exportée seule, sans espace au début ni à la fin. Dans un lien, une
+  // espace.
+  const titre = (b) => {
+    const lignes = [[]]
+    for (const c of Array.isArray(b.content) ? b.content : []) {
+      if (c.type === 'text')
+        c.text.split('\n').forEach((morceau, j) => {
+          if (j) lignes.push([])
+          lignes.at(-1).push({ ...c, text: morceau })
+        })
+      else if (c.type === 'link')
+        lignes.at(-1).push({ ...c, content: c.content.map((t) => ({ ...t, text: t.text.replace(/\s*\n\s*/g, ' ') })) })
+      else lignes.at(-1).push(c)
+    }
+    return lignes
+      .map((ligne) => {
+        const l = [...ligne]
+        if (l[0]?.type === 'text') l[0] = { ...l[0], text: l[0].text.trimStart() }
+        if (l.at(-1)?.type === 'text') l[l.length - 1] = { ...l.at(-1), text: l.at(-1).text.trimEnd() }
+        return enLigne({ content: l.filter((c) => c.type !== 'text' || c.text) })
+      })
+      .join('#amend-coupure')
+  }
   const sortie = []
   let precedent = null
   // Des paragraphes vides entre deux blocs de texte (deux sauts de paragraphe
@@ -348,7 +372,7 @@ async function parcourir(exportateur, blocs, racine = true) {
           niveau === 1 ? `#amend-sans-alinea[${texte}]` : niveau === 2 ? `#amend-sans-alinea-2[${texte}]` : texte,
         )
       }
-    } else if (b.type === 'heading') sortie.push(`#heading(level: ${b.props?.level ?? 1})[${texte}]`)
+    } else if (b.type === 'heading') sortie.push(`#heading(level: ${b.props?.level ?? 1})[${titre(b)}]`)
     else if (b.type === 'quote') sortie.push(`#quote(block: true)[${texte}]`)
     // Titre et sous-titre : dans le flux, centrés (gabarit du modèle).
     else if (b.type === TYPE_TITRE) sortie.push(`#amend-titre[${texte}]`)
@@ -356,7 +380,7 @@ async function parcourir(exportateur, blocs, racine = true) {
     else if (b.type === TYPE_LEGENDE) sortie.push(`#amend-legende[${texte}]`)
     else if (b.type === TYPE_BIBLIOGRAPHIE) sortie.push(`#amend-bibliographie[${texte}]`)
     else if (b.type === 'divider') sortie.push('#amend-separateur')
-    else if (b.type === 'pageBreak') sortie.push('#pagebreak()')
+    else if (b.type === 'pageBreak') sortie.push('#amend-saut')
     // La table des matières de Typst, à la place du bloc, titre dans la
     // langue du document (`lang` du gabarit).
     else if (b.type === TYPE_TABLE) sortie.push(`#outline(title: none, depth: ${profondeurTable(b.props?.profondeur)})`)
@@ -390,7 +414,25 @@ async function parcourir(exportateur, blocs, racine = true) {
     sortie.push(...(await parcourir(exportateur, b.children ?? [], false)))
     precedent = b
   }
+  if (racine) marquerLeContenu(sortie)
   return sortie
+}
+
+/* Une page qui n'a que du vide (lignes blanches, sauts de page) est blanche : ni folio ni titre courant (gabarit,
+ * Sylvain, 10/12/2026, « A »). Le vide porte sa marque ; le contenu, la sienne, posée seulement là où une page
+ * peut avoir les deux : sur le bloc écrit juste avant un vide (à sa fin) et sur celui juste après (à son début ; un
+ * titre, à sa fin, car il peut ouvrir une page et laisser la sienne blanche). */
+function marquerLeContenu(sortie) {
+  const vide = (s) => s === '#amend-blanc' || s === '#amend-saut'
+  for (let k = 0; k < sortie.length; k++) {
+    const s = sortie[k]
+    if (vide(s)) continue
+    const apresUnVide = k > 0 && vide(sortie[k - 1])
+    const titre = s.startsWith('#heading(')
+    const debut = apresUnVide && !titre
+    const fin = (k < sortie.length - 1 && vide(sortie[k + 1])) || (apresUnVide && titre)
+    sortie[k] = `${debut ? '#(amend-plein)' : ''}${s}${fin ? '#(amend-plein)' : ''}`
+  }
 }
 
 /**

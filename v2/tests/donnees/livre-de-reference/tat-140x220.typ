@@ -1,6 +1,6 @@
 #set document(title: "Petit conte immoral", author: "Ada")
 #let amend-pas = 14pt
-#set page(width: 140mm, height: 220mm, margin: (top: 23.2mm, bottom: 33.817mm - 0.1pt, inside: 21mm, outside: 18mm), footer-descent: amend-pas + 0.1pt, header-ascent: amend-pas, footer: context { let p = here().page(); let blanche = query(<amend-fin>).any(f => f.location().page() == p - 1) and query(<amend-debut>).any(d => d.location().page() == p + 1) and not query(<amend-debut>).any(d => d.location().page() == p); let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); let ouverture = query(heading.where(level: 1, outlined: true)).any(h => h.location().page() == p); let ouverture2 = query(heading.where(level: 2, outlined: true)).any(h => h.location().page() == p); if not blanche and not page-de-titre and not ouverture { align(center + top, counter(page).display()) } }, header: context { let p = here().page(); let blanche = query(<amend-fin>).any(f => f.location().page() == p - 1) and query(<amend-debut>).any(d => d.location().page() == p + 1) and not query(<amend-debut>).any(d => d.location().page() == p); let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); let ouverture = query(heading.where(level: 1, outlined: true)).any(h => h.location().page() == p); let ouverture2 = query(heading.where(level: 2, outlined: true)).any(h => h.location().page() == p); if not blanche and not page-de-titre { if not (ouverture or ouverture2) { let c = if calc.odd(p) { { show linebreak: [ ]; show parbreak: [ ]; show regex("[\n\r]+"): [ ]; let hs = query(selector(heading.where(level: 1, outlined: true)).or(heading.where(level: 2, outlined: true)).before(here())); if hs.len() > 0 { hs.last().body } } } else { [#"Petit conte immoral"] }; if c != none { align(center, text(style: "normal", smallcaps(c))) } } } })
+#set page(width: 140mm, height: 220mm, margin: (top: 23.2mm, bottom: 33.817mm - 0.1pt, inside: 21mm, outside: 18mm), footer-descent: amend-pas + 0.1pt, header-ascent: amend-pas, footer: context { let p = here().page(); let blanche = (query(<amend-fin>).any(f => f.location().page() == p - 1) and query(<amend-debut>).any(d => d.location().page() == p + 1) and not query(<amend-debut>).any(d => d.location().page() == p)) or (query(<amend-vide>).any(v => v.location().page() == p) and not query(<amend-plein>).any(c => c.location().page() == p)); let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); let ouverture = query(heading.where(level: 1, outlined: true)).any(h => h.location().page() == p); let ouverture2 = query(heading.where(level: 2, outlined: true)).any(h => h.location().page() == p); if not blanche and not page-de-titre and not ouverture { align(center + top, counter(page).display()) } }, header: context { let p = here().page(); let blanche = (query(<amend-fin>).any(f => f.location().page() == p - 1) and query(<amend-debut>).any(d => d.location().page() == p + 1) and not query(<amend-debut>).any(d => d.location().page() == p)) or (query(<amend-vide>).any(v => v.location().page() == p) and not query(<amend-plein>).any(c => c.location().page() == p)); let page-de-titre = query(<amend-page-de-titre>).any(t => t.location().page() == p); let ouverture = query(heading.where(level: 1, outlined: true)).any(h => h.location().page() == p); let ouverture2 = query(heading.where(level: 2, outlined: true)).any(h => h.location().page() == p); if not blanche and not page-de-titre { if not (ouverture or ouverture2) { let c = if calc.odd(p) { { show linebreak: [ ]; show parbreak: [ ]; show regex("[\n\r]+"): [ ]; let hs = query(selector(heading.where(level: 1, outlined: true)).or(heading.where(level: 2, outlined: true)).before(here())); if hs.len() > 0 { hs.last().body } } } else { [#"Petit conte immoral"] }; if c != none { align(center, text(style: "normal", smallcaps(c))) } } } })
 #set text(font: ("EB Garamond",), size: 11pt, weight: "regular", style: "normal", lang: "fr", top-edge: amend-pas, bottom-edge: "baseline", fill: cmyk(0%, 0%, 0%, 100%))
 #set par(justify: true, leading: 0pt, spacing: 0pt, first-line-indent: (amount: 5mm, all: true))
 #set block(spacing: 0pt)
@@ -23,9 +23,14 @@
 #let amend-filet = cmyk(0%, 0%, 0%, 100%)
 #show quote.where(block: true): it => amend-brique(0pt, 7pt, 7pt, { set text(size: 10pt, weight: "regular", style: "normal"); set par(justify: true, first-line-indent: 0pt); pad(left: 5mm, align(left, it.body)) })
 #show link: set text(fill: cmyk(0%, 0%, 0%, 100%))
-#show outline.entry: it => { show linebreak: [ ]; show regex("[\n\r]+"): [ ]; it }
+#let amend-coupure = [#" "<amend-coupure>]
+#show <amend-coupure>: it => linebreak()
+#show outline.entry: it => { show "\u{2060}": none; show linebreak: [ ]; show regex("[\n\r]+"): [ ]; it }
 #show outline.entry.where(level: 1): set text(weight: "regular")
-#let amend-blanc = block(width: 100%, height: amend-pas, breakable: false)
+#let amend-vide = [#metadata(none) <amend-vide>]
+#let amend-plein = [#metadata(none) <amend-plein>]
+#let amend-blanc = { amend-vide; block(width: 100%, height: amend-pas, breakable: false) }
+#let amend-saut = { amend-vide; pagebreak(); amend-vide }
 #let amend-separateur = block(width: 100%, height: amend-pas, breakable: false)
 #let amend-titre(corps) = amend-mesure(14pt, 0pt, 14pt, { set text(size: 20pt, weight: "bold", style: "normal", top-edge: 23pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, [#metadata(none)<amend-page-de-titre>#corps]) }, garde: true)
 #let amend-sous-titre(corps) = amend-mesure(14pt, 0pt, 14pt, { set text(size: 14pt, weight: "regular", style: "italic", top-edge: 16.1pt, hyphenate: false); set par(justify: false, first-line-indent: 0pt); align(center, corps) }, garde: true)
@@ -43,11 +48,11 @@
 
 #amend-titre[#"Petit conte immoral"]
 
-#amend-sous-titre[#"Un essai de référence"]
+#amend-sous-titre[#"Un essai de référence"]#(amend-plein)
 
-#pagebreak()
+#amend-saut
 
-#outline(title: none, depth: 3)
+#(amend-plein)#outline(title: none, depth: 3)
 
 #heading(level: 1)[#"Premier chapitre"]
 
@@ -81,11 +86,11 @@
 
 #amend-sans-alinea-2[#"Au XIX"#super("e")#" siècle, un "#amend-surligne("texte")#footnote[#"Une note de bas de page."]#"."]
 
-#quote(block: true)[#"Une citation détachée, sur plus d’une ligne quand le format est étroit comme celui d’un livre de poche."]
+#quote(block: true)[#"Une citation détachée, sur plus d’une ligne quand le format est étroit comme celui d’un livre de poche."]#(amend-plein)
 
 #amend-blanc
 
-#"Un paragraphe après une ligne blanche, avec du "#strong("gras")#" et un "#link("https://amend.ink")[#"lien"]#"."
+#(amend-plein)#"Un paragraphe après une ligne blanche, avec du "#strong("gras")#" et un "#link("https://amend.ink")[#"lien"]#"."
 
 #amend-separateur
 

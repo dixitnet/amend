@@ -95,7 +95,7 @@ test('la source Typst d’un livre : gabarit du modèle, puis les blocs sans bla
   const blancs = (await versTypst(editeur, editeur.document, modele)).source
   assert.match(
     blancs,
-    /#amend-sans-alinea\[#"Un"\]\s+#amend-blanc\s+#"Deux"\s+#amend-blanc\s+#"Trois"\s+#"Quatre"\s+#amend-separateur\s+#"Cinq"\s+#pagebreak\(\)\s+#amend-blanc\s+#"Six"\s*$/,
+    /#amend-sans-alinea\[#"Un"\]#\(amend-plein\)\s+#amend-blanc\s+#\(amend-plein\)#"Deux"#\(amend-plein\)\s+#amend-blanc\s+#\(amend-plein\)#"Trois"\s+#"Quatre"\s+#amend-separateur\s+#"Cinq"#\(amend-plein\)\s+#amend-saut\s+#amend-blanc\s+#\(amend-plein\)#"Six"\s*$/,
   )
   // Aucun blanc de BlockNote autour des blocs (il casserait la grille).
   // (Le gabarit, lui, garde une demi-ligne dans ses propres blocs : on regarde le corps du livre.)
@@ -257,7 +257,7 @@ test('les lignes vides en début de page comptent, une par paragraphe vide (Sylv
       para('Marqueur'),
     ])
     const { source, fichiers } = await versTypst(e, e.document, modele, { titre: 'E', langue: 'fr' })
-    assert.match(source, /#pagebreak\(\)\n\n(#amend-blanc\n\n)*#"Marqueur"/)
+    assert.match(source, /#amend-saut\n\n(#amend-blanc\n\n)*#\(amend-plein\)#"Marqueur"/)
     assert.equal((source.match(/#amend-blanc\n/g) ?? []).length, vides, `${vides} lignes vides écrites`)
     const pdf = await compilerPdf(source, { fichiers, polices: polices(), wasm: wasm() })
     const dossier = mkdtempSync(join(tmpdir(), 'vide-'))

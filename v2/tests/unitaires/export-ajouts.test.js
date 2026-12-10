@@ -39,7 +39,7 @@ test('Typst : la table à sa place et à sa profondeur, le saut de page, l’exp
   assert.ok(corps.indexOf('#outline(title: none, depth: 3)') > corps.indexOf('Ouverture'))
   assert.ok(corps.indexOf('#outline(title: none, depth: 3)') < corps.indexOf('siècle'))
   assert.match(corps, /#"Au XIX"#super\("e"\)#" siècle\."/)
-  assert.match(corps, /#pagebreak\(\)\n\n#heading\(level: 2\)/)
+  assert.match(corps, /#amend-saut\n\n#heading\(level: 2\)\[[^\n]*\]#\(amend-plein\)/)
 })
 
 test('Markdown : la table devient la liste de ses titres ; plus de saut de page ; exposant marqué', () => {
