@@ -595,7 +595,10 @@ test('retour à la ligne dans un titre (10/12/2026) : coupé dans la page, une e
     } catch (e) {
       assert.fail(`pdftotext introuvable ou en échec (poppler-utils requis) : ${e.message}`)
     }
-    const [table, , chapitre] = x.split('\f')
+    const pages = x.split('\f')
+    // La table, une page laissée blanche, le chapitre en belle page.
+    assert.ok(pages.length >= 3, `pages : ${JSON.stringify(pages)}`)
+    const [table, , chapitre] = pages
     assert.match(table, /^Nîmes, quartier \. \./m, 'la table, sur une ligne')
     assert.doesNotMatch(table, /\u2060/, 'sans gluon invisible devant le numéro')
     assert.match(chapitre, /Nîmes,\nquartier/, 'le titre, coupé')
