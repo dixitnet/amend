@@ -67,8 +67,7 @@ export function Coquille({
     <AppShell
       data-connexion={connexion}
       resize={resize}
-      withBorder={C.filets}
-      layout={C.disposition}
+      {...C.appShell}
       header={{ height: C.bandeau }}
       navbar={{ width: C.voletGauche.largeur, breakpoint: C.pointDeRupture, collapsed: replie(gaucheOuvert) }}
       aside={

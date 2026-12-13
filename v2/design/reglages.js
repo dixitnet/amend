@@ -106,8 +106,7 @@ export const REGLAGES = {
     unVolet: 'md',
     // Ni filet sous le bandeau ni filet des volets ; les volets sur toute la hauteur, le bandeau entre
     // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
-    filets: false,
-    disposition: 'alt',
+    appShell: { withBorder: false, layout: 'alt' },
   },
   // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
