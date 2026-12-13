@@ -347,8 +347,8 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       console.log(`[admin] modèle de Margo : ${modele}`)
       json(res, 200, { modele })
     },
-    // Back-office, rubrique Apparence (Sylvain, 11/11/2026) : le modèle
-    // d'interface et la couleur de l'instance, parmi ceux du design.
+    // Back-office, rubrique Apparence (Sylvain, 11/11/2026) : la couleur de
+    // l'instance, parmi celles du design (un seul modèle d'interface depuis le 13/12/2026).
     // Back-office, document de bienvenue (Sylvain, 02/12/2026 ; Docs le désigne par une variable d'environnement,
     // \`USER_ONBOARDING_SANDBOX_DOCUMENT\` ; ici un réglage du back-office, sans intervention sur le serveur) :
     // un document que l'administrateur peut lire, désigné par son adresse ou son identifiant ; `null` le retire.
@@ -386,7 +386,6 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
       json(res, 200, {
         apparence: apparenceRetenue(await comptes.reglage(REGLAGE_APPARENCE)),
-        modeles: APPARENCE.modeles,
         couleurs: APPARENCE.couleurs,
       })
     },
@@ -394,12 +393,11 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       const p = await personneDe(req)
       if (!p) return json(res, 401, { code: 'session-absente' })
       if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
-      const { modele, couleur } = await lireCorps(req)
-      if (!APPARENCE.modeles.includes(modele) || !APPARENCE.couleurs.includes(couleur))
-        return json(res, 400, { code: 'apparence-inconnue' })
-      await comptes.definirReglage(REGLAGE_APPARENCE, { modele, couleur }, p.id)
-      console.log(`[admin] apparence : ${modele}, ${couleur}`)
-      json(res, 200, { apparence: { modele, couleur } })
+      const { couleur } = await lireCorps(req)
+      if (!APPARENCE.couleurs.includes(couleur)) return json(res, 400, { code: 'apparence-inconnue' })
+      await comptes.definirReglage(REGLAGE_APPARENCE, { couleur }, p.id)
+      console.log(`[admin] apparence : ${couleur}`)
+      json(res, 200, { apparence: { couleur } })
     },
     // Développement seulement : les courriers gardés en mémoire (sans clé
     // Mailgun), pour les essais et les tests de bout en bout.
