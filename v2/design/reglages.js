@@ -20,12 +20,10 @@ export const REGLAGES = {
       ActionIcon: { defaultProps: { variant: 'subtle', size: 'lg' } },
     },
   },
-  // L'apparence de l'instance, choisie au back-office (Sylvain, 11/11/2026 :
-  // « page de réglage du backoffice : modèle d'interface + couleur ») : les
-  // noms permis et l'apparence par défaut (design/apparence.js, sans Mantine :
-  // le serveur les lit aussi). Le modèle d'interface « atelier » a sa feuille
-  // (feuilles/interface-atelier.css), « épure » la sienne (feuilles/interface-epure.css) ;
-  // « origine » n'en a pas.
+  // L'apparence de l'instance, choisie au back-office (Sylvain, 11/11/2026) :
+  // les couleurs permises et celle par défaut (design/apparence.js, sans
+  // Mantine : le serveur les lit aussi). Un seul modèle d'interface depuis le
+  // 13/12/2026 : son texte est réglé par feuilles/texte.css.
   apparence: APPARENCE,
   // Les couleurs proposées (maquette des esthétiques du 11/11/2026) : une
   // palette de 10 nuances et la nuance principale, choisie pour qu'un texte

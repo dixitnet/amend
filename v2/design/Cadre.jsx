@@ -11,10 +11,9 @@ import './feuilles/editeur.css'
 import './feuilles/picto.css'
 import './feuilles/coquille.css'
 import './feuilles/telephone.css'
-import './feuilles/interface-atelier.css'
-import './feuilles/interface-epure.css'
+import './feuilles/texte.css'
 import './feuilles/apercu-modele.css'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { MantineProvider, createTheme, mergeThemeOverrides } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { REGLAGES } from './reglages.js'
@@ -33,23 +32,13 @@ function themeDe(couleur) {
   )
 }
 
-// Le modèle d'interface est porté par la racine du document (comme le schéma
-// clair ou sombre de Mantine), pour les feuilles de design/feuilles/. Posé dès
-// le chargement avec celui par défaut ; pas de document lors du rendu sans
-// navigateur des tests du design (tests/design/).
-const poserModele = (modele) => {
-  if (typeof document !== 'undefined') document.documentElement.dataset.amendInterface = modele
-}
-poserModele(REGLAGES.apparence.parDefaut.modele)
-
 /**
- * `apparence` : `{ modele, couleur }` de l'instance (back-office) ; absente,
- * ou un nom inconnu : l'apparence par défaut.
+ * `apparence` : `{ couleur }` de l'instance (back-office) ; absente, ou un nom
+ * inconnu : la couleur par défaut. Un seul modèle d'interface (13/12/2026).
  */
 export function CadreDesign({ apparence, children }) {
-  const { modele, couleur } = apparenceRetenue(apparence)
+  const { couleur } = apparenceRetenue(apparence)
   const theme = useMemo(() => themeDe(couleur), [couleur])
-  useEffect(() => poserModele(modele), [modele])
   return (
     <MantineProvider theme={theme} {...REGLAGES.fournisseur}>
       <Notifications />

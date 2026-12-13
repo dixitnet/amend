@@ -90,7 +90,7 @@ export function Coquille({
 
 /**
  * La colonne du texte (Container de Mantine, réglage de taille). Marquée pour
- * les feuilles des esthétiques (la page de l'esthétique « Atelier »).
+ * la feuille du texte (largeur de la colonne, réglage css.epure.colonne).
  */
 export const ColonneTexte = ({ children }) => <Container data-amend-colonne="">{children}</Container>
 
