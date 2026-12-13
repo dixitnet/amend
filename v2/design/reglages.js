@@ -23,7 +23,6 @@ export const REGLAGES = {
       ActionIcon: { defaultProps: { variant: 'subtle', size: 'lg', color: 'gray' } },
       // La coquille sans filets, les volets sur toute la hauteur, le bandeau entre eux (13/12/2026 : volets
       // teintés, sans trait sous le bandeau ; écart avec Docs, dont les volets sont blancs et bordés).
-      AppShell: { defaultProps: { withBorder: false, layout: 'alt' } },
       // Les onglets des volets en sélecteur, comme le SegmentedControl de Mantine (13/12/2026) : variante
       // « pills », couleurs dans feuilles/coquille.css (css.coquille.onglets).
       Tabs: { defaultProps: { variant: 'pills' } },
@@ -105,6 +104,10 @@ export const REGLAGES = {
     // de `unVolet`, deux volets peuvent être ouverts ensemble.
     pointDeRupture: 'sm',
     unVolet: 'md',
+    // Ni filet sous le bandeau ni filet des volets ; les volets sur toute la hauteur, le bandeau entre
+    // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
+    filets: false,
+    disposition: 'alt',
   },
   // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
