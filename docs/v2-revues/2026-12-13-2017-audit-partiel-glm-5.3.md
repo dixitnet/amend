@@ -2,7 +2,7 @@
 
 - Auditeur : Scaleway, modèle `glm-5.3` ; consommation : 658173 signes envoyés, 2504 reçus (et 8695 de réflexion) ; réflexion `low` ; 14 s ; arrêt : stop
 - Diff audité : `v2/` de `99532b1` à `331d0c7` (8 fichiers)
-- Statut : avis reçu ; réponse de Claude écrite ; arbitrage de Sylvain à venir.
+- Statut : avis reçu ; réponse de Claude écrite ; arbitrage de Sylvain rendu.
 
 ## Avis de l'auditeur
 
@@ -31,4 +31,4 @@ Le diff porte sur la refonte du picto d'amend.ink (tuile colorée, 13/12/2026) :
 
 ## Arbitrage de Sylvain
 
-(À compléter.)
+13/12/2026 : « ok garde le vert pour Margo et Claude. le vermillon sur le reste du thème ». Constat 2 : le vert des agents est maintenu ; tout le reste de l'interface est en vermillon.
