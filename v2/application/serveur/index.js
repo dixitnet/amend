@@ -23,7 +23,6 @@ import { REGLES_MODELES } from '../../design/livre.js'
 import { adresseSansSecret } from './adresse.js'
 import { clientCollaboration } from '../../adaptateurs/yhub/client.js'
 import { creerIA, MODELES, MODELE_PAR_DEFAUT } from '../../adaptateurs/ia/index.js'
-import { APPARENCE, apparenceRetenue } from '../../design/apparence.js'
 import {
   listeAdministrateurs,
   estAdministrateur,
@@ -209,8 +208,6 @@ const DEMARRAGE = Date.now()
 const REGLAGE_MODELE = 'margo.modele'
 /** La clé du réglage du plafond de Margo, en signes lus par personne et par jour (02/12/2026). */
 const REGLAGE_PLAFOND = 'margo.plafondJour'
-/** La clé du réglage de l'apparence de l'instance (back-office, 11/11/2026). */
-const REGLAGE_APPARENCE = 'apparence'
 
 /** Le plafond de Margo retenu : le réglage du back-office s'il est valable, sinon celui du domaine. */
 async function plafondMargo(comptes) {
@@ -240,14 +237,6 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
 
   return {
     'GET /api/config': async (req, res) => {
-      // L'apparence de l'instance : un réglage illisible ne bloque pas
-      // l'application, qui prend l'apparence par défaut.
-      const apparence = apparenceRetenue(
-        await comptes.reglage(REGLAGE_APPARENCE).catch((err) => {
-          console.error('[config] réglage de l’apparence illisible :', err.code ?? err.message)
-          return null
-        }),
-      )
       json(res, 200, {
         collaboration: CONF.collaboration,
         dev: CONF.dev,
@@ -255,7 +244,6 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
         aide: adresseAide(CONF.aide),
         mentions: adresseAide(CONF.mentions),
         confidentialite: adresseAide(CONF.confidentialite),
-        apparence,
       })
     },
     // Les noms d'une liste de personnes (`?id=a&id=b`), pour une personne
@@ -347,8 +335,6 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
       console.log(`[admin] modèle de Margo : ${modele}`)
       json(res, 200, { modele })
     },
-    // Back-office, rubrique Apparence (Sylvain, 11/11/2026) : la couleur de
-    // l'instance, parmi celles du design (un seul modèle d'interface depuis le 13/12/2026).
     // Back-office, document de bienvenue (Sylvain, 02/12/2026 ; Docs le désigne par une variable d'environnement,
     // \`USER_ONBOARDING_SANDBOX_DOCUMENT\` ; ici un réglage du back-office, sans intervention sur le serveur) :
     // un document que l'administrateur peut lire, désigné par son adresse ou son identifiant ; `null` le retire.
@@ -379,25 +365,6 @@ const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, i
         return json(res, 404, { code: 'document-introuvable' })
       await comptes.definirReglage(REGLAGE_BIENVENUE, doc.id, p.id)
       json(res, 200, { document: { id: doc.id, titre: doc.titre ?? '' } })
-    },
-    'GET /api/admin/apparence': async (req, res) => {
-      const p = await personneDe(req)
-      if (!p) return json(res, 401, { code: 'session-absente' })
-      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
-      json(res, 200, {
-        apparence: apparenceRetenue(await comptes.reglage(REGLAGE_APPARENCE)),
-        couleurs: APPARENCE.couleurs,
-      })
-    },
-    'PUT /api/admin/apparence': async (req, res) => {
-      const p = await personneDe(req)
-      if (!p) return json(res, 401, { code: 'session-absente' })
-      if (!(await administrateur(p))) return json(res, 403, { code: 'reserve-administrateur' })
-      const { couleur } = await lireCorps(req)
-      if (!APPARENCE.couleurs.includes(couleur)) return json(res, 400, { code: 'apparence-inconnue' })
-      await comptes.definirReglage(REGLAGE_APPARENCE, { couleur }, p.id)
-      console.log(`[admin] apparence : ${couleur}`)
-      json(res, 200, { apparence: { couleur } })
     },
     // Développement seulement : les courriers gardés en mémoire (sans clé
     // Mailgun), pour les essais et les tests de bout en bout.
