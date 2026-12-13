@@ -8,11 +8,22 @@ function Picto() {
   return <span className="amend-picto" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dessin }} />
 }
 
-/** Le picto suivi du nom de l'application, dans le texte qui les porte. */
+/** Le picto suivi du nom de l'application, dans le texte qui les porte ; le point du nom
+ * (« amend.ink ») dans la couleur de la tuile (13/12/2026). */
 export function Marque({ nom }) {
+  const i = nom.lastIndexOf('.')
   return (
     <>
-      <Picto /> {nom}
+      <Picto />{' '}
+      {i > 0 ? (
+        <>
+          {nom.slice(0, i)}
+          <span className="amend-marque-point">.</span>
+          {nom.slice(i + 1)}
+        </>
+      ) : (
+        nom
+      )}
     </>
   )
 }

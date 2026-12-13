@@ -19,6 +19,6 @@ export function couleurAuteur(id) {
   return `var(--mantine-color-${COULEURS_AUTEURS[h % COULEURS_AUTEURS.length]}-filled)`
 }
 
-/** La couleur des agents (Margo, Claude par le connecteur) : le vert du picto
- * d'amend.ink (nuance 8 du vert de Mantine), la même pour les deux. */
+/** La couleur des agents (Margo, Claude par le connecteur) : le vert qu'avait le picto
+ * d'amend.ink jusqu'au 13/12/2026 (nuance 8 du vert de Mantine), la même pour les deux. */
 export const COULEUR_AGENTS = 'var(--mantine-color-green-8)'
