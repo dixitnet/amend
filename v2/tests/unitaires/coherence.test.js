@@ -58,7 +58,7 @@ test('chaque modèle d’amend.ink et chaque réglage ouvert aux équipes a son 
   }
 })
 
-test('chaque couleur de l’apparence ont leurs valeurs et leur nom dans le catalogue', async () => {
+test('chaque couleur de l’apparence a ses valeurs et son nom dans le catalogue', async () => {
   const { REGLAGES } = await import('../../design/reglages.js')
   const existantes = new Set(cles(CATALOGUES[LANGUE_SOURCE]))
   const { couleurs, parDefaut } = REGLAGES.apparence
