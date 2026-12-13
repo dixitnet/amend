@@ -333,7 +333,10 @@ test('la marque (picto décoratif et nom) sur l’écran de connexion ; plus en 
   const connexion = rendre(
     h(design.EcranConnexion, { nomApplication: 'amend.ink', titre: 'Connexion', surEntrer: () => {} }),
   )
-  assert.match(connexion, /<h1[^>]*><span class="amend-picto" aria-hidden="true"><svg[\s\S]*amend\.ink<\/h1>/)
+  assert.match(
+    connexion,
+    /<h1[^>]*><span class="amend-picto" aria-hidden="true"><svg[\s\S]*amend<span class="amend-marque-point">\.<\/span>ink<\/h1>/,
+  )
   assert.match(connexion, /<h2[^>]*>Connexion<\/h2>/, 'le titre de l’écran passe au niveau 2 sous la marque')
 })
 
@@ -341,7 +344,7 @@ test('l’icône de l’onglet reprend le dessin de référence, qui ne contient
   const { readFile } = await import('node:fs/promises')
   const lire = (f) => readFile(`${V2}design/picto/${f}`, 'utf8')
   const reference = await lire('amend-ink.svg')
-  assert.equal((await lire('favicon.svg')).replace('#2f9e44', 'currentColor'), reference)
+  assert.equal((await lire('favicon.svg')).replaceAll('#c9381f', 'currentColor'), reference)
   // Le picto est injecté tel quel dans la page (Picto.jsx) : ni script, ni
   // attribut d'événement, ni contenu étranger, ni lien.
   assert.doesNotMatch(reference, /<script|<foreignObject|\son\w+=|href=|<style/i)
