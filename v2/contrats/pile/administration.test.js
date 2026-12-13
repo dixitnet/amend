@@ -49,14 +49,13 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   const page = await ctx.newPage()
   await page.goto(`${pile.url}/#/admin`)
   await page.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
-  // Plus de menu de rubriques ; quatre rubriques, onze lignes, chacune avec son résumé.
+  // Plus de menu de rubriques ; quatre rubriques, dix lignes, chacune avec son résumé.
   assert.equal(await page.getByRole('navigation').count(), 0)
   for (const rubrique of ['Les personnes', 'L’instance', 'Les livres', 'Système'])
     await page.getByRole('heading', { name: rubrique, level: 2 }).waitFor()
   const ligne = (motif) => page.getByRole('button', { name: motif })
   for (const motif of [
     /^Personnes et activité\s*\d[\d\s]* comptes? · \S+/,
-    /^Apparence\s*\S+/,
     /^IA \(Margo\)\s*\S+/,
     /^Document de bienvenue\s*\S+/,
     /^Connecteur Claude\s*\S+/,
@@ -76,13 +75,10 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   const plafond = page.getByRole('textbox', { name: 'Plafond de Margo (signes lus par personne et par jour)' })
   assert.match(await plafond.inputValue(), /^5\s000\s000$/)
   await ligne(/^IA \(Margo\)/).click()
-  // Fermée, une ligne ne montre pas ses commandes ; ouverte, si. Une seule à la fois.
-  assert.equal(await page.getByRole('combobox', { name: 'Couleur' }).count(), 0)
-  await ligne(/^Apparence/).click()
-  await page.getByRole('combobox', { name: 'Couleur' }).waitFor()
+  // Plus de rubrique Apparence : une seule couleur, le vermillon (13/12/2026).
+  assert.equal(await ligne(/^Apparence/).count(), 0)
   await ligne(/^Modèles de mise en page/).click()
   await page.getByRole('button', { name: 'Nouveau modèle' }).waitFor()
-  assert.equal(await page.getByRole('combobox', { name: 'Couleur' }).count(), 0)
   // La liste des modèles, à deux niveaux : le nom, qui ouvre la fiche, puis format, police et usage en clair.
   await page.getByRole('button', { name: 'Nouveau modèle' }).click()
   const nomDuModele = `Fiche ${Date.now().toString(36)}`

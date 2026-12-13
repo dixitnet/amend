@@ -13,34 +13,25 @@ import './feuilles/coquille.css'
 import './feuilles/telephone.css'
 import './feuilles/texte.css'
 import './feuilles/apercu-modele.css'
-import { useMemo } from 'react'
 import { MantineProvider, createTheme, mergeThemeOverrides } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { REGLAGES } from './reglages.js'
-import { apparenceRetenue } from './apparence.js'
 
-/** Le thème de Mantine d'une couleur : le thème commun, avec elle comme couleur principale. */
-function themeDe(couleur) {
-  const c = REGLAGES.couleurs[couleur]
-  return createTheme(
-    mergeThemeOverrides(REGLAGES.theme, {
-      colors: { [couleur]: c.palette },
-      primaryColor: couleur,
-      primaryShade: c.nuance,
-      autoContrast: c.contrasteAuto === true,
-    }),
-  )
-}
+// Le thème de Mantine : le thème commun, avec le vermillon pour couleur principale (fixe depuis le
+// 13/12/2026 : plus de choix de couleur au back-office).
+const C = REGLAGES.couleur
+const THEME = createTheme(
+  mergeThemeOverrides(REGLAGES.theme, {
+    colors: { [C.nom]: C.palette },
+    primaryColor: C.nom,
+    primaryShade: C.nuance,
+  }),
+)
 
-/**
- * `apparence` : `{ couleur }` de l'instance (back-office) ; absente, ou un nom
- * inconnu : la couleur par défaut. Un seul modèle d'interface (13/12/2026).
- */
-export function CadreDesign({ apparence, children }) {
-  const { couleur } = apparenceRetenue(apparence)
-  const theme = useMemo(() => themeDe(couleur), [couleur])
+/** Le cadre de design de toute l'application. Un seul modèle d'interface et une seule couleur (13/12/2026). */
+export function CadreDesign({ children }) {
   return (
-    <MantineProvider theme={theme} {...REGLAGES.fournisseur}>
+    <MantineProvider theme={THEME} {...REGLAGES.fournisseur}>
       <Notifications />
       {children}
     </MantineProvider>

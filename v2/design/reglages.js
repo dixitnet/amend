@@ -2,9 +2,7 @@
 // une valeur de design peut être fixée. Chaque clé doit figurer, avec sa
 // décision, dans l'ADR 0008 (« Réglages décidés ») : un contrat statique le
 // vérifie. Sans décision, rien ici : Mantine et BlockNote tels quels.
-import { DEFAULT_THEME } from '@mantine/core'
 import { REGLAGES_LIVRE } from './reglagesLivre.js'
-import { APPARENCE } from './apparence.js'
 import { COURRIER } from './reglagesCourrier.js'
 
 export const REGLAGES = {
@@ -12,7 +10,7 @@ export const REGLAGES = {
   fournisseur: { defaultColorScheme: 'auto' },
   // Le thème Mantine (createTheme).
   theme: {
-    // La couleur principale vient de l'apparence (`couleurs` ci-dessous).
+    // La couleur principale : `couleur` ci-dessous.
     // Mise à jour graphique (Sylvain, 13/12/2026, maquette avant/après) : les coins `md` partout.
     defaultRadius: 'md',
     components: {
@@ -34,61 +32,24 @@ export const REGLAGES = {
       Select: { defaultProps: { variant: 'filled' } },
     },
   },
-  // L'apparence de l'instance, choisie au back-office (Sylvain, 11/11/2026) :
-  // les couleurs permises et celle par défaut (design/apparence.js, sans
-  // Mantine : le serveur les lit aussi). Un seul modèle d'interface depuis le
-  // 13/12/2026 : son texte est réglé par feuilles/texte.css.
-  apparence: APPARENCE,
-  // Les couleurs proposées (maquette des esthétiques du 11/11/2026) : une
-  // palette de 10 nuances et la nuance principale, choisie pour qu'un texte
-  // blanc dessus passe le contraste (4,5:1 au moins).
-  couleurs: {
-    // Vermillon, « encre de correction » : nuance 7 (5,2:1).
-    vermillon: {
-      palette: [
-        '#fff0ee',
-        '#ffdcd6',
-        '#fbb4a8',
-        '#f78a77',
-        '#f3654d',
-        '#f14e33',
-        '#e5442a',
-        '#c9381f',
-        '#b03018',
-        '#962611',
-      ],
-      nuance: 7,
-    },
-    // Le vert de Mantine, dernière nuance assombrie : le vert du picto
-    // (nuance 8) reste dans la palette ; nuance 9 (6,1:1).
-    vert: { palette: [...DEFAULT_THEME.colors.green.slice(0, 9), '#237032'], nuance: 9 },
-    // Encre noire (`dark` de Mantine) : nuance 8 en clair (16,5:1) ; en sombre,
-    // la nuance 0 avec un texte noir (12,7:1, contraste automatique de Mantine).
-    encre: { palette: DEFAULT_THEME.colors.dark, nuance: { light: 8, dark: 0 }, contrasteAuto: true },
-    // Bleu encre (`indigo`), nuance 8 (5,7:1).
-    indigo: { palette: DEFAULT_THEME.colors.indigo, nuance: 8 },
-    // Bleu (`blue`), nuance 8 (5,0:1).
-    bleu: { palette: DEFAULT_THEME.colors.blue, nuance: 8 },
-    // Violet (`violet`), nuance 7 (5,6:1).
-    violet: { palette: DEFAULT_THEME.colors.violet, nuance: 7 },
-    // Pétrole (`cyan`), nuance 9 (5,6:1).
-    petrole: { palette: DEFAULT_THEME.colors.cyan, nuance: 9 },
-    // Sépia, nuance 8 (7,0:1).
-    sepia: {
-      palette: [
-        '#f8f3ee',
-        '#ece3da',
-        '#d9c5b1',
-        '#c6a686',
-        '#b68b62',
-        '#ac7a4b',
-        '#a7713f',
-        '#925f31',
-        '#7c4f27',
-        '#66401e',
-      ],
-      nuance: 8,
-    },
+  // La couleur de l'interface : le vermillon, fixe (Sylvain, 13/12/2026 : « fixe le vermillon et retire
+  // le choix de couleur ») ; palette de 10 nuances de la maquette des esthétiques (11/11/2026), nuance
+  // principale 7 (#c9381f) : un texte blanc dessus passe à 5,2:1.
+  couleur: {
+    nom: 'vermillon',
+    palette: [
+      '#fff0ee',
+      '#ffdcd6',
+      '#fbb4a8',
+      '#f78a77',
+      '#f3654d',
+      '#f14e33',
+      '#e5442a',
+      '#c9381f',
+      '#b03018',
+      '#962611',
+    ],
+    nuance: 7,
   },
   // Les modèles de mise en page des livres (design/reglagesLivre.js, sans
   // Mantine : le serveur les lit aussi, audit du 11/11/2026).

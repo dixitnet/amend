@@ -70,7 +70,6 @@
     "bibliographieDescription": "Une référence de bibliographie, en retrait suspendu dans le PDF"
   },
   "erreurs": {
-    "apparence-inconnue": "Cette couleur n’existe pas.",
     "modele-impossible": "Ce modèle de mise en page est impossible\u00A0: ses lignes, son numéro de page ou la largeur du texte ne tiennent pas dans la page.",
     "document-vide": "Ce document n’a pas de nom.",
     "document-trop-long": "Le nom de ce document est trop long (64 signes au plus).",
@@ -297,19 +296,6 @@
     "essai": "Comptes d’essai et de développement",
     "documents": "Documents",
     "equipes": "Équipes",
-    "apparence": "Apparence",
-    "couleur": "Couleur",
-    "apparenceEnregistree": "Apparence enregistrée, pour toute l’instance.",
-    "couleurs": {
-      "vermillon": "Vermillon",
-      "vert": "Vert foncé",
-      "encre": "Encre noire",
-      "indigo": "Bleu encre",
-      "bleu": "Bleu",
-      "violet": "Violet",
-      "petrole": "Pétrole",
-      "sepia": "Sépia"
-    },
     "ia": "IA (Margo)",
     "modeleMargo": "Modèle de Margo",
     "plafondMargo": "Plafond de Margo (signes lus par personne et par jour)",

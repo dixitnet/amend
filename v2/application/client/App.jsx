@@ -48,9 +48,7 @@ function viseeDansAdresse() {
   return { document: h }
 }
 
-/** `surApparence` : reçoit l'apparence de l'instance (`{ couleur }`),
- * lue dans la configuration ou choisie au back-office. */
-export function App({ surApparence }) {
+export function App() {
   const [etat, setEtat] = useState({ phase: 'chargement' })
   const [visee, setVisee] = useState(viseeDansAdresse)
   useEffect(() => {
@@ -65,7 +63,6 @@ export function App({ surApparence }) {
       // Sans configuration lisible, rien ne peut s'ouvrir : un message, pas un écran à moitié (audit du 16/11/2026).
       if (!rc.ok) return setEtat({ phase: 'erreur', code: (await lireJson(rc)).code || 'reseau' })
       const config = await lireJson(rc)
-      surApparence?.(config.apparence)
       const r = await fetch('/api/moi')
       if (r.status === 401) return setEtat({ phase: 'connexion', config })
       if (!r.ok) return setEtat({ phase: 'erreur', code: (await lireJson(r)).code || `http-${r.status}` })
@@ -135,7 +132,7 @@ export function App({ surApparence }) {
   if (visee === null) return <EcranMessage texte={messageErreur(t, 'document-caracteres')} />
   if (visee.message) return <EcranMessage texte={messageErreur(t, visee.message)} />
   if (visee.pageModele) return <PageModele equipe={visee.pageModele.equipe} modele={visee.pageModele.modele} />
-  if (visee.admin) return <Administration surApparence={surApparence} rubrique={visee.rubrique} />
+  if (visee.admin) return <Administration rubrique={visee.rubrique} />
   if (visee.compte) return <SupprimerCompte />
   if (visee.liste) return <Accueil config={etat.config} personne={etat.personne} />
   // Une adresse illisible a le même message qu'un nom refusé, sans dépendre du domaine.

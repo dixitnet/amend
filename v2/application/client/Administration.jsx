@@ -13,25 +13,11 @@ import { useConfirmation } from './fenetres.jsx'
 /** La période du suivi (le serveur garde sept jours de relevés). */
 const SEPT_JOURS_MS = 7 * 24 * 3600 * 1000
 
-// Les noms des couleurs (design/apparence.js).
-const NOMS_COULEURS = {
-  vermillon: () => t('admin.couleurs.vermillon'),
-  vert: () => t('admin.couleurs.vert'),
-  encre: () => t('admin.couleurs.encre'),
-  indigo: () => t('admin.couleurs.indigo'),
-  bleu: () => t('admin.couleurs.bleu'),
-  violet: () => t('admin.couleurs.violet'),
-  petrole: () => t('admin.couleurs.petrole'),
-  sepia: () => t('admin.couleurs.sepia'),
-}
-const nomDeLaCouleur = (n) => NOMS_COULEURS[n]?.() ?? n
-
 /** Le back-office de l'instance (administrateurs) : les rubriques Système
- * (version 2.NNN, serveur, nombres), Apparence (couleur de l'instance,
- * 11/11/2026 ; un seul modèle d'interface depuis le 13/12/2026) et IA (le modèle de Margo, étape 8) ; le serveur
- * refuse les autres. `surApparence` : l'apparence choisie, appliquée tout de
- * suite à l'écran. */
-export function Administration({ surApparence, rubrique = null }) {
+ * (version 2.NNN, serveur, nombres) et IA (le modèle de Margo, étape 8), entre autres ; le serveur
+ * refuse les autres. Plus de rubrique Apparence depuis le 13/12/2026 : un seul modèle
+ * d'interface et une seule couleur, le vermillon. */
+export function Administration({ rubrique = null }) {
   const [systeme, setSysteme] = useState(null)
   const [ia, setIa] = useState(null)
   const [message, setMessage] = useState(null)
@@ -94,8 +80,6 @@ export function Administration({ surApparence, rubrique = null }) {
     chargerModeles()
     chargerPolices()
   }, [])
-  const [apparence, setApparence] = useState(null)
-  const [erreurApparence, setErreurApparence] = useState(null)
   // Le document de bienvenue (02/12/2026) : chargé à part ; un refus remet le champ à la valeur enregistrée.
   const [bienvenue, setBienvenue] = useState(null)
   const [erreurBienvenue, setErreurBienvenue] = useState(null)
@@ -126,9 +110,6 @@ export function Administration({ surApparence, rubrique = null }) {
     envoyerJson('GET', '/api/admin/suivi')
       .then(setSuivi)
       .catch((e) => setErreurSuivi(e.code || 'reseau'))
-    envoyerJson('GET', '/api/admin/apparence')
-      .then(setApparence)
-      .catch((e) => setErreurApparence(e.code || 'reseau'))
     envoyerJson('GET', '/api/admin/systeme')
       .then(setSysteme)
       .catch((e) => setErreur(e.code || 'reseau'))
@@ -137,8 +118,7 @@ export function Administration({ surApparence, rubrique = null }) {
       .catch((e) => setErreurIa(e.code || 'reseau'))
   }, [])
   if (erreur) return <EcranMessage texte={messageErreur(t, erreur)} />
-  if (!systeme || (!ia && !erreurIa) || (!apparence && !erreurApparence))
-    return <EcranMessage texte={t('application.chargement')} />
+  if (!systeme || (!ia && !erreurIa)) return <EcranMessage texte={t('application.chargement')} />
   const date = new Intl.DateTimeFormat(t.langue, { dateStyle: 'medium', timeStyle: 'short' })
   const nombre = new Intl.NumberFormat(t.langue)
   const mo = new Intl.NumberFormat(t.langue, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 })
@@ -193,30 +173,6 @@ export function Administration({ surApparence, rubrique = null }) {
           setRefusPlafond((n) => n + 1)
         ),
       )
-  // L'apparence s'applique tout de suite à l'écran, et à toute l'instance.
-  const choisirApparence = (champ) => (valeur) => {
-    const nouvelle = { ...apparence.apparence, [champ]: valeur }
-    envoyerJson('PUT', '/api/admin/apparence', nouvelle)
-      .then(() => {
-        setApparence((a) => ({ ...a, apparence: nouvelle }))
-        surApparence?.(nouvelle)
-        setMessage(t('admin.apparenceEnregistree'))
-      })
-      .catch((e) => setMessage(messageErreur(t, e.code || 'reseau')))
-  }
-  // `apparence` est nul quand la rubrique n'a pas pu se lire : la ligne
-  // affiche alors l'erreur, sans faire tomber la page.
-  const ligneApparence = (champ, libelle, noms, nomDe) =>
-    erreurApparence
-      ? { libelle, valeur: messageErreur(t, erreurApparence) }
-      : {
-          libelle,
-          choix: {
-            valeur: apparence.apparence[champ],
-            surChange: choisirApparence(champ),
-            options: noms.map((n) => ({ valeur: n, libelle: nomDe(n) })),
-          },
-        }
   /** Ce que dit une ligne dont les données ne sont pas là : l'erreur, ou l'attente. */
   const attente = (code) => (code ? messageErreur(t, code) : t('application.chargement'))
   return (
@@ -248,12 +204,6 @@ export function Administration({ surApparence, rubrique = null }) {
         {
           titre: t('admin.rubriques.instance'),
           lignes: [
-            {
-              cle: 'apparence',
-              nom: t('admin.apparence'),
-              resume: apparence ? nomDeLaCouleur(apparence.apparence.couleur) : messageErreur(t, erreurApparence),
-              lignes: [ligneApparence('couleur', t('admin.couleur'), apparence?.couleurs ?? [], nomDeLaCouleur)],
-            },
             {
               cle: 'margo',
               nom: t('admin.ia'),
