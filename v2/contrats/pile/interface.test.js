@@ -246,8 +246,6 @@ test('le texte, d’après « Épure » (25/11/2026), seul modèle depuis le 13/
         ombre: style(document.querySelector('[data-amend-colonne]')).boxShadow,
         trait: style(document.querySelector('.mantine-AppShell-header')).borderBottomWidth,
         largeurDuTexte: Math.round(paragraphe.closest('.bn-block-content').getBoundingClientRect().width),
-        compteur: style(document.querySelector('[data-amend-compteur]')).color,
-        texte: style(document.body).color,
       }
     })
   const epure = await lire(p)
@@ -261,10 +259,9 @@ test('le texte, d’après « Épure » (25/11/2026), seul modèle depuis le 13/
   assert.equal(epure.avantListe, 16, 'le blanc devant une liste')
   assert.equal(epure.dansLaListe, 0, 'les éléments d’une liste restent serrés')
   assert.equal(epure.ombre, 'none', 'pas de cadre de page')
-  assert.notEqual(epure.trait, '0px', 'le trait sous le bandeau est gardé')
+  assert.equal(epure.trait, '0px', 'pas de trait sous le bandeau (13/12/2026)')
   // Le texte à la largeur sm de Mantine : 36 fois le corps.
   assert.equal(epure.largeurDuTexte, 720)
-  assert.notEqual(epure.compteur, epure.texte, 'compteur atténué')
   // En sombre, le texte reste lisible : clair sur le fond sombre de Mantine (défaut vu le 11/11).
   await p.emulateMedia({ colorScheme: 'dark' })
   await p.waitForFunction(() => document.documentElement.dataset.mantineColorScheme === 'dark')

@@ -19,6 +19,7 @@ import {
   choisirMode,
   modeChoisi,
   nouveauDocument,
+  boutonNouveau,
   panneau as panneauDe,
 } from './outils.mjs'
 
@@ -66,7 +67,7 @@ test('session expirée : « Nouveau document » mène de même à l’écran de 
   p.on('load', () => chargements++)
   await ctx.clearCookies()
   await p.getByRole('tab', { name: 'Documents' }).click()
-  await p.getByRole('tabpanel', { name: 'Documents' }).getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await boutonNouveau(p).click()
   await p.getByRole('menuitem', { name: 'Nouveau document' }).click()
   await p.getByLabel('Adresse de courriel').waitFor({ timeout: 15000 })
   await attendre(4000)
