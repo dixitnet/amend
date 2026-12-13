@@ -9,6 +9,7 @@ import { PictoDe } from '../pictos.jsx'
 import { REGLAGES } from '../reglages.js'
 import { useEffect, useRef, useState } from 'react'
 import { ElementsDeMenu, EtatConnexion, PictoCompte } from './Coquille.jsx'
+import { MenuNouveau } from './VoletDocuments.jsx'
 
 /** Un tiroir à onglets, les deux de la même façon (Sylvain, 14/11/2026,
  * « harmoniser les volets gauche et droite avec une version réduite
@@ -23,6 +24,12 @@ function Volet({ volet, position, ouvert, surFermer }) {
   const titre = volet.onglets.find((o) => o.cle === valeur)?.libelle ?? volet.titre
   return (
     <Drawer opened={ouvert} onClose={surFermer} position={position} title={titre}>
+      {/* Le menu « Nouveau » en tête du volet gauche, au-dessus des onglets (13/12/2026). */}
+      {volet.nouveau ? (
+        <div className="amend-volet-tete">
+          <MenuNouveau nouveau={volet.nouveau} />
+        </div>
+      ) : null}
       <Tabs value={valeur} onChange={volet.surOnglet ?? setLocal} className="amend-volet-onglets">
         <Tabs.List grow aria-label={volet.titre}>
           {volet.onglets.map((o) => (
@@ -54,7 +61,7 @@ function Volet({ volet, position, ouvert, surFermer }) {
  *     pendant qu'on écrit (l'éditeur l'y pose)
  *   menu: Array<{ cle: string, libelle: string, icone?: string, titre?: boolean, coche?: boolean, surClic?: () => void }>,
  *   piedMenu?: string, surOuvrirMenu?: () => void,
- *   voletGauche: { titre: string, onglets: Array<{ cle: string, libelle: string, icone: string, contenu: any }> },
+ *   voletGauche: { titre: string, nouveau?: any, onglets: Array<{ cle: string, libelle: string, icone: string, contenu: any }> },
  *   voletDroit?: { titre: string, nombre?: number, occupe?: boolean, onglets: Array<{ cle: string, libelle: string, icone: string, nombre?: number, contenu: any }>, actif?: string, surOnglet?: (cle: string) => void } | null,
  *   volet: 'gauche' | 'droite' | null, surVolet: (v: 'gauche' | 'droite' | null) => void,
  *   panneau?: { titre: string, contenu: any, surFermer: () => void } | null,
@@ -180,7 +187,7 @@ export function PageEditionS({
 
 /** Le plan d'un document : ses titres, en retrait selon le niveau. */
 export function PlanDocument({ titres, vide, surChoix }) {
-  if (!titres.length) return <Text>{vide}</Text>
+  if (!titres.length) return <Text className="amend-coquille-volet-vide">{vide}</Text>
   return titres.map((t) => (
     <NavLink
       key={t.id}

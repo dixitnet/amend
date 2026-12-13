@@ -4,12 +4,13 @@
    feuille et son import dans Cadre.jsx. */
 
 /* réglage : css.coquille.bandeau */
+/* Mise à jour graphique (Sylvain, 13/12/2026) : les marges `md` de Mantine aux deux bouts, `sm` entre les éléments. */
 .amend-coquille-bandeau {
   display: flex;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
+  gap: var(--mantine-spacing-sm);
   height: 100%;
-  padding-inline: var(--mantine-spacing-xs);
+  padding-inline: var(--mantine-spacing-md);
 }
 /* réglage : css.coquille.presence */
 /* La présence des autres personnes occupe la moitié libre du bandeau, centrée : au milieu,
@@ -52,11 +53,80 @@
   flex: 1;
   min-height: 0;
 }
+/* Les onglets en sélecteur, aux couleurs du SegmentedControl de Mantine (13/12/2026) : un fond gris, l'onglet
+   actif en clair avec l'ombre `xs`, son texte à la couleur du texte (la couleur principale reste aux actions). */
+.amend-coquille-onglets > .mantine-Tabs-list,
+.amend-volet-onglets > .mantine-Tabs-list {
+  gap: 0;
+  padding: calc(var(--mantine-spacing-xs) / 2);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-gray-1);
+}
+.amend-coquille-onglets > .mantine-Tabs-list {
+  margin: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
+}
+.amend-coquille-onglets .mantine-Tabs-tab[data-active],
+.amend-volet-onglets .mantine-Tabs-tab[data-active] {
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-white);
+  box-shadow: var(--mantine-shadow-xs);
+}
+[data-mantine-color-scheme='dark'] .amend-coquille-onglets > .mantine-Tabs-list,
+[data-mantine-color-scheme='dark'] .amend-volet-onglets > .mantine-Tabs-list {
+  background-color: var(--mantine-color-dark-8);
+}
+[data-mantine-color-scheme='dark'] .amend-coquille-onglets .mantine-Tabs-tab[data-active],
+[data-mantine-color-scheme='dark'] .amend-volet-onglets .mantine-Tabs-tab[data-active] {
+  background-color: var(--mantine-color-dark-5);
+}
+
+/* réglage : css.coquille.teinte */
+/* Les volets teintés, sans filet (Sylvain, 13/12/2026, « 1A » ; écart avec Docs, dont les volets sont blancs et
+   bordés) : le gris le plus clair de Mantine (`gray.0`) ; en sombre, `dark.6`, un cran au-dessus du fond. */
+.mantine-AppShell-navbar,
+.mantine-AppShell-aside,
+.amend-cadre-s .mantine-Drawer-content,
+.amend-cadre-s .mantine-Drawer-header {
+  background-color: var(--mantine-color-gray-0);
+}
+[data-mantine-color-scheme='dark'] .mantine-AppShell-navbar,
+[data-mantine-color-scheme='dark'] .mantine-AppShell-aside,
+[data-mantine-color-scheme='dark'] .amend-cadre-s .mantine-Drawer-content,
+[data-mantine-color-scheme='dark'] .amend-cadre-s .mantine-Drawer-header {
+  background-color: var(--mantine-color-dark-6);
+}
+
+/* réglage : css.coquille.teteVolet */
+/* Le menu « Nouveau » en tête du volet gauche, au-dessus des onglets, aux marges `md` (13/12/2026). */
+.amend-coquille-tete-volet {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
+}
+.amend-volet-tete {
+  padding-bottom: var(--mantine-spacing-md);
+}
+
+/* réglage : css.coquille.synchro */
+/* L'état de la synchronisation ne se voit qu'en cas de problème (Sylvain, 13/12/2026, comme Docs) :
+   synchronisé ou en cours, le picto est masqué à l'œil mais reste annoncé aux lecteurs d'écran. */
+.amend-synchro:is([data-connexion='connecte'], [data-connexion='connexion']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* réglage : css.coquille.volets */
+/* Les marges `md` de Mantine (13/12/2026) ; un volet vide dit pourquoi, centré ; dans
+   la couleur du texte : l'atténuée de Mantine (`dimmed`) n'atteint pas le contraste de 4,5:1. */
 .amend-coquille-volet-corps,
 .amend-coquille-volet-vide {
-  padding: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+.amend-coquille-volet-vide {
+  padding-block: var(--mantine-spacing-xl);
+  text-align: center;
 }
 
 /* réglage : css.coquille.plan */
