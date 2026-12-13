@@ -832,9 +832,10 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
               cle: 'documents',
               libelle: t('telephone.documents'),
               icone: 'documents',
-              contenu: voletDocs.contenu,
+              contenu: voletDocs.liste,
             },
           ],
+          nouveau: voletDocs.nouveau,
         }}
         // En Lire, le texte seul : pas de volet droit, comme aux autres formats (13/11/2026).
         voletDroit={
@@ -893,6 +894,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             {fenetreConfirmation}
             {fenetreExport}
             {fenetreNote}
+            {voletDocs.fenetres}
           </>
         }
       />
@@ -991,7 +993,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           }))}
           surTitre={(cle) => plan.allerA(cle)}
           videPlan={t('telephone.planVide')}
-          documents={voletDocs.contenu}
+          documents={voletDocs.liste}
+          nouveau={voletDocs.nouveau}
         />
       }
       voletDroit={
@@ -1021,6 +1024,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       {fenetreConfirmation}
       {fenetreExport}
       {fenetreNote}
+      {voletDocs.fenetres}
       {caps.includes('inviter') ? (
         <Fenetre
           ouverte={partage}

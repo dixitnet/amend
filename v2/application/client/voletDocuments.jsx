@@ -52,7 +52,7 @@ const sansAccents = (s) =>
  * 10/11/2026 ; écart avec Docs) : l'arbre (Favoris, Mes documents et ses
  * dossiers, une entrée par équipe, Partagé avec moi), la recherche par titre,
  * la création, et les actions de chaque entrée. Rend le contenu de l'onglet,
- * ses fenêtres, et les favoris (pour l'étoile du bandeau). `essayerModele(m)` :
+ * avec ou sans le menu « Nouveau » (`contenu`, `liste`, `nouveau`), ses fenêtres, et les favoris (pour l'étoile du bandeau). `essayerModele(m)` :
  * exporter le document ouvert avec un modèle d'équipe (« Essayer », 12/11/2026).
  */
 export function useVoletDocuments(docId, { actif = true, essayerModele = null } = {}) {
@@ -585,42 +585,49 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     ]
   }
 
-  const contenu = (
+  // Le menu « Nouveau » : en tête du volet gauche dans un document (au-dessus des onglets Plan et
+  // Documents, comme le bouton « Nouveau » de Docs en tête de son volet ; 13/12/2026), en tête de la
+  // liste à l'accueil.
+  const nouveau = {
+    libelle: t('documents.nouveauMenu'),
+    // Dans cet ordre : document, note, dossier, équipe (Sylvain, 12/11/2026).
+    elements: [
+      {
+        cle: 'nouveau',
+        libelle: t('documents.nouveau'),
+        picto: 'nouveau',
+        surClic: () => creerDocument(MES_DOCUMENTS),
+      },
+      { cle: 'note', libelle: t('documents.nouvelleNote'), picto: 'note', surClic: creerNote },
+      {
+        cle: 'dossier',
+        libelle: t('documents.nouveauDossier'),
+        picto: 'dossier',
+        surClic: () => creerDossier(null),
+      },
+      { cle: 'equipe', libelle: t('documents.nouvelleEquipe'), picto: 'equipe', surClic: creerEquipe },
+    ],
+  }
+  const liste = (avecNouveau) => (
+    <VoletDocuments
+      recherche={{ libelle: t('documents.rechercher'), valeur: recherche, surChange: setRecherche }}
+      nouveau={avecNouveau ? nouveau : null}
+      entrees={entrees}
+      vide={
+        donnees
+          ? recherche.trim()
+            ? t('documents.rienTrouve')
+            : t('documents.aucun')
+          : erreur
+            ? messageErreur(t, erreur)
+            : t('application.chargement')
+      }
+      libelleActions={(nom) => t('documents.actionsDe', { nom })}
+    />
+  )
+  // Les fenêtres vivent hors de la liste : un onglet ou un tiroir fermé ne les emporte pas.
+  const fenetres = (
     <>
-      <VoletDocuments
-        recherche={{ libelle: t('documents.rechercher'), valeur: recherche, surChange: setRecherche }}
-        nouveau={{
-          libelle: t('documents.nouveauMenu'),
-          // Dans cet ordre : document, note, dossier, équipe (Sylvain, 12/11/2026).
-          elements: [
-            {
-              cle: 'nouveau',
-              libelle: t('documents.nouveau'),
-              picto: 'nouveau',
-              surClic: () => creerDocument(MES_DOCUMENTS),
-            },
-            { cle: 'note', libelle: t('documents.nouvelleNote'), picto: 'note', surClic: creerNote },
-            {
-              cle: 'dossier',
-              libelle: t('documents.nouveauDossier'),
-              picto: 'dossier',
-              surClic: () => creerDossier(null),
-            },
-            { cle: 'equipe', libelle: t('documents.nouvelleEquipe'), picto: 'equipe', surClic: creerEquipe },
-          ],
-        }}
-        entrees={entrees}
-        vide={
-          donnees
-            ? recherche.trim()
-              ? t('documents.rienTrouve')
-              : t('documents.aucun')
-            : erreur
-              ? messageErreur(t, erreur)
-              : t('application.chargement')
-        }
-        libelleActions={(nom) => t('documents.actionsDe', { nom })}
-      />
       {fenetreSaisie}
       {fenetreConfirmation}
       <FenetreChoix
@@ -671,5 +678,24 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
       </Fenetre>
     </>
   )
-  return { contenu, donnees, erreur, tous, estFavori, basculerFavori, recharger, dupliquer }
+  // `contenu` : la liste avec son menu « Nouveau » et ses fenêtres (accueil) ; `liste` : sans
+  // eux, quand le menu est posé en tête du volet (`nouveau`) et les fenêtres dans la page (`fenetres`).
+  return {
+    contenu: (
+      <>
+        {liste(true)}
+        {fenetres}
+      </>
+    ),
+    liste: liste(false),
+    nouveau,
+    fenetres,
+    donnees,
+    erreur,
+    tous,
+    estFavori,
+    basculerFavori,
+    recharger,
+    dupliquer,
+  }
 }
