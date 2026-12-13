@@ -1,10 +1,17 @@
-/* Feuille du picto d'amend.ink : réglages décidés par Sylvain le 09/11/2026
+/* Feuille du picto d'amend.ink : réglages décidés par Sylvain le 09/11/2026, tuile du 13/12/2026
    (ADR 0008). Pour revenir en arrière, supprimer cette feuille et son import
    dans Cadre.jsx. */
 
 /* réglage : css.picto.couleur */
+/* La tuile dans la couleur pleine de l'instance, celle du bouton « Nouveau » (13/12/2026). */
 .amend-picto {
-  color: var(--mantine-color-green-8);
+  color: var(--mantine-primary-color-filled);
+}
+
+/* réglage : css.picto.point */
+/* Le point de « amend.ink » dans la même couleur (13/12/2026). */
+.amend-marque-point {
+  color: var(--mantine-primary-color-filled);
 }
 
 /* réglage : css.picto.taille */
