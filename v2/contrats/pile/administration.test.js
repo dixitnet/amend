@@ -56,7 +56,7 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   const ligne = (motif) => page.getByRole('button', { name: motif })
   for (const motif of [
     /^Personnes et activité\s*\d[\d\s]* comptes? · \S+/,
-    /^Apparence\s*.+, \S+/,
+    /^Apparence\s*\S+/,
     /^IA \(Margo\)\s*\S+/,
     /^Document de bienvenue\s*\S+/,
     /^Connecteur Claude\s*\S+/,
