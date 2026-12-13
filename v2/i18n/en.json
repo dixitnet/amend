@@ -70,7 +70,7 @@
     "bibliographieDescription": "A bibliography reference, with a hanging indent in the PDF"
   },
   "erreurs": {
-    "apparence-inconnue": "This interface model or colour does not exist.",
+    "apparence-inconnue": "This colour does not exist.",
     "modele-impossible": "This layout template is impossible: its lines, page number or text width do not fit on the page.",
     "document-vide": "This document has no name.",
     "document-trop-long": "This document name is too long (64 characters at most).",
@@ -298,14 +298,8 @@
     "documents": "Documents",
     "equipes": "Teams",
     "apparence": "Appearance",
-    "modeleInterface": "Interface model",
     "couleur": "Colour",
     "apparenceEnregistree": "Appearance saved for the whole instance.",
-    "interfaces": {
-      "atelier": "Workshop (page on a desk)",
-      "epure": "Clean (larger text, spaced paragraphs, no page frame)",
-      "origine": "Original (Mantine and BlockNote as is)"
-    },
     "couleurs": {
       "vermillon": "Vermilion",
       "vert": "Dark green",
@@ -428,7 +422,6 @@
     },
     "resume": {
       "ia": "{modele} · cap: {plafond} characters per person per day",
-      "apparence": "{modele}, {couleur}",
       "modeles": "{n, plural, one {# template} other {# templates}} · default: {defaut}",
       "polices": "{n, plural, one {# family} other {# families}}, {a, plural, =0 {none offered} one {# offered} other {# offered}} · {i, plural, =0 {none added by the instance} one {# added by the instance} other {# added by the instance}}",
       "images": "orphan image analysis, on demand",

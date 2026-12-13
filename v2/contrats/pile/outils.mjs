@@ -131,10 +131,15 @@ export async function voletDocuments(page) {
   return panneau
 }
 
+/** Le menu « Nouveau », en tête du volet gauche (13/12/2026). */
+export function boutonNouveau(page) {
+  return page.locator('.mantine-AppShell-navbar').getByRole('button', { name: 'Nouveau', exact: true })
+}
+
 /** « Nouveau document » du volet : rend l'identifiant du document créé. */
 export async function nouveauDocument(page) {
   const avant = page.url()
-  await (await voletDocuments(page)).getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await boutonNouveau(page).click()
   await page.getByRole('menuitem', { name: 'Nouveau document' }).click()
   await page.waitForFunction((a) => location.href !== a, avant)
   await page.waitForSelector('.bn-editor')

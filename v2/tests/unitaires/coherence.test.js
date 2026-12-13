@@ -58,13 +58,12 @@ test('chaque modèle d’amend.ink et chaque réglage ouvert aux équipes a son 
   }
 })
 
-test('chaque modèle d’interface et chaque couleur de l’apparence ont leurs valeurs et leur nom dans le catalogue', async () => {
+test('chaque couleur de l’apparence a ses valeurs et son nom dans le catalogue', async () => {
   const { REGLAGES } = await import('../../design/reglages.js')
   const existantes = new Set(cles(CATALOGUES[LANGUE_SOURCE]))
-  const { modeles, couleurs, parDefaut } = REGLAGES.apparence
-  for (const m of modeles) assert.ok(existantes.has(`admin.interfaces.${m}`), m)
+  const { couleurs, parDefaut } = REGLAGES.apparence
   for (const c of couleurs) assert.ok(existantes.has(`admin.couleurs.${c}`), c)
   assert.deepEqual(Object.keys(REGLAGES.couleurs).sort(), [...couleurs].sort(), 'une palette par couleur proposée')
   for (const c of couleurs) assert.equal(REGLAGES.couleurs[c].palette.length, 10, c)
-  assert.ok(modeles.includes(parDefaut.modele) && couleurs.includes(parDefaut.couleur))
+  assert.ok(couleurs.includes(parDefaut.couleur))
 })

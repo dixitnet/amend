@@ -641,7 +641,7 @@ test('suggestions : « Tout accepter » et « Tout refuser » restent visibles q
   const { p, c } = await documentAvecSuggestions('suggestions-collees', 14)
   const bouton = p.getByRole('button', { name: 'Tout accepter' })
   await bouton.waitFor()
-  const haut = (await p.locator('[role=tabpanel]:visible').first().boundingBox()).y
+  const haut = (await p.locator('.mantine-AppShell-aside [role=tabpanel]:visible').first().boundingBox()).y
   await defilerJusquEnBas(bouton)
   await attendre(400)
   const apres = (await bouton.boundingBox()).y

@@ -840,21 +840,22 @@ test('back-office, rubrique Apparence : le modèle d’interface et la couleur d
   const config = async () => (await (await fetch(`${base}/api/config`)).json()).apparence
   assert.equal((await lire()).status, 401)
   assert.equal((await lire(simple)).status, 403)
-  assert.equal((await choisir(simple, { modele: 'origine', couleur: 'vert' })).status, 403)
+  assert.equal((await choisir(simple, { couleur: 'vert' })).status, 403)
   const avant = await (await lire(admin)).json()
-  assert.deepEqual(avant.apparence, { modele: 'atelier', couleur: 'vermillon' }, 'par défaut')
-  assert.deepEqual(avant.modeles, ['atelier', 'epure', 'origine'])
+  assert.deepEqual(avant.apparence, { couleur: 'vermillon' }, 'par défaut')
+  assert.equal(avant.modeles, undefined, 'un seul modèle d’interface (13/12/2026)')
   assert.equal(avant.couleurs[0], 'vermillon')
-  assert.deepEqual(await config(), { modele: 'atelier', couleur: 'vermillon' }, 'sans session aussi')
-  for (const corps of [{ modele: 'inconnu', couleur: 'vert' }, { modele: 'origine', couleur: 'toString' }, {}]) {
+  assert.deepEqual(await config(), { couleur: 'vermillon' }, 'sans session aussi')
+  for (const corps of [{ couleur: 'inconnue' }, { couleur: 'toString' }, {}]) {
     const r = await choisir(admin, corps)
     assert.equal(r.status, 400)
     assert.deepEqual(await r.json(), { code: 'apparence-inconnue' })
   }
+  // Un ancien champ `modele` est ignoré.
   assert.equal((await choisir(admin, { modele: 'origine', couleur: 'petrole' })).status, 200)
-  assert.deepEqual((await (await lire(admin)).json()).apparence, { modele: 'origine', couleur: 'petrole' })
-  assert.deepEqual(await config(), { modele: 'origine', couleur: 'petrole' })
-  // Une couleur retirée du design (montée de version) : celle par défaut, le modèle gardé.
+  assert.deepEqual((await (await lire(admin)).json()).apparence, { couleur: 'petrole' })
+  assert.deepEqual(await config(), { couleur: 'petrole' })
+  // Un réglage d'avant le 13/12/2026, ou une couleur retirée du design (montée de version) : celle par défaut.
   await comptes.definirReglage('apparence', { modele: 'origine', couleur: 'retiree' }, admin.id)
-  assert.deepEqual(await config(), { modele: 'origine', couleur: 'vermillon' })
+  assert.deepEqual(await config(), { couleur: 'vermillon' })
 })

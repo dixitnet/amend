@@ -48,7 +48,7 @@ function viseeDansAdresse() {
   return { document: h }
 }
 
-/** `surApparence` : reçoit l'apparence de l'instance (`{ modele, couleur }`),
+/** `surApparence` : reçoit l'apparence de l'instance (`{ couleur }`),
  * lue dans la configuration ou choisie au back-office. */
 export function App({ surApparence }) {
   const [etat, setEtat] = useState({ phase: 'chargement' })

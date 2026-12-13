@@ -15,6 +15,7 @@ import {
   attendreEtat,
   confirmer,
   voletDocuments,
+  boutonNouveau,
   nouveauDocument,
   menuDe,
   attendreMode,
@@ -150,7 +151,7 @@ test('Mes documents (01/12/2026) : son menu « … » crée un document ou un do
   const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-mes-${Date.now().toString(36)}`)
   const nom = `Dossier ${randomUUID().slice(0, 4)}`
   // Un dossier, et un document dedans, que l'on ouvre.
-  await (await voletDocuments(p)).getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await boutonNouveau(p).click()
   await p.getByRole('menuitem', { name: 'Nouveau dossier' }).click()
   await p.getByRole('textbox', { name: 'Nom du dossier' }).fill(nom)
   await p.getByRole('button', { name: 'Valider' }).click()
@@ -166,7 +167,7 @@ test('Mes documents (01/12/2026) : son menu « … » crée un document ou un do
   await dossier.locator(`a[href="#${dansLeDossier}"]`).waitFor()
   // Le document du dossier est ouvert : « Nouveau document » du haut crée quand même à la racine de Mes documents.
   avant = p.url()
-  await (await voletDocuments(p)).getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await boutonNouveau(p).click()
   await p.getByRole('menuitem', { name: 'Nouveau document' }).click()
   await p.waitForFunction((a) => location.href !== a, avant)
   const aLaRacine = decodeURIComponent(new URL(p.url()).hash.slice(1))
@@ -194,7 +195,7 @@ test('Mes documents (01/12/2026) : son menu « … » crée un document ou un do
 test('dossiers (volet) : créer, y créer un document, le déplacer à la racine, supprimer le dossier vide', async () => {
   const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-attente-${Date.now().toString(36)}`)
   const nom = `Livres ${randomUUID().slice(0, 4)}`
-  await (await voletDocuments(p)).getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await boutonNouveau(p).click()
   await p.getByRole('menuitem', { name: 'Nouveau dossier' }).click()
   await p.getByRole('textbox', { name: 'Nom du dossier' }).fill(nom)
   await p.getByRole('button', { name: 'Valider' }).click()
@@ -259,7 +260,7 @@ test('partagé avec moi (volet) : le document apparaît ; je m’en retire', asy
 test('équipe (volet) : la créer, y faire entrer un document, inviter une correctrice, qui arrive sur ce document', async () => {
   const g = await ouvrirSur(nav, pile.url, 'Gaëlle', `t5-attente-${Date.now().toString(36)}`)
   const nom = `Éditions ${randomUUID().slice(0, 4)}`
-  await (await voletDocuments(g)).getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await boutonNouveau(g).click()
   await g.getByRole('menuitem', { name: 'Nouvelle équipe' }).click()
   await g.getByRole('textbox', { name: 'Nom de l’équipe' }).fill(nom)
   await g.getByRole('button', { name: 'Valider' }).click()
@@ -345,7 +346,7 @@ test('« Nouvelle note » : un document daté du jour dans le dossier « Notes �
   const ids = []
   for (let i = 0; i < 2; i++) {
     const avant = p.url()
-    await (await voletDocuments(p)).getByRole('button', { name: 'Nouveau', exact: true }).click()
+    await boutonNouveau(p).click()
     // L'ordre du menu : document, note, dossier, équipe.
     await p.getByRole('menuitem', { name: 'Nouvelle note' }).waitFor()
     assert.deepEqual(await p.getByRole('menuitem').allInnerTexts(), [

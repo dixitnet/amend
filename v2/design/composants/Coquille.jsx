@@ -28,12 +28,14 @@ import {
   TextInput,
   Textarea,
   UnstyledButton,
+  VisuallyHidden,
   SegmentedControl,
 } from '@mantine/core'
 import { useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
 import { Marque } from './Picto.jsx'
+import { MenuNouveau } from './VoletDocuments.jsx'
 
 const C = REGLAGES.coquille
 
@@ -65,6 +67,7 @@ export function Coquille({
     <AppShell
       data-connexion={connexion}
       resize={resize}
+      {...C.appShell}
       header={{ height: C.bandeau }}
       navbar={{ width: C.voletGauche.largeur, breakpoint: C.pointDeRupture, collapsed: replie(gaucheOuvert) }}
       aside={
@@ -90,7 +93,7 @@ export function Coquille({
 
 /**
  * La colonne du texte (Container de Mantine, réglage de taille). Marquée pour
- * les feuilles des esthétiques (la page de l'esthétique « Atelier »).
+ * la feuille du texte (largeur de la colonne, réglage css.epure.colonne).
  */
 export const ColonneTexte = ({ children }) => <Container data-amend-colonne="">{children}</Container>
 
@@ -295,8 +298,13 @@ export function Bandeau({
       {compte ? (
         <Menu>
           <Menu.Target>
-            <UnstyledButton aria-label={compte.libelle}>
-              <Avatar {...REGLAGES.couleurDePersonne(compte.couleur)} />
+            <UnstyledButton>
+              {/* Son propre avatar, neutre : ses initiales sur gris (13/12/2026) ; la présence des autres garde
+                  leurs couleurs, celles de leurs corrections. Les initiales sont décoratives : le bouton se
+                  nomme par son libellé, masqué à l'écran (un `aria-label` qui ne les contient pas est un défaut
+                  pour axe-core). */}
+              <VisuallyHidden>{compte.libelle}</VisuallyHidden>
+              <Avatar name={compte.nom} aria-hidden {...REGLAGES.avatarCompte} />
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>
@@ -321,10 +329,16 @@ export function Bandeau({
 }
 
 /** Le volet gauche d'un document : onglets Plan et Documents (le contenu de
- * l'onglet Documents : VoletDocuments), sans marque en tête (Sylvain, 10/11/2026). */
-export function VoletPlanDocuments({ onglets, plan, surTitre, videPlan, documents, ongletInitial = 'plan' }) {
+ * l'onglet Documents : VoletDocuments), sans marque en tête (Sylvain, 10/11/2026).
+ * `nouveau` : le menu « Nouveau », en tête, au-dessus des onglets (13/12/2026). */
+export function VoletPlanDocuments({ onglets, plan, surTitre, videPlan, documents, nouveau, ongletInitial = 'plan' }) {
   return (
     <>
+      {nouveau ? (
+        <div className="amend-coquille-tete-volet">
+          <MenuNouveau nouveau={nouveau} />
+        </div>
+      ) : null}
       <Tabs defaultValue={ongletInitial} className="amend-coquille-onglets">
         <Tabs.List grow>
           <Tabs.Tab value="plan" leftSection={<PictoDe role="plan" />}>

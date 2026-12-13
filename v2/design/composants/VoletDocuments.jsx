@@ -1,7 +1,7 @@
 // Composant de présentation : l'onglet « Documents » du volet gauche, qui
 // remplace la page « Mes documents » (Sylvain, 10/11/2026 ; écart avec Docs,
-// qui garde une page d'accueil). En tête, la recherche et le menu « Nouveau »
-// (document, note, dossier, équipe ; Sylvain, 12/11/2026) ; puis l'arbre : Mes documents et ses dossiers, une entrée par
+// qui garde une page d'accueil). En tête, le menu « Nouveau » et la recherche
+// (document, note, dossier, équipe ; Sylvain, 12/11/2026), sauf quand il est en tête du volet ; puis l'arbre : Mes documents et ses dossiers, une entrée par
 // équipe, Partagé avec moi, Corbeille (11/11/2026). Chaque entrée a son menu
 // « … » quand elle a des actions ; un document de la corbeille ne s'ouvre pas
 // (pas de lien) et porte un détail (les jours restants). L'ordre est fixé par
@@ -11,6 +11,28 @@ import { useEffect, useState } from 'react'
 import { Stack, Group, TextInput, Button, NavLink, Menu, ActionIcon, Text, Select, Modal } from '@mantine/core'
 import { PictoDe } from '../pictos.jsx'
 import { REGLAGES } from '../reglages.js'
+
+/** Le menu « Nouveau » (document, note, dossier, équipe) : un bouton plein, sur toute la largeur, l'action
+ * principale de l'écran (Sylvain, 13/12/2026, mise à jour graphique, comme le bouton « Nouveau » de Docs en
+ * tête de son volet). En tête du volet gauche d'un document, en tête de la liste à l'accueil. */
+export function MenuNouveau({ nouveau }) {
+  return (
+    <Menu>
+      <Menu.Target>
+        <Button {...REGLAGES.boutonNouveau} leftSection={<PictoDe role="nouveau" />}>
+          {nouveau.libelle}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {nouveau.elements.map((b) => (
+          <Menu.Item key={b.cle} leftSection={<PictoDe role={b.picto} />} onClick={b.surClic}>
+            {b.libelle}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
+  )
+}
 
 /** Le menu « … » d'une entrée. */
 function MenuEntree({ libelle, actions }) {
@@ -91,13 +113,14 @@ function Entree({ e, libelleActions, premier = false }) {
 /**
  * @param {{
  *   recherche: { libelle: string, valeur: string, surChange: (v: string) => void },
- *   nouveau: { libelle: string, elements: Array<{ cle: string, libelle: string, picto: string, surClic: () => void }> },
+ *   nouveau?: { libelle: string, elements: Array<{ cle: string, libelle: string, picto: string, surClic: () => void }> },
  *   entrees: Array<any>, vide: string, libelleActions: (nom: string) => string,
  * }} p
  */
 export function VoletDocuments({ recherche, nouveau, entrees, vide, libelleActions }) {
   return (
     <Stack>
+      {nouveau ? <MenuNouveau nouveau={nouveau} /> : null}
       <TextInput
         type="search"
         aria-label={recherche.libelle}
@@ -105,22 +128,6 @@ export function VoletDocuments({ recherche, nouveau, entrees, vide, libelleActio
         value={recherche.valeur}
         onChange={(ev) => recherche.surChange(ev.currentTarget.value)}
       />
-      <Group>
-        <Menu>
-          <Menu.Target>
-            <Button {...REGLAGES.boutonSecondaire} leftSection={<PictoDe role="nouveau" />}>
-              {nouveau.libelle}
-            </Button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            {nouveau.elements.map((b) => (
-              <Menu.Item key={b.cle} leftSection={<PictoDe role={b.picto} />} onClick={b.surClic}>
-                {b.libelle}
-              </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-      </Group>
       {entrees.length ? (
         <Stack {...REGLAGES.arbre.racine}>
           {entrees.map((e) => (

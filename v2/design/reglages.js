@@ -13,19 +13,31 @@ export const REGLAGES = {
   // Le thème Mantine (createTheme).
   theme: {
     // La couleur principale vient de l'apparence (`couleurs` ci-dessous).
+    // Mise à jour graphique (Sylvain, 13/12/2026, maquette avant/après) : les coins `md` partout.
+    defaultRadius: 'md',
     components: {
       // La colonne du texte, et de toute page en Container : taille sm (720 px).
       Container: { defaultProps: { size: 'sm' } },
-      // Les boutons à picto du bandeau et des volets : discrets.
-      ActionIcon: { defaultProps: { variant: 'subtle', size: 'lg' } },
+      // Les boutons à picto du bandeau et des volets : discrets, en gris neutre (13/12/2026 : la couleur
+      // réservée à l'action principale, à l'état actif et aux liens).
+      ActionIcon: { defaultProps: { variant: 'subtle', size: 'lg', color: 'gray' } },
+      // La coquille sans filets, les volets sur toute la hauteur, le bandeau entre eux (13/12/2026 : volets
+      // teintés, sans trait sous le bandeau ; écart avec Docs, dont les volets sont blancs et bordés).
+      // Les onglets des volets en sélecteur, comme le SegmentedControl de Mantine (13/12/2026) : variante
+      // « pills », couleurs dans feuilles/coquille.css (css.coquille.onglets).
+      Tabs: { defaultProps: { variant: 'pills' } },
+      // Les menus avec l'ombre `md` de Mantine (13/12/2026).
+      Menu: { defaultProps: { shadow: 'md' } },
+      // Les champs « filled » de Mantine, sans bordure (13/12/2026).
+      TextInput: { defaultProps: { variant: 'filled' } },
+      Textarea: { defaultProps: { variant: 'filled' } },
+      Select: { defaultProps: { variant: 'filled' } },
     },
   },
-  // L'apparence de l'instance, choisie au back-office (Sylvain, 11/11/2026 :
-  // « page de réglage du backoffice : modèle d'interface + couleur ») : les
-  // noms permis et l'apparence par défaut (design/apparence.js, sans Mantine :
-  // le serveur les lit aussi). Le modèle d'interface « atelier » a sa feuille
-  // (feuilles/interface-atelier.css), « épure » la sienne (feuilles/interface-epure.css) ;
-  // « origine » n'en a pas.
+  // L'apparence de l'instance, choisie au back-office (Sylvain, 11/11/2026) :
+  // les couleurs permises et celle par défaut (design/apparence.js, sans
+  // Mantine : le serveur les lit aussi). Un seul modèle d'interface depuis le
+  // 13/12/2026 : son texte est réglé par feuilles/texte.css.
   apparence: APPARENCE,
   // Les couleurs proposées (maquette des esthétiques du 11/11/2026) : une
   // palette de 10 nuances et la nuance principale, choisie pour qu'un texte
@@ -92,9 +104,17 @@ export const REGLAGES = {
     // de `unVolet`, deux volets peuvent être ouverts ensemble.
     pointDeRupture: 'sm',
     unVolet: 'md',
+    // Ni filet sous le bandeau ni filet des volets ; les volets sur toute la hauteur, le bandeau entre
+    // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
+    appShell: { withBorder: false, layout: 'alt' },
   },
   // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
+  // Le menu « Nouveau » : l'action principale de l'écran, bouton plein (variante par défaut de Mantine) sur
+  // toute la largeur du volet (Sylvain, 13/12/2026).
+  boutonNouveau: { fullWidth: true },
+  // Son propre avatar dans le bandeau : ses initiales sur le gris de Mantine (13/12/2026).
+  avatarCompte: { color: 'gray' },
   // Le bouton d'une action qui détruit (supprimer, retirer) : rouge, comme Docs.
   boutonDanger: { color: 'red' },
   // Les messages passagers (notifications), comme les toasts de Docs : 3 s ;

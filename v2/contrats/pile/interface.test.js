@@ -210,22 +210,8 @@ test('volet « Documents » : le premier niveau (Mes documents…) en gras, les 
   await page.context().close()
 })
 
-test('modèle d’interface « Épure » (25/11/2026) : texte à 20 px, blanc entre les blocs, titres dans la police de l’interface, sans cadre, texte large de 720 px ; 17 px au format S', async () => {
+test('le texte, d’après « Épure » (25/11/2026), seul modèle depuis le 13/12/2026 : texte à 20 px, blanc entre les blocs, titres dans la police de l’interface, sans cadre, texte large de 720 px ; 17 px au format S', async () => {
   const doc = docTest('epure')
-  // Le modèle choisi au back-office arrive par la configuration : la pile n'en a pas, on le pose ici.
-  const enEpure = async (page) => {
-    await page.route('**/api/config', async (route) => {
-      const reponse = await route.fetch()
-      const config = await reponse.json()
-      await route.fulfill({
-        response: reponse,
-        json: { ...config, apparence: { ...config.apparence, modele: 'epure' } },
-      })
-    })
-    await page.reload()
-    await page.waitForSelector('.bn-editor')
-    await page.waitForFunction(() => document.documentElement.dataset.amendInterface === 'epure')
-  }
   const p = await ouvrir('Paule', doc, { contexte: { viewport: { width: 1440, height: 900 } } })
   await p.click('.bn-editor')
   await p.keyboard.type('# Un titre')
@@ -240,7 +226,6 @@ test('modèle d’interface « Épure » (25/11/2026) : texte à 20 px, blanc en
   await p.keyboard.press('Enter')
   await p.keyboard.type('Deux')
   await attendre(500)
-  // D'abord « Atelier », le modèle par défaut : la page est un cadre blanc ombré.
   const lire = (page) =>
     page.evaluate(() => {
       const style = (e) => getComputedStyle(e)
@@ -261,15 +246,8 @@ test('modèle d’interface « Épure » (25/11/2026) : texte à 20 px, blanc en
         ombre: style(document.querySelector('[data-amend-colonne]')).boxShadow,
         trait: style(document.querySelector('.mantine-AppShell-header')).borderBottomWidth,
         largeurDuTexte: Math.round(paragraphe.closest('.bn-block-content').getBoundingClientRect().width),
-        compteur: style(document.querySelector('[data-amend-compteur]')).color,
-        texte: style(document.body).color,
       }
     })
-  const atelier = await lire(p)
-  assert.equal(atelier.corps, 17)
-  assert.notEqual(atelier.ombre, 'none', '« Atelier » garde son cadre')
-  assert.equal(atelier.entreParagraphes, 0)
-  await enEpure(p)
   const epure = await lire(p)
   assert.equal(epure.corps, 20, 'corps xl de Mantine')
   assert.ok(Math.abs(epure.interligne - 1.6) < 0.01, `interligne ${epure.interligne}`)
@@ -281,13 +259,10 @@ test('modèle d’interface « Épure » (25/11/2026) : texte à 20 px, blanc en
   assert.equal(epure.avantListe, 16, 'le blanc devant une liste')
   assert.equal(epure.dansLaListe, 0, 'les éléments d’une liste restent serrés')
   assert.equal(epure.ombre, 'none', 'pas de cadre de page')
-  assert.equal(epure.trait, atelier.trait, 'le trait sous le bandeau est gardé')
-  assert.notEqual(epure.trait, '0px')
-  // Le texte à la largeur sm de Mantine : 36 fois le corps, comme « Atelier » (612 px à 17 px).
+  assert.equal(epure.trait, '0px', 'pas de trait sous le bandeau (13/12/2026)')
+  // Le texte à la largeur sm de Mantine : 36 fois le corps.
   assert.equal(epure.largeurDuTexte, 720)
-  assert.equal(atelier.largeurDuTexte, 612)
-  assert.notEqual(epure.compteur, epure.texte, 'compteur atténué')
-  // En sombre, le texte reste lisible : clair sur le fond sombre de Mantine (défaut vu sur « Atelier » le 11/11).
+  // En sombre, le texte reste lisible : clair sur le fond sombre de Mantine (défaut vu le 11/11).
   await p.emulateMedia({ colorScheme: 'dark' })
   await p.waitForFunction(() => document.documentElement.dataset.mantineColorScheme === 'dark')
   const sombre = await p.evaluate(() => {
@@ -305,7 +280,7 @@ test('modèle d’interface « Épure » (25/11/2026) : texte à 20 px, blanc en
   await p.context().close()
   // Au format S, le corps reste à 17 px.
   const s = await ouvrir('Quentin', doc, { contexte: { viewport: { width: 390, height: 844 }, hasTouch: true } })
-  await enEpure(s)
+  await s.waitForSelector('.bn-editor')
   assert.equal(
     await s.evaluate(() =>
       parseFloat(

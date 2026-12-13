@@ -42,8 +42,10 @@ const problemes = (page, pseudo) =>
       const r = el.getBoundingClientRect()
       if (r.width && (r.right > largeur + 1 || r.left < -1))
         p.push(`hors de l'écran : <${el.tagName.toLowerCase()} class="${el.className}">`)
-      // La piste d'un interrupteur de Mantine rogne son curseur par construction.
-      if (el.closest('.mantine-Switch-track')) continue
+      // La piste d'un interrupteur de Mantine rogne son curseur par construction, et un texte masqué
+      // pour les lecteurs d'écran (le libellé du bouton Compte, 13/12/2026) est rogné exprès, comme le titre
+      // du bandeau, qui finit par des points de suspension quand la place manque (volets ouverts).
+      if (el.closest('.mantine-Switch-track, .mantine-VisuallyHidden-root, .amend-coquille-titre')) continue
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'hidden')
         p.push(`texte coupé : ${el.className}`)
     }
@@ -51,8 +53,10 @@ const problemes = (page, pseudo) =>
       const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
         const t = n.textContent.trim()
-        // Un symbole sans lettre (l'astérisque d'un champ obligatoire) n'a pas de langue.
-        if (!/\p{L}/u.test(t) || n.parentElement.closest('.bn-container, script, style')) continue
+        // Un symbole sans lettre (l'astérisque d'un champ obligatoire) n'a pas de langue,
+        // ni les initiales d'un avatar, tirées du nom de la personne (13/12/2026).
+        if (!/\p{L}/u.test(t) || n.parentElement.closest('.bn-container, script, style, .mantine-Avatar-placeholder'))
+          continue
         const bloc = n.parentElement.textContent
         if (!bloc.includes('⟦') || !bloc.includes('⟧')) p.push(`texte en dur : « ${t.slice(0, 40)} »`)
       }

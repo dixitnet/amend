@@ -1,0 +1,91 @@
+/* Feuille du texte de l'éditeur, d'après le modèle « Épure » décidé par Sylvain
+   le 25/11/2026 (« Ok pour tout. go. », d'après l'éditeur de Ghost, dont il trouve
+   le design particulièrement lisible ; valeurs lues dans TryGhost/Koenig,
+   `kg-prose.css`, puis ramenées à l'échelle de Mantine ; ADR 0008). Un texte plus
+   gros, un blanc entre les blocs, des titres dans la police de l'interface, aucun
+   décor. Seul modèle d'interface depuis le 13/12/2026 (Sylvain : « ne garder
+   qu'un modèle ») : « Atelier » et « Origine » sont retirés. Les sélecteurs
+   commencent par `:root`, qui garde la spécificité qu'avait l'attribut du modèle
+   (`data-amend-interface`) devant les feuilles des fondations. */
+
+/* réglage : css.epure.police */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('../polices/SourceSerif4-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('../polices/SourceSerif4-latin-Italic.woff2') format('woff2');
+}
+
+/* réglage : css.epure.texte */
+:root .bn-default-styles {
+  font-family: 'Source Serif 4', Georgia, serif;
+}
+:root [data-amend-zoom='100'] .bn-default-styles {
+  font-size: 17px;
+}
+:root .bn-block-outer {
+  line-height: 1.6;
+}
+/* Formats M et L : le corps `xl` de Mantine (20 px, celui de Ghost). Au format S, 17 px. */
+/* Les autres paliers du zoom (50, 150, 200 %) sont ceux de css.editeur.zoom, inchangés. */
+@media (min-width: 48em) {
+  :root [data-amend-zoom='100'] .bn-default-styles {
+    font-size: var(--mantine-font-size-xl);
+  }
+}
+
+/* réglage : css.epure.couleurs */
+:root .bn-editor {
+  background-color: transparent;
+  color: var(--mantine-color-dark-7);
+}
+:root[data-mantine-color-scheme='dark'] .bn-editor {
+  color: var(--mantine-color-dark-0);
+}
+
+/* réglage : css.epure.blocs */
+/* Un blanc entre deux blocs qui se suivent (`md` de Mantine) : chaque paragraphe se détache. */
+:root .bn-editor .bn-block-group > .bn-block-outer + .bn-block-outer {
+  margin-top: var(--mantine-spacing-md);
+}
+/* Deux éléments de liste qui se suivent restent serrés : la liste se lit comme un tout (Sylvain, 25/11/2026,
+   « resserrer les listes »). */
+:root
+  .bn-editor
+  .bn-block-group
+  > .bn-block-outer:has(> .bn-block > [data-content-type$='ListItem'])
+  + .bn-block-outer:has(> .bn-block > [data-content-type$='ListItem']) {
+  margin-top: 0;
+}
+
+/* réglage : css.epure.titres */
+/* Les titres dans la police de l'interface, en gras : le contraste avec le texte à empattements. Devant
+   un titre qui suit un autre bloc, une fois et demie `xl` de Mantine (48 px, la valeur de Ghost). */
+:root .bn-container .bn-block-content[data-content-type='heading'],
+:root .bn-container .bn-block-content[data-content-type='titre'] {
+  font-family: var(--mantine-font-family);
+  font-weight: var(--mantine-font-weight-bold);
+}
+:root .bn-editor .bn-block-group > .bn-block-outer + .bn-block-outer:has(> .bn-block > [data-content-type='heading']) {
+  margin-top: calc(1.5 * var(--mantine-spacing-xl));
+}
+
+/* réglage : css.epure.colonne */
+/* Formats M et L : le texte lui-même à la largeur `sm` de Mantine (720 px, 36 fois le corps,
+   environ 75 signes par ligne ; Ghost : 740 px). Sans ce réglage, la colonne de
+   720 px perd les marges de l'éditeur de BlockNote (54 px de chaque côté, pour ses poignées) et celles
+   du conteneur de Mantine : il restait 580 px, soit 58 signes par ligne à 20 px (Sylvain, 25/11/2026,
+   « vérifier la largeur de colonne »). */
+@media (min-width: 48em) {
+  :root [data-amend-colonne] {
+    max-width: calc(var(--container-size) + 2 * 54px + 2 * var(--mantine-spacing-md));
+  }
+}

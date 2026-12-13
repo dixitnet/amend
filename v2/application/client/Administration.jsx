@@ -13,13 +13,7 @@ import { useConfirmation } from './fenetres.jsx'
 /** La période du suivi (le serveur garde sept jours de relevés). */
 const SEPT_JOURS_MS = 7 * 24 * 3600 * 1000
 
-// Les noms des modèles d'interface et des couleurs (design/apparence.js).
-const NOMS_INTERFACES = {
-  atelier: () => t('admin.interfaces.atelier'),
-  epure: () => t('admin.interfaces.epure'),
-  origine: () => t('admin.interfaces.origine'),
-}
-const nomDuModeleInterface = (n) => NOMS_INTERFACES[n]?.() ?? n
+// Les noms des couleurs (design/apparence.js).
 const NOMS_COULEURS = {
   vermillon: () => t('admin.couleurs.vermillon'),
   vert: () => t('admin.couleurs.vert'),
@@ -33,8 +27,8 @@ const NOMS_COULEURS = {
 const nomDeLaCouleur = (n) => NOMS_COULEURS[n]?.() ?? n
 
 /** Le back-office de l'instance (administrateurs) : les rubriques Système
- * (version 2.NNN, serveur, nombres), Apparence (modèle d'interface et couleur
- * de l'instance, 11/11/2026) et IA (le modèle de Margo, étape 8) ; le serveur
+ * (version 2.NNN, serveur, nombres), Apparence (couleur de l'instance,
+ * 11/11/2026 ; un seul modèle d'interface depuis le 13/12/2026) et IA (le modèle de Margo, étape 8) ; le serveur
  * refuse les autres. `surApparence` : l'apparence choisie, appliquée tout de
  * suite à l'écran. */
 export function Administration({ surApparence, rubrique = null }) {
@@ -257,16 +251,8 @@ export function Administration({ surApparence, rubrique = null }) {
             {
               cle: 'apparence',
               nom: t('admin.apparence'),
-              resume: apparence
-                ? t('admin.resume.apparence', {
-                    modele: nomDuModeleInterface(apparence.apparence.modele),
-                    couleur: nomDeLaCouleur(apparence.apparence.couleur),
-                  })
-                : messageErreur(t, erreurApparence),
-              lignes: [
-                ligneApparence('modele', t('admin.modeleInterface'), apparence?.modeles ?? [], nomDuModeleInterface),
-                ligneApparence('couleur', t('admin.couleur'), apparence?.couleurs ?? [], nomDeLaCouleur),
-              ],
+              resume: apparence ? nomDeLaCouleur(apparence.apparence.couleur) : messageErreur(t, erreurApparence),
+              lignes: [ligneApparence('couleur', t('admin.couleur'), apparence?.couleurs ?? [], nomDeLaCouleur)],
             },
             {
               cle: 'margo',
