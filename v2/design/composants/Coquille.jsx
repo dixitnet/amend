@@ -52,7 +52,7 @@ export function Coquille({
   bandeau,
   voletGauche,
   voletDroit,
-  alerte,
+  alertes,
   gaucheOuvert,
   droiteOuvert,
   libelleRedimension,
@@ -67,7 +67,7 @@ export function Coquille({
   // volets (Sylvain, 14/12/2026) : elle pousse la page, l'AppShell (en mode statique) prend le reste.
   return (
     <div className="amend-coquille-cadre">
-      {alerte ? <div className="amend-ligne-alertes">{alerte}</div> : null}
+      <LigneAlertes alertes={alertes} />
       <AppShell
         data-connexion={connexion}
         resize={resize}
@@ -489,13 +489,36 @@ export function ListeDesFils({ filtre, cible }) {
 /** Un texte simple dans un volet (onglet vide, par exemple). */
 export const TexteDeVolet = ({ texte }) => <Text>{texte}</Text>
 
-/** Une alerte de la ligne des alertes, tout en haut de la page (hors ligne, enregistrement en retard ou en
- * panne). Docs pose son alerte hors ligne dans l'en-tête du document (AlertOffline) : écart décidé le 14/12/2026. */
-export const AlerteHorsLigne = ({ texte }) => (
-  <Alert {...REGLAGES.alerteHorsLigne} icon={<PictoDe role="horsLigne" />} role="status">
-    {texte}
-  </Alert>
-)
+/** La ligne des alertes, tout en haut de la page (14/12/2026) : `alertes`, la plus grave en premier, chacune
+ * `{ cle, niveau: 'info' | 'alerte' | 'urgence', texte, picto?, action?: { libelle, surClic } }` ; sans alerte,
+ * rien. Docs pose son alerte hors ligne dans l'en-tête du document (AlertOffline) : écart décidé le 14/12/2026. */
+export function LigneAlertes({ alertes }) {
+  const L = REGLAGES.ligneAlertes
+  if (!alertes?.length) return null
+  return (
+    <div className="amend-ligne-alertes">
+      {alertes.map((a) => (
+        <Alert
+          key={a.cle}
+          {...L.alerte}
+          {...L.niveaux[a.niveau]}
+          icon={<PictoDe role={a.picto ?? a.niveau} />}
+          role={a.niveau === 'urgence' ? 'alert' : 'status'}
+        >
+          {a.texte}
+          {a.action ? (
+            <>
+              {' '}
+              <Button {...L.bouton} {...L.niveaux[a.niveau]} onClick={a.action.surClic}>
+                {a.action.libelle}
+              </Button>
+            </>
+          ) : null}
+        </Alert>
+      ))}
+    </div>
+  )
+}
 
 /** Une fenêtre (Modal de Mantine) : le partage, par exemple. */
 export const Fenetre = ({ ouverte, titre, surFermer, libelleFermer, children }) => (

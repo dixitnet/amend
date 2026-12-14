@@ -22,7 +22,7 @@ export {
   VoletRelecture,
   ListeDesFils,
   TexteDeVolet,
-  AlerteHorsLigne,
+  LigneAlertes,
   Fenetre,
   FenetreSaisie,
   FenetreNote,

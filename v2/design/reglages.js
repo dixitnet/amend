@@ -208,10 +208,15 @@ export const REGLAGES = {
   zoom: { paliers: [50, 100, 150], paliersS: [100, 150, 200], parDefaut: 100 },
   // Le délai, en millisecondes, au-delà duquel une connexion qui n'aboutit pas
   // est annoncée « hors ligne » (Sylvain, 13/11/2026 : 10 secondes).
-  synchro: { delaiHorsLigne: 10000 },
-  // L'alerte hors ligne, comme AlertOffline de Docs.
-  // Une ligne sur toute la largeur de la page : sans coins arrondis (14/12/2026).
-  alerteHorsLigne: { variant: 'light', color: 'orange', radius: 0 },
+  synchro: { delaiHorsLigne: 10000, delaiRechargement: 30000 },
+  // La ligne des alertes, tout en haut de la page (14/12/2026) : l'alerte claire de Mantine, comme AlertOffline
+  // de Docs, sur toute la largeur (sans coins arrondis) ; trois niveaux, info en vert, alerte en orange, urgence
+  // en rouge ; le bouton d'une alerte (« Recharger maintenant ») à sa couleur, en petit.
+  ligneAlertes: {
+    alerte: { variant: 'light', radius: 0 },
+    niveaux: { info: { color: 'green' }, alerte: { color: 'orange' }, urgence: { color: 'red' } },
+    bouton: { size: 'xs' },
+  },
   // Les pictos ajoutés aux boutons de BlockNote (exposant dans la palette,
   // table des matières dans le menu « / ») : à la taille des siens (16 px dans
   // la palette, 18 px dans le menu), au lieu des 24 px de Tabler.
