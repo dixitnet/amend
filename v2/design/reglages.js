@@ -65,8 +65,8 @@ export const REGLAGES = {
     // de `unVolet`, deux volets peuvent être ouverts ensemble.
     pointDeRupture: 'sm',
     unVolet: 'md',
-    // Ni filet sous le bandeau ni filet des volets ; les volets sur toute la hauteur, le bandeau entre
-    // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
+    // Pas de filet sous le bandeau (celui des volets : `filetVolets`, 14/12/2026) ; les volets sur toute la
+    // hauteur, le bandeau entre eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
     // Mode statique : l'AppShell tient dans son cadre, sous la ligne des alertes (14/12/2026).
     appShell: { withBorder: false, layout: 'alt', mode: 'static' },
     // Un filet entre les volets et le texte, pas sous le bandeau (Sylvain, 14/12/2026, « + filet »).
@@ -75,7 +75,7 @@ export const REGLAGES = {
   // Le menu « … » du bandeau mis en avant : la variante claire de Mantine, à la couleur principale (Sylvain,
   // 14/12/2026, « 3b »), aux formats L, M et S.
   boutonActions: { variant: 'light', color: 'vermillon' },
-  // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
+  // Boutons secondaires (Terminer, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
   // Le menu « Nouveau » : l'action principale de l'écran, bouton plein (variante par défaut de Mantine) sur
   // toute la largeur du volet (Sylvain, 13/12/2026).
