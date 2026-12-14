@@ -213,10 +213,12 @@ export const REGLAGES = {
   // La ligne des alertes, tout en haut de la page (14/12/2026) : l'alerte claire de Mantine, comme AlertOffline
   // de Docs, sur toute la largeur (sans coins arrondis) ; trois niveaux, info en vert, alerte en orange, urgence
   // en rouge ; le bouton d'une alerte (« Recharger maintenant ») à sa couleur, en petit.
+  // Mince, comme l'alerte hors ligne de Docs (marge intérieure `xs`) ; bouton compact (Sylvain, 14/12/2026 :
+  // « annonces trop épaisses », « comme Docs »).
   ligneAlertes: {
-    alerte: { variant: 'light', radius: 0 },
+    alerte: { variant: 'light', radius: 0, py: 'xs' },
     niveaux: { info: { color: 'green' }, alerte: { color: 'orange' }, urgence: { color: 'red' } },
-    bouton: { size: 'xs' },
+    bouton: { size: 'compact-xs' },
   },
   // Les pictos ajoutés aux boutons de BlockNote (exposant dans la palette,
   // table des matières dans le menu « / ») : à la taille des siens (16 px dans
