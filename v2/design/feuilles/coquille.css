@@ -178,11 +178,30 @@
 }
 
 /* réglage : css.coquille.defilement */
+/* Le texte défile seul dans la zone centrale ; l'AppShell, en mode statique, occupe la hauteur laissée par
+   la ligne des alertes (14/12/2026). */
 @media (min-width: 48em) {
+  .amend-coquille-cadre > .mantine-AppShell-root > .mantine-AppShell-main {
+    min-height: 0;
+    overflow: hidden;
+  }
   .amend-coquille-defilement {
-    height: calc(100dvh - var(--app-shell-header-offset, 0rem));
+    height: 100%;
     overflow-y: auto;
   }
+}
+
+/* réglage : css.coquille.alertes */
+/* La ligne des alertes (Sylvain, 14/12/2026) : tout en haut de la page, sur toute la largeur, au-dessus du
+   bandeau et des volets ; elle pousse la page au lieu de la recouvrir. */
+.amend-coquille-cadre {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.amend-coquille-cadre > .mantine-AppShell-root {
+  flex: 1;
+  min-height: 0;
 }
 
 /* réglage : css.suggestions.cartes */

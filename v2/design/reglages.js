@@ -67,7 +67,8 @@ export const REGLAGES = {
     unVolet: 'md',
     // Ni filet sous le bandeau ni filet des volets ; les volets sur toute la hauteur, le bandeau entre
     // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
-    appShell: { withBorder: false, layout: 'alt' },
+    // Mode statique : l'AppShell tient dans son cadre, sous la ligne des alertes (14/12/2026).
+    appShell: { withBorder: false, layout: 'alt', mode: 'static' },
   },
   // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
@@ -209,7 +210,8 @@ export const REGLAGES = {
   // est annoncée « hors ligne » (Sylvain, 13/11/2026 : 10 secondes).
   synchro: { delaiHorsLigne: 10000 },
   // L'alerte hors ligne, comme AlertOffline de Docs.
-  alerteHorsLigne: { variant: 'light', color: 'orange' },
+  // Une ligne sur toute la largeur de la page : sans coins arrondis (14/12/2026).
+  alerteHorsLigne: { variant: 'light', color: 'orange', radius: 0 },
   // Les pictos ajoutés aux boutons de BlockNote (exposant dans la palette,
   // table des matières dans le menu « / ») : à la taille des siens (16 px dans
   // la palette, 18 px dans le menu), au lieu des 24 px de Tabler.

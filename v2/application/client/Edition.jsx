@@ -131,11 +131,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // Sans réseau (mode avion) ou sans réponse du serveur au-delà du délai décidé,
   // l'état annoncé est « hors ligne » : le fournisseur, lui, réessaie sans fin (13/11/2026).
   const connexion = useEtatAffiche(etatSession, useEnLigne())
-  // Hors ligne : seulement après avoir été connecté une fois (pas à l'ouverture).
-  const [aEteConnecte, setAEteConnecte] = useState(false)
-  useEffect(() => {
-    if (connexion === 'connecte') setAEteConnecte(true)
-  }, [connexion])
   const [autres, setAutres] = useState([])
   const [suggestions, setSuggestions] = useState(null)
   // Les tâches en attente (Sylvain, 12/11/2026) : suggestions et commentaires
@@ -252,10 +247,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // rien (une panne de Yjs : définitive, il faut recharger). Le dire, plutôt qu'une perte en silence.
   const [enregistrement, setEnregistrement] = useState('enregistre')
   useEffect(() => session.surEnregistrement(setEnregistrement), [session])
-  // La panne se dit aussi en message : au format S, le bandeau n'a pas d'alerte.
-  useEffect(() => {
-    if (enregistrement === 'en-panne') montrerMessage(t('interface.enPanne'), { erreur: true })
-  }, [enregistrement])
   // Droits changés pendant que le document est ouvert : on les relit.
   useEffect(
     () =>
@@ -744,11 +735,23 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     />
   )
 
+  // La ligne des alertes (14/12/2026), aux trois formats. Hors ligne : la même règle que le picto du bandeau
+  // (pas de réseau, ou pas de connexion depuis le délai décidé), que l'onglet ait déjà été connecté ou non.
+  const alerte =
+    enregistrement === 'en-panne' ? (
+      <AlerteHorsLigne texte={t('interface.enPanne')} />
+    ) : connexion === 'deconnecte' ? (
+      <AlerteHorsLigne texte={t('interface.horsLigne')} />
+    ) : enregistrement === 'en-retard' ? (
+      <AlerteHorsLigne texte={t('interface.nonEnregistre')} />
+    ) : null
+
   // Format S (téléphone) : la maquette validée (docs/v2-format-S.md). Comme
   // Docs sur téléphone, pas d'historique dans le menu.
   if (formatS)
     return (
       <PageEditionS
+        alerte={alerte}
         titre={titreAffiche}
         surTitre={peutRenommer ? renommer : undefined}
         libelles={{
@@ -907,15 +910,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       gaucheOuvert={volets.gauche}
       droiteOuvert={volets.droite}
       libelleRedimension={t('interface.largeurVolet')}
-      alerte={
-        enregistrement === 'en-panne' ? (
-          <AlerteHorsLigne texte={t('interface.enPanne')} />
-        ) : aEteConnecte && connexion !== 'connecte' ? (
-          <AlerteHorsLigne texte={t('interface.horsLigne')} />
-        ) : enregistrement === 'en-retard' ? (
-          <AlerteHorsLigne texte={t('interface.nonEnregistre')} />
-        ) : null
-      }
+      alerte={alerte}
       bandeau={
         <Bandeau
           voletGauche={boutonGauche(volets)}
