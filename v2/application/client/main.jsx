@@ -14,10 +14,13 @@ createRoot(document.getElementById('racine')).render(
 
 // Une nouvelle version : annoncée dans la ligne des alertes, puis la page se recharge une fois tout enregistré
 // (14/12/2026).
+// Une version plus récente encore remplace l'annonce en cours (audit du 14/12/2026).
 const delai = REGLAGES.synchro.delaiRechargement
+let abandonner = () => {}
 surveillerMiseAJour({
-  prevenir: (recharger) =>
-    annoncerRechargement(recharger, {
+  prevenir: (recharger) => {
+    abandonner()
+    abandonner = annoncerRechargement(recharger, {
       annoncer: (alerte) => annoncer('mise-a-jour', alerte),
       quittable: pageQuittable,
       delai,
@@ -26,5 +29,6 @@ surveillerMiseAJour({
         enAttente: t('interface.miseAJourEnAttente'),
         maintenant: t('interface.rechargerMaintenant'),
       },
-    }),
+    })
+  },
 })

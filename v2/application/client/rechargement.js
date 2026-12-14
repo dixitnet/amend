@@ -64,7 +64,8 @@ export function surveillerMiseAJour({
 /**
  * Annonce le rechargement dans la ligne des alertes (14/12/2026) : en info, « la page se recharge dans N
  * secondes », avec « Recharger maintenant » ; le délai passé (ou le bouton), recharge si rien ne retient la page
- * (`pageQuittable`), sinon le dit en alerte et réessaie toutes les `intervalleGarde` ms.
+ * (`pageQuittable`), sinon le dit en alerte et réessaie toutes les `intervalleGarde` ms. Rend la fonction qui
+ * abandonne l'annonce (une version plus récente la remplace, audit du 14/12/2026).
  */
 export function annoncerRechargement(
   recharger,
@@ -93,4 +94,7 @@ export function annoncerRechargement(
     action: { libelle: textes.maintenant, surClic: tenter },
   })
   planifier(delai)
+  return () => {
+    fait = true
+  }
 }
