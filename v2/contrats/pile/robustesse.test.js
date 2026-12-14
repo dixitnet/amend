@@ -60,7 +60,8 @@ test('y/hub arrêté puis relancé : l’alerte hors ligne paraît, puis dispara
     await pile.relancerCollab()
   }
   await attendreEtat(a, 'connecte', 20000)
-  assert.equal(await a.getByText('Hors ligne : vos modifications sont gardées').count(), 0, 'l’alerte disparaît')
+  // La ligne des alertes se met à jour juste après l'état (instable sous WebKit en CI, 14/12/2026) : on attend.
+  await a.getByText('Hors ligne : vos modifications sont gardées').waitFor({ state: 'detached', timeout: 5000 })
   await attendreTexte(b, 'Écrit pendant la coupure.', 15000)
   await a.context().close()
   await b.context().close()

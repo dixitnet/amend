@@ -55,12 +55,23 @@
 }
 /* Les onglets en sélecteur, aux couleurs du SegmentedControl de Mantine (13/12/2026) : un fond gris, l'onglet
    actif en clair avec l'ombre `xs`, son texte à la couleur du texte (la couleur principale reste aux actions). */
+/* Fond `gray.3` et liseret (la bordure de Mantine) depuis le 14/12/2026 (Sylvain, « 3 » : ils se détachaient mal
+   du volet `gray.1`) ; les sélecteurs de Mantine du bandeau et des volets (Éditer, Corriger, Lire ; Ouverts,
+   Résolus) au même dessin. */
 .amend-coquille-onglets > .mantine-Tabs-list,
 .amend-volet-onglets > .mantine-Tabs-list {
   gap: 0;
   padding: calc(var(--mantine-spacing-xs) / 2);
   border-radius: var(--mantine-radius-md);
-  background-color: var(--mantine-color-gray-2);
+}
+.amend-coquille-onglets > .mantine-Tabs-list,
+.amend-volet-onglets > .mantine-Tabs-list,
+.amend-coquille-bandeau .mantine-SegmentedControl-root,
+.mantine-AppShell-navbar .mantine-SegmentedControl-root,
+.mantine-AppShell-aside .mantine-SegmentedControl-root,
+.amend-cadre-s .mantine-Drawer-content .mantine-SegmentedControl-root {
+  border: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-gray-3);
 }
 .amend-coquille-onglets > .mantine-Tabs-list {
   margin: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
@@ -72,7 +83,11 @@
   box-shadow: var(--mantine-shadow-xs);
 }
 [data-mantine-color-scheme='dark'] .amend-coquille-onglets > .mantine-Tabs-list,
-[data-mantine-color-scheme='dark'] .amend-volet-onglets > .mantine-Tabs-list {
+[data-mantine-color-scheme='dark'] .amend-volet-onglets > .mantine-Tabs-list,
+[data-mantine-color-scheme='dark'] .amend-coquille-bandeau .mantine-SegmentedControl-root,
+[data-mantine-color-scheme='dark'] .mantine-AppShell-navbar .mantine-SegmentedControl-root,
+[data-mantine-color-scheme='dark'] .mantine-AppShell-aside .mantine-SegmentedControl-root,
+[data-mantine-color-scheme='dark'] .amend-cadre-s .mantine-Drawer-content .mantine-SegmentedControl-root {
   background-color: var(--mantine-color-dark-8);
 }
 [data-mantine-color-scheme='dark'] .amend-coquille-onglets .mantine-Tabs-tab[data-active],
@@ -220,13 +235,17 @@
 
 /* réglage : css.suggestions.actions */
 /* « Tout accepter » et « Tout refuser » restent en haut du volet quand la
-   liste défile (Sylvain, 15/11/2026) : sur le fond du volet, au-dessus des cartes. */
+   liste défile (Sylvain, 15/11/2026) : sur le fond du volet, au-dessus des cartes. La teinte du volet
+   (`css.coquille.teinte`), et non le fond de la page (Sylvain, 14/12/2026 : « fond blanc bizarre »). */
 .amend-suggestions-actions {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--mantine-color-body);
+  background: var(--mantine-color-gray-1);
   padding-block: var(--mantine-spacing-xs);
+}
+[data-mantine-color-scheme='dark'] .amend-suggestions-actions {
+  background: var(--mantine-color-dark-6);
 }
 
 /* réglage : css.commentaires.cartes */
