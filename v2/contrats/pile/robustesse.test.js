@@ -66,6 +66,31 @@ test('y/hub arrêté puis relancé : l’alerte hors ligne paraît, puis dispara
   await b.context().close()
 })
 
+test('format L, onglet jamais connecté (serveur de collaboration muet dès l’ouverture) : la ligne des alertes, tout en haut et sur toute la largeur, dit « Hors ligne » avec le picto (Sylvain, 14/12/2026)', async () => {
+  const p = await ouvrir('Alice', docTest('jamais-connecte'))
+  let muet = true
+  await p.routeWebSocket(/.*/, (ws) => (muet ? ws.close() : ws.connectToServer()))
+  await p.reload()
+  await p.waitForSelector('.bn-editor')
+  const alerte = p.locator('.amend-ligne-alertes')
+  await alerte.getByText('Hors ligne : vos modifications sont gardées').waitFor({ timeout: 20000 })
+  await p.locator('.amend-synchro[data-connexion=deconnecte]').waitFor()
+  const cadre = await alerte.boundingBox()
+  const bandeau = await p.locator('.mantine-AppShell-header').boundingBox()
+  const volet = await p.locator('.mantine-AppShell-navbar').boundingBox()
+  const largeur = p.viewportSize().width
+  assert.ok(
+    cadre.y <= 1 && Math.abs(cadre.width - largeur) <= 1,
+    `en haut, toute la largeur : ${JSON.stringify(cadre)}`,
+  )
+  assert.ok(bandeau.y >= cadre.y + cadre.height - 1, 'le bandeau sous la ligne')
+  assert.ok(volet.y >= cadre.y + cadre.height - 1, 'le volet sous la ligne')
+  muet = false
+  await attendreEtat(p, 'connecte', 60000)
+  await alerte.waitFor({ state: 'detached' })
+  await p.context().close()
+})
+
 test('y/hub tué net en pleine frappe : rien n’est perdu après reconnexion', async () => {
   const doc = docTest('kill')
   const a = await ouvrir('Alice', doc)

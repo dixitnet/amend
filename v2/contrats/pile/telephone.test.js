@@ -241,9 +241,13 @@ test('format S : un serveur qui ne répond pas, au-delà de 10 secondes, est ann
   // Avant le délai, le picto dit encore « Synchronisation… » ; après, « Hors ligne ».
   assert.equal(await p.getByRole('status', { name: 'Hors ligne' }).count(), 0, 'pas avant le délai')
   await p.getByRole('status', { name: 'Hors ligne' }).waitFor({ timeout: 20000 })
+  // L'onglet ne s'est jamais connecté : la ligne des alertes le dit quand même, avec le picto (14/12/2026).
+  const alerte = p.locator('.amend-ligne-alertes').getByText('Hors ligne : vos modifications sont gardées')
+  await alerte.waitFor()
   // Le serveur revient : le fournisseur se reconnecte, le picto repasse à « Synchronisé ».
   muet = false
   await p.getByRole('status', { name: 'Synchronisé' }).waitFor({ timeout: 60000 })
+  await alerte.waitFor({ state: 'detached' })
 })
 
 test('format S : pendant qu’on écrit, la barre de mise en forme prend la place du titre dans le bandeau ; « Aa » déplie les styles ; la page tient dans la zone visible (28/11/2026)', async () => {
