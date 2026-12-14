@@ -33,7 +33,7 @@ Ce lot redessine la fenêtre de partage au dessin de Docs (ADR 0008, 14/12/2026)
 2. **Faux** : Mantine (9.7.5 ici) accepte `color="initials"` sur `Avatar`, qui tire alors la couleur du nom. La capture le montre : Alice en bleu, Carla en orange, l'invitation en gris (`avatarInvitation`).
 3. **Faux** : la fenêtre des membres est parcourue par le test « équipe (volet) : la créer, … inviter une correctrice » (`v2/contrats/pile/comptes.test.js:288`), qui y invite par la même rangée ; il passe dans la pile complète.
 4. **Juste en partie, sans changement** : `telephone.lienNonCopie` prend bien `{lien}` (« Le lien n'a pas pu être copié : {lien} »). Ce sont exprès les mêmes clés que « Copier le lien » du menu « … », pour un message identique ; les déplacer serait un renommage sans effet, à faire le jour où le groupe `telephone` sera revu.
-5. **Faux** : le propriétaire figure toujours dans `acces` (la route `/acces` le rend en premier, et la capture montre « Partagé avec 2 personnes » avec Alice) ; la liste n'est jamais vide.
+5. **Faux** : le propriétaire figure toujours dans `acces` (le serveur refuse de retirer le dernier propriétaire, `dernier-proprietaire` dans `v2/application/serveur/comptes-acces.js`, et la capture montre « Partagé avec 2 personnes » avec Alice) ; la liste n'est jamais vide.
 
 ## Arbitrage de Sylvain
 
