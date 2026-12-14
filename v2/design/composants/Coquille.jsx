@@ -63,31 +63,35 @@ export function Coquille({
     navbar: { min: C.voletGauche.min, max: C.voletGauche.max, label: libelleRedimension },
   })
   const replie = (ouvert) => ({ desktop: !ouvert, mobile: !ouvert })
+  // La ligne des alertes, tout en haut de la page et sur toute sa largeur, au-dessus du bandeau et des
+  // volets (Sylvain, 14/12/2026) : elle pousse la page, l'AppShell (en mode statique) prend le reste.
   return (
-    <AppShell
-      data-connexion={connexion}
-      resize={resize}
-      {...C.appShell}
-      header={{ height: C.bandeau }}
-      navbar={{ width: C.voletGauche.largeur, breakpoint: C.pointDeRupture, collapsed: replie(gaucheOuvert) }}
-      aside={
-        voletDroit ? { width: C.voletDroit, breakpoint: C.pointDeRupture, collapsed: replie(droiteOuvert) } : undefined
-      }
-    >
-      <AppShell.Header>{bandeau}</AppShell.Header>
-      <AppShell.Navbar inert={!gaucheOuvert}>{voletGauche}</AppShell.Navbar>
-      {voletDroit ? <AppShell.Aside inert={!droiteOuvert}>{voletDroit}</AppShell.Aside> : null}
-      {/* `zoneTexte` : rappel de référence vers la zone centrale, où l'éditeur reçoit les clics dans le blanc. */}
-      <AppShell.Main ref={zoneTexte}>
-        {/* Le texte défile seul, son ascenseur le long de la colonne (comme
+    <div className="amend-coquille-cadre">
+      {alerte ? <div className="amend-ligne-alertes">{alerte}</div> : null}
+      <AppShell
+        data-connexion={connexion}
+        resize={resize}
+        {...C.appShell}
+        header={{ height: C.bandeau }}
+        navbar={{ width: C.voletGauche.largeur, breakpoint: C.pointDeRupture, collapsed: replie(gaucheOuvert) }}
+        aside={
+          voletDroit
+            ? { width: C.voletDroit, breakpoint: C.pointDeRupture, collapsed: replie(droiteOuvert) }
+            : undefined
+        }
+      >
+        <AppShell.Header>{bandeau}</AppShell.Header>
+        <AppShell.Navbar inert={!gaucheOuvert}>{voletGauche}</AppShell.Navbar>
+        {voletDroit ? <AppShell.Aside inert={!droiteOuvert}>{voletDroit}</AppShell.Aside> : null}
+        {/* `zoneTexte` : rappel de référence vers la zone centrale, où l'éditeur reçoit les clics dans le blanc. */}
+        <AppShell.Main ref={zoneTexte}>
+          {/* Le texte défile seul, son ascenseur le long de la colonne (comme
             Docs) : le bandeau et les volets ne bougent pas. Les tests de la
             pile font défiler le texte par cette classe. */}
-        <div className="amend-coquille-defilement">
-          {alerte}
-          {children}
-        </div>
-      </AppShell.Main>
-    </AppShell>
+          <div className="amend-coquille-defilement">{children}</div>
+        </AppShell.Main>
+      </AppShell>
+    </div>
   )
 }
 
@@ -485,7 +489,8 @@ export function ListeDesFils({ filtre, cible }) {
 /** Un texte simple dans un volet (onglet vide, par exemple). */
 export const TexteDeVolet = ({ texte }) => <Text>{texte}</Text>
 
-/** L'alerte hors ligne, sous le bandeau (comme AlertOffline de Docs). */
+/** Une alerte de la ligne des alertes, tout en haut de la page (hors ligne, enregistrement en retard ou en
+ * panne). Docs pose son alerte hors ligne dans l'en-tête du document (AlertOffline) : écart décidé le 14/12/2026. */
 export const AlerteHorsLigne = ({ texte }) => (
   <Alert {...REGLAGES.alerteHorsLigne} icon={<PictoDe role="horsLigne" />} role="status">
     {texte}

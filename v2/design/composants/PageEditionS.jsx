@@ -87,6 +87,7 @@ export function PageEditionS({
   surVolet,
   panneau,
   editeur,
+  alerte,
 }) {
   // Clavier ouvert, Safari fait glisser la zone visible dans la page : un bandeau collé en haut de la page sortait
   // de l'écran, et le faire suivre se voyait (à-coups ; essais de Sylvain sur l'iPhone, 28/11/2026). Montage de
@@ -115,6 +116,8 @@ export function PageEditionS({
   const enEcriture = enModification && Boolean(surEmplacementBarre)
   return (
     <div className="amend-cadre-s" ref={cadre}>
+      {/* La ligne des alertes, tout en haut, au-dessus du bandeau (Sylvain, 14/12/2026). */}
+      {alerte ? <div className="amend-ligne-alertes">{alerte}</div> : null}
       {enEcriture ? (
         <header className="amend-bandeau" data-connexion={connexion} data-amend-ecriture="">
           <div className="amend-bandeau-barre" ref={surEmplacementBarre} />
