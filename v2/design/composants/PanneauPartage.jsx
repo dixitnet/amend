@@ -1,10 +1,61 @@
-// Composant de présentation : le partage d'un document (comme le partage de
-// Docs) : inviter par courriel avec un rôle, les accès et leurs rôles, les
-// invitations en attente, le lien de partage (facultatif : les membres d'une
-// équipe n'en ont pas, étape 6d). Mantine sans réglage ; textes
-// traduits ; les gestes remontent par les fonctions de rappel. `enFenetre` :
-// dans une fenêtre qui porte déjà le titre (formats M et L).
-import { Stack, Group, Title, Text, TextInput, Select, Button } from '@mantine/core'
+// Composant de présentation : le partage d'un document ou les membres d'une équipe, au dessin du partage de Docs
+// (`DocShareModal`, Sylvain, 14/12/2026, « 1, 2, 3, 4 et 5 ok ») : inviter par courriel avec un rôle, sur une ligne ;
+// les invitations en attente, puis les personnes, en groupes titrés ; chaque ligne avec son avatar, son nom et son
+// adresse, et à droite un menu : le rôle (et « Retirer l'accès »), ou les gestes d'une invitation ; l'accès par le
+// lien ; en pied, « Copier le lien » et « OK ». Textes traduits ; les gestes remontent par les fonctions de rappel.
+// `enFenetre` : dans une fenêtre qui porte déjà le titre (formats M et L).
+import { Stack, Group, Title, Text, TextInput, Select, Button, Avatar, Menu, Divider } from '@mantine/core'
+import { REGLAGES } from '../reglages.js'
+import { PictoDe } from '../pictos.jsx'
+
+const P = REGLAGES.partage
+
+/** Une personne ou une invitation : avatar, nom et adresse, et son menu à droite. */
+function Ligne({ nom, courriel, invitation, menu }) {
+  return (
+    <li className="amend-partage-ligne">
+      <Avatar name={nom} aria-hidden {...(invitation ? P.avatarInvitation : P.avatar)} />
+      <div className="amend-partage-nom">
+        <Text {...P.nom}>{nom}</Text>
+        {courriel && courriel !== nom ? <Text {...P.adresse}>{courriel}</Text> : null}
+      </div>
+      {menu}
+    </li>
+  )
+}
+
+/** Le menu d'une ligne : son déclencheur dit le rôle ; dedans, des choix, puis le geste qui retire, en rouge. */
+function MenuDeLigne({ libelle, etiquette, choix, retirer }) {
+  return (
+    <Menu>
+      <Menu.Target>
+        <Button aria-label={libelle} rightSection={<PictoDe role="deplier" />} {...P.boutonRole}>
+          {etiquette}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {choix.map((c) => (
+          <Menu.Item
+            key={c.cle}
+            leftSection={c.coche === undefined ? null : c.coche ? <PictoDe role="choisi" /> : null}
+            {...(c.coche === undefined ? {} : { role: 'menuitemradio', 'aria-checked': c.coche })}
+            onClick={c.surClic}
+          >
+            {c.libelle}
+          </Menu.Item>
+        ))}
+        {retirer ? (
+          <>
+            {choix.length ? <Menu.Divider /> : null}
+            <Menu.Item onClick={retirer.surClic} {...REGLAGES.boutonDanger}>
+              {retirer.libelle}
+            </Menu.Item>
+          </>
+        ) : null}
+      </Menu.Dropdown>
+    </Menu>
+  )
+}
 
 export function PanneauPartage({
   titre,
@@ -15,7 +66,6 @@ export function PanneauPartage({
   acces,
   invitations,
   lien,
-  adresseDuLien,
   message,
   surInviter,
   surChangerRole,
@@ -23,6 +73,8 @@ export function PanneauPartage({
   surRetirerInvitation,
   surRenvoyer,
   surChangerLien,
+  surCopierLien,
+  surFermer,
 }) {
   const soumettre = (e) => {
     e.preventDefault()
@@ -33,49 +85,93 @@ export function PanneauPartage({
   return (
     <Stack component="section" aria-label={titre}>
       {enFenetre ? null : <Title order={2}>{titre}</Title>}
-      <form onSubmit={soumettre}>
-        <Group>
-          <TextInput name="courriel" type="email" label={libelles.courriel} required />
-          <Select name="role" label={libelles.role} data={roles} defaultValue={roles[0]?.value} allowDeselect={false} />
-          <Button type="submit">{libelles.inviter}</Button>
-        </Group>
+      <form onSubmit={soumettre} className="amend-partage-invitation">
+        <TextInput name="courriel" type="email" label={libelles.courriel} required className="amend-partage-courriel" />
+        <Select
+          name="role"
+          label={libelles.role}
+          data={roles}
+          defaultValue={roles[0]?.value}
+          allowDeselect={false}
+          className="amend-partage-role"
+        />
+        <Button type="submit">{libelles.inviter}</Button>
       </form>
       {message ? <Text role="status">{message}</Text> : null}
-      <Stack component="ul">
-        {acces.map((a) => (
-          <Group component="li" key={a.cle}>
-            <Text>{a.nom}</Text>
-            <Select
-              aria-label={libelles.roleDe(a.nom)}
-              data={a.roles}
-              value={a.role}
-              allowDeselect={false}
-              onChange={(r) => surChangerRole(a.cle, r)}
-            />
-            <Button aria-label={libelles.retirerDe(a.nom)} onClick={() => surRetirer(a.cle)}>
-              {libelles.retirer}
-            </Button>
-          </Group>
-        ))}
-        {invitations.map((i) => (
-          <Group component="li" key={i.courriel}>
-            <Text>{i.texte}</Text>
-            {/* Renvoyer : seulement pour un document (une équipe n'en a pas, 18/11/2026). */}
-            {surRenvoyer ? (
-              <Button aria-label={libelles.renvoyerA(i.courriel)} onClick={() => surRenvoyer(i.courriel)}>
-                {libelles.renvoyer}
-              </Button>
-            ) : null}
-            <Button aria-label={libelles.annulerDe(i.courriel)} onClick={() => surRetirerInvitation(i.courriel)}>
-              {libelles.annuler}
-            </Button>
-          </Group>
-        ))}
-      </Stack>
-      {rolesDuLien ? (
-        <Select label={libelles.lien} data={rolesDuLien} value={lien} allowDeselect={false} onChange={surChangerLien} />
+      {invitations.length ? (
+        <section aria-label={libelles.invitations}>
+          <Text {...P.titreGroupe}>{libelles.invitations}</Text>
+          <ul className="amend-partage-liste">
+            {invitations.map((i) => (
+              <Ligne
+                key={i.courriel}
+                nom={i.courriel}
+                invitation
+                menu={
+                  <MenuDeLigne
+                    libelle={libelles.optionsInvitation(i.courriel)}
+                    etiquette={i.role}
+                    // Renvoyer : seulement pour un document (une équipe n'en a pas, 18/11/2026).
+                    choix={
+                      surRenvoyer
+                        ? [{ cle: 'renvoyer', libelle: libelles.renvoyer, surClic: () => surRenvoyer(i.courriel) }]
+                        : []
+                    }
+                    retirer={{ libelle: libelles.annuler, surClic: () => surRetirerInvitation(i.courriel) }}
+                  />
+                }
+              />
+            ))}
+          </ul>
+        </section>
       ) : null}
-      {adresseDuLien ? <TextInput label={libelles.adresseDuLien} value={adresseDuLien} readOnly /> : null}
+      <section aria-label={libelles.personnes(acces.length)}>
+        <Text {...P.titreGroupe}>{libelles.personnes(acces.length)}</Text>
+        <ul className="amend-partage-liste">
+          {acces.map((a) => (
+            <Ligne
+              key={a.cle}
+              nom={a.nom}
+              courriel={a.courriel}
+              menu={
+                <MenuDeLigne
+                  libelle={libelles.roleDe(a.nom)}
+                  etiquette={a.roles.find((r) => r.value === a.role)?.label ?? a.role}
+                  choix={a.roles.map((r) => ({
+                    cle: r.value,
+                    libelle: r.label,
+                    coche: r.value === a.role,
+                    surClic: () => r.value !== a.role && surChangerRole(a.cle, r.value),
+                  }))}
+                  retirer={{ libelle: libelles.retirer, surClic: () => surRetirer(a.cle) }}
+                />
+              }
+            />
+          ))}
+        </ul>
+      </section>
+      {rolesDuLien ? (
+        <>
+          <Divider />
+          <Select
+            label={libelles.lien}
+            data={rolesDuLien}
+            value={lien}
+            allowDeselect={false}
+            onChange={surChangerLien}
+          />
+        </>
+      ) : null}
+      {surCopierLien || surFermer ? (
+        <Group {...P.pied}>
+          {surCopierLien ? (
+            <Button leftSection={<PictoDe role="lien" />} onClick={surCopierLien} {...REGLAGES.boutonSecondaire}>
+              {libelles.copierLien}
+            </Button>
+          ) : null}
+          {surFermer ? <Button onClick={surFermer}>{libelles.ok}</Button> : null}
+        </Group>
+      ) : null}
     </Stack>
   )
 }

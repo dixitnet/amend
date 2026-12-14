@@ -49,6 +49,7 @@ import {
   IconLetterL,
   IconTextSize,
   IconCheck,
+  IconChevronDown,
   IconLetterCase,
 } from '@tabler/icons-react'
 import { REGLAGES } from './reglages.js'
@@ -111,6 +112,8 @@ const PICTOS = {
   paragraphe: IconLetterP,
   zoom: IconTextSize,
   choisi: IconCheck,
+  // Le menu d'une ligne du partage (14/12/2026), comme le chevron du rôle de Docs.
+  deplier: IconChevronDown,
   // Page d'essai du clavier (28/11/2026) : « Aa », la mise en forme, et la fermeture du clavier.
   formeDuTexte: IconLetterCase,
 }

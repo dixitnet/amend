@@ -82,6 +82,19 @@ export const REGLAGES = {
   boutonNouveau: { fullWidth: true },
   // Son propre avatar dans le bandeau : ses initiales sur le gris de Mantine (13/12/2026).
   avatarCompte: { color: 'gray' },
+  // La fenêtre de partage, au dessin de celle de Docs (Sylvain, 14/12/2026, « 1, 2, 3, 4 et 5 ok ») : titres de
+  // groupe en petit et en gris ; avatar aux initiales de Mantine (en gris pour une invitation, comme Docs) ; le nom,
+  // l'adresse dessous en plus petit et en gris ; à droite, le rôle en bouton discret avec un chevron ; en pied,
+  // « Copier le lien » et « OK » alignés à droite.
+  partage: {
+    titreGroupe: { size: 'sm', c: 'dimmed' },
+    avatar: { color: 'initials' },
+    avatarInvitation: { color: 'gray' },
+    nom: { size: 'sm' },
+    adresse: { size: 'xs', c: 'dimmed' },
+    boutonRole: { variant: 'subtle', color: 'gray' },
+    pied: { justify: 'flex-end' },
+  },
   // Le bouton d'une action qui détruit (supprimer, retirer) : rouge, comme Docs.
   boutonDanger: { color: 'red' },
   // Les messages passagers (notifications), comme les toasts de Docs : 3 s ;

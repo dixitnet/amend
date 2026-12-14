@@ -298,3 +298,41 @@
   border-color: var(--amend-version-choisie);
   box-shadow: 0 0 0 1px var(--amend-version-choisie);
 }
+
+/* réglage : css.partage.lignes */
+/* La fenêtre de partage (Sylvain, 14/12/2026, comme Docs) : la ligne d'invitation, le champ courriel sur la place
+   restante, le rôle à largeur fixe, le bouton au bout, bas alignés ; au format S (sous `sm` de Mantine, 48 em), le
+   champ sur sa ligne, le rôle et le bouton dessous. Les lignes des personnes : avatar, nom, menu à droite, centrés,
+   espacement `sm` ; listes sans puces ni retrait. */
+.amend-partage-invitation {
+  display: grid;
+  grid-template-columns: 1fr 7rem auto;
+  align-items: end;
+  gap: var(--mantine-spacing-sm);
+}
+@media (max-width: 48em) {
+  .amend-partage-invitation {
+    grid-template-columns: 1fr auto;
+  }
+  .amend-partage-courriel {
+    grid-column: 1 / -1;
+  }
+}
+.amend-partage-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.amend-partage-ligne {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.amend-partage-nom {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

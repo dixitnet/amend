@@ -172,8 +172,9 @@ for (const [taille, viewport] of Object.entries({
       await page.locator('[role=menuitem]:has(.tabler-icon-share)').click()
       await page.getByRole('dialog').waitFor()
       assert.deepEqual(
-        // Le nom de l'équipe, saisi, paraît dans l'arbre du volet « Documents ».
-        (await problemes(page, true)).filter((x) => !/Camille|Équipe d’essai/.test(x)),
+        // Le nom de l'équipe, saisi, paraît dans l'arbre du volet « Documents » ; l'adresse de
+        // chaque personne, sous son nom, depuis le 14/12/2026.
+        (await problemes(page, true)).filter((x) => !/Camille|Équipe d’essai|@dev\.amend\./.test(x)),
         [],
         'fenêtre de partage',
       )
