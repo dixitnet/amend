@@ -92,7 +92,7 @@ test('prévenir : le rechargement est confié une fois par client nouveau, et ma
 
 function annonce({ quittable = () => true } = {}) {
   const b = { annonces: [], recharges: 0, attentes: [] }
-  annoncerRechargement(() => b.recharges++, {
+  b.abandonner = annoncerRechargement(() => b.recharges++, {
     annoncer: (a) => b.annonces.push(a),
     quittable: () => quittable(),
     delai: 30_000,
@@ -138,4 +138,17 @@ test('annonce : rien de rechargé tant que la page est retenue ; l’alerte le d
   libre = true
   b.ecouler()
   assert.equal(b.recharges, 1)
+})
+
+test('annonce abandonnée (une version plus récente la remplace) : plus de relance ni de rechargement', () => {
+  let libre = false
+  const b = annonce({ quittable: () => libre })
+  b.ecouler()
+  assert.equal(b.attentes.length, 1)
+  b.abandonner()
+  libre = true
+  b.ecouler()
+  b.annonces[0].action.surClic()
+  assert.equal(b.recharges, 0)
+  assert.equal(b.annonces.length, 2, 'plus rien d’annoncé')
 })
