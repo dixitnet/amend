@@ -22,3 +22,12 @@ Docs (La Suite numérique) n'a aucun correctif de fondation (pas de `patch-packa
 ## Ce qui ferait revenir dessus
 
 Une version de `@y/y` qui corrige l'un ou l'autre ; un refus argumenté de l'amont pour 5b ; un troisième correctif envisagé (alors revoir si la somme reste « quelques lignes », ou si c'est la fondation qu'il faut requestionner).
+
+## Ajout du 14/12/2026
+
+Deux correctifs de plus (Sylvain, « 1, 3 et 4 ok »), avec un test qui échoue sans chacun et un ticket prêt pour l'amont (`docs/v2-tickets-amont.md`, n° 11 et 12) :
+
+- `@y/y`, `Renderer.js` : une correction acceptée seule emporte ce dont elle dépend (`collectDependencies`, environ 80 lignes), et la collecte ne s'arrête plus avant la partie proposée d'un élément fusionné (B10, une condition) ;
+- `@blocknote/core`, `dist/y.js` : le relevé des auteurs ignore une entrée vide (deux endroits).
+
+La condition de la section suivante est donc atteinte : la somme des correctifs de `@y/y` n'est plus « quelques lignes ». On la garde parce que le défaut touche le cœur du produit (accepter une correction) sans autre parade que « Tout accepter », et que Yjs 13 a été écarté (`docs/v2-veille.md`) ; on la réexamine à chaque version de `@y/y`, et on la retire dès que l'amont corrige.
