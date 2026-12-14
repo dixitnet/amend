@@ -151,14 +151,15 @@ test('liste des suggestions : la suppression d’un paragraphe entier n’est pa
 })
 
 test('liste des suggestions : un bloc sans texte ajouté a sa ligne ; supprimé, il n’est pas listé', () => {
-  const avec = (marque) => {
+  const avec = (marque, auteur = 'a') => {
     const editeur = BlockNoteEditor.create({ schema: schemaLivre, extensions: [YAttributionMarksExtension()] })
     editeur.replaceBlocks(editeur.document, [{ type: 'paragraph', content: 'Avant' }, { type: 'divider' }])
     let conteneur = null
     editeur.prosemirrorState.doc.descendants((n, pos) => {
       if (n.type.name === 'divider') conteneur = pos - 1
     })
-    editeur.transact((tr) => tr.addNodeMark(conteneur, editeur.pmSchema.marks[marque].create({ userIds: ['a'] })))
+    const userIds = auteur ? [auteur] : null
+    editeur.transact((tr) => tr.addNodeMark(conteneur, editeur.pmSchema.marks[marque].create({ userIds })))
     return {
       liste: listeDesSuggestions(editeur),
       conteneur,
@@ -173,4 +174,7 @@ test('liste des suggestions : un bloc sans texte ajouté a sa ligne ; supprimé,
   )
   const supprime = avec(SUPPRESSION).liste
   assert.deepEqual([supprime.length, supprime.horsListe], [0, 1])
+  // Sans auteur sur la marque ni table des auteurs : la ligne reste, auteur inconnu.
+  const anonyme = avec(AJOUT, null).liste
+  assert.deepEqual([anonyme.length, anonyme[0].auteur], [1, null])
 })
