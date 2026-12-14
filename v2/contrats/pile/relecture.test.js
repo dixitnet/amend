@@ -570,23 +570,19 @@ test('une éditrice propose à la suite du texte d’une autre ; cette autre l�
   await fermer()
 })
 
-// DÉFAUT CONNU (14/11/2026, campagne B10) : quand l'éditrice qui propose est
-// aussi l'auteure du texte voisin, « Accepter » par une autre éditrice ne fait
-// rien (la commande rend « vrai », le texte de base ne change pas) ; « Tout
-// accepter » fonctionne. Les cas voisins passent (correctrice qui propose, ou
-// texte voisin écrit par l'autre éditrice). Voir docs/v2-veille.md.
-test(
-  'une éditrice propose à la suite de son propre texte ; une autre éditrice l’accepte : le texte de base change chez la lectrice',
-  { todo: 'acceptChanges d’une plage ne s’applique pas quand le texte voisin est de la même auteure' },
-  async () => {
-    const { l, phrase, fermer } = await propositionEntreEditrices('editrice-propose-a', { texteDe: 'Paule' })
-    try {
-      await attendreTexte(l, `${phrase} Ajout.`)
-    } finally {
-      await fermer()
-    }
-  },
-)
+// B10 (14/11/2026) : quand l'éditrice qui propose est aussi l'auteure du texte
+// voisin, « Accepter » par une autre éditrice ne faisait rien : la correction
+// acceptée s'accrochait à un élément resté du côté des suggestions, et le texte
+// de base la gardait en attente. Correctif local de Yjs du 14/12/2026
+// (`correctifs/`, docs/v2-veille.md).
+test('une éditrice propose à la suite de son propre texte ; une autre éditrice l’accepte : le texte de base change chez la lectrice', async () => {
+  const { l, phrase, fermer } = await propositionEntreEditrices('editrice-propose-a', { texteDe: 'Paule' })
+  try {
+    await attendreTexte(l, `${phrase} Ajout.`)
+  } finally {
+    await fermer()
+  }
+})
 
 test('une correctrice propose ; une éditrice qui n’a pas écrit le texte l’accepte', async () => {
   const doc = docTest('correctrice-edith')

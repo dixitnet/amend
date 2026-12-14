@@ -130,3 +130,19 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   await page.getByRole('link', { name: nomDuModele }).waitFor({ state: 'detached' })
   await ctx.close()
 })
+
+test('le menu du compte ouvre l’administration dans un nouvel onglet (Sylvain, 14/12/2026)', async () => {
+  const ctx = await nav.newContext({ locale: 'fr-FR' })
+  const [nom, valeur] = (await connexion(ADMIN)).split('=')
+  await ctx.addCookies([{ name: nom, value: valeur, url: pile.url }])
+  const page = await ctx.newPage()
+  await page.goto(`${pile.url}/`)
+  await page.getByRole('button', { name: 'Compte' }).click()
+  const [onglet] = await Promise.all([
+    ctx.waitForEvent('page'),
+    page.getByRole('menuitem', { name: 'Administration' }).click(),
+  ])
+  await onglet.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
+  assert.notEqual(new URL(page.url()).hash, '#/admin', 'l’onglet de départ reste où il était')
+  await ctx.close()
+})
