@@ -19,6 +19,7 @@ import {
   nouveauDocument,
   menuDe,
   attendreMode,
+  partager,
 } from './outils.mjs'
 
 let pile, nav
@@ -47,7 +48,7 @@ test('créer un document, inviter une adresse nouvelle : elle entre d’un clic,
   const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-attente-${Date.now().toString(36)}`)
   const docId = await nouveauDocument(p)
   assert.match(docId, /^[0-9a-f-]{36}$/, 'identifiant aléatoire')
-  await p.getByRole('button', { name: 'Partager' }).click()
+  await partager(p)
   const adresse = `carla-${randomUUID().slice(0, 8)}@exemple.fr`
   await p.getByLabel('Adresse de courriel').fill(adresse)
   await p.getByLabel('Rôle', { exact: true }).first().click()
@@ -76,7 +77,7 @@ test('créer un document, inviter une adresse nouvelle : elle entre d’un clic,
 test('invitation en attente : « Renvoyer » envoie un nouveau courrier avec un nouveau lien (18/11/2026)', async () => {
   const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-renvoi-${Date.now().toString(36)}`)
   await nouveauDocument(p)
-  await p.getByRole('button', { name: 'Partager' }).click()
+  await partager(p)
   const adresse = `relance-${randomUUID().slice(0, 8)}@exemple.fr`
   await p.getByLabel('Adresse de courriel').fill(adresse)
   await p.getByRole('button', { name: 'Inviter' }).click()
@@ -92,7 +93,7 @@ test('invitation en attente : « Renvoyer » envoie un nouveau courrier avec un 
 test('lien de partage : une personne connectée qui a l’adresse entre comme lectrice ; lien fermé, plus rien', async () => {
   const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-attente-${Date.now().toString(36)}`)
   const docId = await nouveauDocument(p)
-  await p.getByRole('button', { name: 'Partager' }).click()
+  await partager(p)
   await p.getByLabel('Accès par le lien', { exact: true }).first().click()
   await p.getByRole('option', { name: 'lecteur' }).click()
   await p.getByLabel('Adresse à transmettre').waitFor()

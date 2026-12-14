@@ -21,6 +21,7 @@ import {
   nouveauDocument,
   boutonNouveau,
   panneau as panneauDe,
+  partager,
 } from './outils.mjs'
 
 let pile, nav
@@ -211,7 +212,7 @@ test('Margo occupée (429) : le message « Margo répond déjà… » s’affich
 test('lien de connexion déjà utilisé : la seconde ouverture dit que le lien n’est plus valable, sans page blanche', async () => {
   const p = await ouvrir('Paule', `t5-pannes-${Date.now().toString(36)}`)
   await nouveauDocument(p)
-  await p.getByRole('button', { name: 'Partager' }).click()
+  await partager(p)
   const adresse = `lien-${randomUUID().slice(0, 8)}@exemple.fr`
   await p.getByLabel('Adresse de courriel').fill(adresse)
   await p.getByLabel('Rôle', { exact: true }).first().click()

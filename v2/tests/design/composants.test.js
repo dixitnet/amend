@@ -396,7 +396,6 @@ function coquilleDocument(t, { droite = true, relecture = {} } = {}) {
         mention: t('document.lectureSeule'),
         terminer: { libelle: t('telephone.terminer'), surClic: rien },
         presence: { libelle: t('interface.presence'), personnes: [{ cle: 'c', nom: 'Claire Martin' }] },
-        partager: { libelle: t('document.partager'), surClic: rien },
         actions: {
           libelle: t('telephone.autresActions'),
           elements: [{ cle: 'lien', libelle: t('telephone.copierLien'), picto: 'lien', surClic: rien }],
@@ -431,7 +430,15 @@ test('coquille d’un document : bandeau, volets, alerte et texte, dans chaque l
   for (const l of LANGUES) {
     const t = creerTraducteur(l)
     const html = rendre(coquilleDocument(t))
-    for (const cle of ['document.partager']) assert.ok(html.includes(echapper(t(cle))), `${l} : ${cle}`)
+    // Barre allégée (Sylvain, 14/12/2026) : « Partager » est au menu « … », mis en avant (variante claire).
+    assert.ok(!html.includes(`>${echapper(t('document.partager'))}<`), `${l} : plus de « Partager » dans la barre`)
+    assert.match(
+      html,
+      new RegExp(
+        `data-variant="light"[^>]*aria-label="${echapper(t('telephone.autresActions'))}"|aria-label="${echapper(t('telephone.autresActions'))}"[^>]*data-variant="light"`,
+      ),
+      'le menu « … » mis en avant',
+    )
     for (const cle of [
       'telephone.planEtDocuments',
       'telephone.terminer',

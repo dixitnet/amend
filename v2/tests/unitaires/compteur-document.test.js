@@ -1,4 +1,4 @@
-// Le compteur du bandeau lit le document affiché (ProseMirror) sans le convertir en blocs (30/11/2026) :
+// Le compteur du menu « … » lit le document affiché (ProseMirror) sans le convertir en blocs (30/11/2026) :
 // il doit compter exactement comme la lecture en blocs, qui sert à Margo et au connecteur.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
