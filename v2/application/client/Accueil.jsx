@@ -6,6 +6,7 @@ import { trierDocuments } from '../../domaine/index.js'
 import { useVolets } from './volets.js'
 import { t, compteDe, boutonGauche } from './commun.js'
 import { lireDernier, useVoletDocuments } from './voletDocuments.jsx'
+import { useAlertes } from './ligneAlertes.js'
 
 /** À l'ouverture, et aux anciennes adresses de la page « Mes documents »
  * (supprimée le 10/11/2026, Sylvain) : le dernier document ouvert dans ce
@@ -15,6 +16,7 @@ export function Accueil({ config, personne }) {
   const voletDocs = useVoletDocuments(null)
   const { etroit } = useFormat()
   const volets = useVolets(etroit)
+  const alertes = useAlertes()
   const { donnees, erreur, tous } = voletDocs
   const ids = tous.map((d) => d.id)
   const dernier = lireDernier()
@@ -27,6 +29,7 @@ export function Accueil({ config, personne }) {
   if (!donnees || cible) return <EcranMessage texte={t('application.chargement')} />
   return (
     <Coquille
+      alertes={alertes}
       gaucheOuvert={volets.gauche}
       libelleRedimension={t('interface.largeurVolet')}
       bandeau={

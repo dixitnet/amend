@@ -65,12 +65,17 @@ export const REGLAGES = {
     // de `unVolet`, deux volets peuvent être ouverts ensemble.
     pointDeRupture: 'sm',
     unVolet: 'md',
-    // Ni filet sous le bandeau ni filet des volets ; les volets sur toute la hauteur, le bandeau entre
-    // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
+    // Pas de filet sous le bandeau (celui des volets : `filetVolets`, 14/12/2026) ; les volets sur toute la
+    // hauteur, le bandeau entre eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
     // Mode statique : l'AppShell tient dans son cadre, sous la ligne des alertes (14/12/2026).
     appShell: { withBorder: false, layout: 'alt', mode: 'static' },
+    // Un filet entre les volets et le texte, pas sous le bandeau (Sylvain, 14/12/2026, « + filet »).
+    filetVolets: { withBorder: true },
   },
-  // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
+  // Le menu « … » du bandeau mis en avant : la variante claire de Mantine, à la couleur principale (Sylvain,
+  // 14/12/2026, « 3b »), aux formats L, M et S.
+  boutonActions: { variant: 'light', color: 'vermillon' },
+  // Boutons secondaires (Terminer, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
   // Le menu « Nouveau » : l'action principale de l'écran, bouton plein (variante par défaut de Mantine) sur
   // toute la largeur du volet (Sylvain, 13/12/2026).
@@ -121,10 +126,6 @@ export const REGLAGES = {
     commandes: { rangee: { justify: 'space-between' }, taille: { size: 'xs' } },
     legende: { size: 'xs', c: 'dimmed' },
   },
-  // Le compteur de signes et de mots du bandeau : petit, à la couleur du texte
-  // (le gris `dimmed` de Mantine n'a pas le contraste demandé ; 12/11/2026).
-  // Seulement à partir de `lg` : plus étroit, le titre en serait coupé.
-  compteur: { size: 'sm', visibleFrom: 'lg' },
   // Le titre du bandeau du format S tient sur une ligne, coupé par « … » (décision
   // `css.telephone.bandeau` ; la prop passe par ici depuis l'audit du 16/11/2026).
   titreTelephone: { truncate: 'end' },
@@ -208,10 +209,17 @@ export const REGLAGES = {
   zoom: { paliers: [50, 100, 150], paliersS: [100, 150, 200], parDefaut: 100 },
   // Le délai, en millisecondes, au-delà duquel une connexion qui n'aboutit pas
   // est annoncée « hors ligne » (Sylvain, 13/11/2026 : 10 secondes).
-  synchro: { delaiHorsLigne: 10000 },
-  // L'alerte hors ligne, comme AlertOffline de Docs.
-  // Une ligne sur toute la largeur de la page : sans coins arrondis (14/12/2026).
-  alerteHorsLigne: { variant: 'light', color: 'orange', radius: 0 },
+  synchro: { delaiHorsLigne: 10000, delaiRechargement: 30000 },
+  // La ligne des alertes, tout en haut de la page (14/12/2026) : l'alerte claire de Mantine, comme AlertOffline
+  // de Docs, sur toute la largeur (sans coins arrondis) ; trois niveaux, info en vert, alerte en orange, urgence
+  // en rouge ; le bouton d'une alerte (« Recharger maintenant ») à sa couleur, en petit.
+  // Mince, comme l'alerte hors ligne de Docs (marge intérieure `xs`) ; bouton compact (Sylvain, 14/12/2026 :
+  // « annonces trop épaisses », « comme Docs »).
+  ligneAlertes: {
+    alerte: { variant: 'light', radius: 0, py: 'xs' },
+    niveaux: { info: { color: 'green' }, alerte: { color: 'orange' }, urgence: { color: 'red' } },
+    bouton: { size: 'compact-xs' },
+  },
   // Les pictos ajoutés aux boutons de BlockNote (exposant dans la palette,
   // table des matières dans le menu « / ») : à la taille des siens (16 px dans
   // la palette, 18 px dans le menu), au lieu des 24 px de Tabler.

@@ -8,7 +8,7 @@ import { ActionIcon, Button, Drawer, Menu, Modal, NavLink, Tabs, Text, UnstyledB
 import { PictoDe } from '../pictos.jsx'
 import { REGLAGES } from '../reglages.js'
 import { useEffect, useRef, useState } from 'react'
-import { ElementsDeMenu, EtatConnexion, PictoCompte } from './Coquille.jsx'
+import { ElementsDeMenu, EtatConnexion, LigneAlertes, PictoCompte } from './Coquille.jsx'
 import { MenuNouveau } from './VoletDocuments.jsx'
 
 /** Un tiroir à onglets, les deux de la même façon (Sylvain, 14/11/2026,
@@ -87,7 +87,7 @@ export function PageEditionS({
   surVolet,
   panneau,
   editeur,
-  alerte,
+  alertes,
 }) {
   // Clavier ouvert, Safari fait glisser la zone visible dans la page : un bandeau collé en haut de la page sortait
   // de l'écran, et le faire suivre se voyait (à-coups ; essais de Sylvain sur l'iPhone, 28/11/2026). Montage de
@@ -117,7 +117,7 @@ export function PageEditionS({
   return (
     <div className="amend-cadre-s" ref={cadre}>
       {/* La ligne des alertes, tout en haut, au-dessus du bandeau (Sylvain, 14/12/2026). */}
-      {alerte ? <div className="amend-ligne-alertes">{alerte}</div> : null}
+      <LigneAlertes alertes={alertes} />
       {enEcriture ? (
         <header className="amend-bandeau" data-connexion={connexion} data-amend-ecriture="">
           <div className="amend-bandeau-barre" ref={surEmplacementBarre} />
@@ -153,7 +153,7 @@ export function PageEditionS({
           {enModification ? <Button onClick={surTerminer}>{libelles.terminer}</Button> : null}
           <Menu onOpen={surOuvrirMenu}>
             <Menu.Target>
-              <ActionIcon aria-label={libelles.actions}>
+              <ActionIcon {...REGLAGES.boutonActions} aria-label={libelles.actions}>
                 <PictoDe role="autres" />
               </ActionIcon>
             </Menu.Target>

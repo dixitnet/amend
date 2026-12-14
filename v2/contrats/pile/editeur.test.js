@@ -19,6 +19,7 @@ import {
   NAVIGATEUR,
   choisirMode,
   panneau,
+  compteurDuMenu,
 } from './outils.mjs'
 
 const I = '\u00A0' // espace insécable
@@ -463,20 +464,21 @@ test('notes de bas de page : « /note », texte typographié, modification et re
   await page.context().close()
 })
 
-test('bandeau : signes et mots du document, ou de la sélection', async () => {
+test('menu « … » : signes et mots du document, en pied (plus dans le bandeau, Sylvain, 14/12/2026)', async () => {
   const page = await pageEcriture('compteur')
   await page.keyboard.type('Il faisait nuit sur la ville.')
-  const compteur = () =>
-    page
+  let lu = ''
+  for (const t0 = Date.now(); Date.now() - t0 < 5000 && !/29 signes/.test(lu); await attendre(200))
+    lu = await compteurDuMenu(page)
+  assert.match(lu, /^29 signes, 6 mots$/)
+  assert.equal(
+    await page
       .locator('.amend-coquille-bandeau')
       .getByText(/\d+ mots?$/)
-      .innerText()
-  for (const t0 = Date.now(); Date.now() - t0 < 5000; await attendre(200))
-    if (/29 signes/.test(await compteur().catch(() => ''))) break
-  assert.match(await compteur(), /^29 signes, 6 mots$/)
-  await page.locator('.bn-inline-content').first().dblclick()
-  await attendre(400)
-  assert.match(await compteur(), /^Sélection\s?: \d+ signes?, 1 mot$/)
+      .count(),
+    0,
+    'rien dans le bandeau',
+  )
   await page.context().close()
 })
 

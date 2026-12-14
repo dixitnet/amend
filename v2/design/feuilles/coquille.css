@@ -35,7 +35,7 @@
 }
 
 /* réglage : css.coquille.titreCliquable */
-/* Le titre se modifie d'un clic n'importe où dans sa zone, jusqu'au compteur, et non sur son seul texte,
+/* Le titre se modifie d'un clic n'importe où dans sa zone, jusqu'à la présence, et non sur son seul texte,
    comme Docs (DocTitle : toute la largeur, curseur de texte) : Sylvain, 09/12/2026, « 1a ». */
 .amend-coquille-titre > button {
   display: block;
@@ -60,7 +60,7 @@
   gap: 0;
   padding: calc(var(--mantine-spacing-xs) / 2);
   border-radius: var(--mantine-radius-md);
-  background-color: var(--mantine-color-gray-1);
+  background-color: var(--mantine-color-gray-2);
 }
 .amend-coquille-onglets > .mantine-Tabs-list {
   margin: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
@@ -81,13 +81,14 @@
 }
 
 /* réglage : css.coquille.teinte */
-/* Les volets teintés, sans filet (Sylvain, 13/12/2026, « 1A » ; écart avec Docs, dont les volets sont blancs et
-   bordés) : le gris le plus clair de Mantine (`gray.0`) ; en sombre, `dark.6`, un cran au-dessus du fond. */
+/* Les volets teintés (Sylvain, 13/12/2026, « 1A » ; écart avec Docs, dont les volets sont blancs et bordés) :
+   `gray.1` de Mantine, un cran plus soutenu que le `gray.0` du 13/12 (Sylvain, 14/12/2026 : « les différents gris
+   de fond ne sont pas assez contrastés ») ; en sombre, `dark.6`, un cran au-dessus du fond. */
 .mantine-AppShell-navbar,
 .mantine-AppShell-aside,
 .amend-cadre-s .mantine-Drawer-content,
 .amend-cadre-s .mantine-Drawer-header {
-  background-color: var(--mantine-color-gray-0);
+  background-color: var(--mantine-color-gray-1);
 }
 [data-mantine-color-scheme='dark'] .mantine-AppShell-navbar,
 [data-mantine-color-scheme='dark'] .mantine-AppShell-aside,

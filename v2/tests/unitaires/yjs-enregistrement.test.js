@@ -75,6 +75,20 @@ test('enregistrement : « en panne », pour de bon, quand une transaction ne fin
   session.fermer()
 })
 
+// `status` vaut « green » quand la connexion est établie, la première synchronisation reçue et chaque
+// modification locale confirmée par le serveur (`unconfirmedUpdates` vide ; lu dans son code, 4.0.0-rc.5).
+test('tout est enregistré : seulement quand le texte et les suggestions sont « verts » (garde du rechargement, 14/12/2026)', () => {
+  const session = ouvrir()
+  assert.equal(session.toutEstEnregistre(), false, 'pas encore connecté')
+  const vert = { connected: true, localUpdatesSynced: true, status: 'green' }
+  annoncer(session.contexte.fournisseur, vert)
+  annoncer(session.contexte.suggestions.fournisseur, { connected: true, localUpdatesSynced: false, status: 'yellow' })
+  assert.equal(session.toutEstEnregistre(), false, 'une suggestion pas encore confirmée')
+  annoncer(session.contexte.suggestions.fournisseur, vert)
+  assert.equal(session.toutEstEnregistre(), true)
+  session.fermer()
+})
+
 // Le texte d'abord (04/12/2026) : reçue avant le texte, la branche des suggestions fige l'éditeur
 // sur un document à corrections en attente (veille). Elle ne se connecte qu'une fois le texte reçu.
 test('ouverture : la branche des suggestions ne se connecte qu’après la réception du texte', () => {

@@ -16,6 +16,7 @@ import {
   panneau,
   defilerJusquEnBas,
   NAVIGATEUR,
+  compteurDuMenu,
 } from './outils.mjs'
 
 let pile, nav
@@ -194,14 +195,9 @@ test('commentaire du correcteur dans une cellule de tableau : l’ancre se pose 
   await c.context().close()
 })
 
-test('compteur du bandeau : le texte de base, sans les ajouts suggérés, avec ce qu’une suppression suggérée garde (30/11/2026)', async () => {
+test('compteur du menu « … » : le texte de base, sans les ajouts suggérés, avec ce qu’une suppression suggérée garde (30/11/2026)', async () => {
   const { p, c, fermer } = await relecture('compteur-suggestions')
-  const compteur = (page) =>
-    page
-      .locator('.amend-coquille-bandeau')
-      .getByText(/\d+ mots?$/)
-      .innerText()
-      .catch(() => '')
+  const compteur = compteurDuMenu
   const attendreCompte = async (page, motif) => {
     for (const t0 = Date.now(); Date.now() - t0 < 8000; await attendre(200))
       if (motif.test(await compteur(page))) return

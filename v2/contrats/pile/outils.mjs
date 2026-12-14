@@ -205,3 +205,23 @@ export const defilerJusquEnBas = (cible) =>
         return
       }
   })
+
+/** Le menu « … » du bandeau (« Autres actions »), où sont « Partager » et le nombre de signes et de mots depuis
+ * l'allègement de la barre (Sylvain, 14/12/2026). */
+export const menuDuBandeau = (page) => page.locator('header').getByRole('button', { name: 'Autres actions' })
+
+/** Ouvre la fenêtre de partage par le menu « … ». */
+export async function partager(page) {
+  await menuDuBandeau(page).click()
+  await page.getByRole('menuitem', { name: 'Partager' }).click()
+}
+
+/** Le nombre de signes et de mots, lu en pied du menu « … » (ouvert puis refermé). */
+export async function compteurDuMenu(page) {
+  await menuDuBandeau(page).click()
+  const pied = page.locator('.mantine-Menu-dropdown .mantine-Menu-label').getByText(/\d+ mots?$/)
+  const texte = await pied.innerText({ timeout: 5000 }).catch(() => '')
+  await page.keyboard.press('Escape')
+  await pied.waitFor({ state: 'detached' }).catch(() => {})
+  return texte
+}

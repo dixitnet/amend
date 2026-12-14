@@ -167,7 +167,9 @@ for (const [taille, viewport] of Object.entries({
     if (taille.startsWith('L')) {
       await page.goto(`${pile.url}/?langue=pseudo#${doc}`)
       await page.waitForSelector('.bn-editor')
-      await page.locator('button:has(.tabler-icon-share)').first().click()
+      // « Partager » est au menu « … » du bandeau depuis le 14/12/2026 (libellés en pseudo-langue : par les pictos).
+      await page.locator('header button:has(.tabler-icon-dots)').first().click()
+      await page.locator('[role=menuitem]:has(.tabler-icon-share)').click()
       await page.getByRole('dialog').waitFor()
       assert.deepEqual(
         // Le nom de l'équipe, saisi, paraît dans l'arbre du volet « Documents ».

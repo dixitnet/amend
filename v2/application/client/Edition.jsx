@@ -12,7 +12,6 @@ import {
   VoletRelecture,
   ListeDesFils,
   TexteDeVolet,
-  AlerteHorsLigne,
   Fenetre,
   FenetreNote,
   PanneauNotes,
@@ -52,6 +51,7 @@ import { useExport } from './useExport.jsx'
 import { exporterDocument, modeleComplet } from './exports.js'
 import { Partage } from './Partage.jsx'
 import { noterDernier, useVoletDocuments } from './voletDocuments.jsx'
+import { annoncer, retirer, garder, useAlertes } from './ligneAlertes.js'
 import { equipeDesModelesOuverts } from './Modeles.jsx'
 import {
   lireZoom,
@@ -82,14 +82,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [compteur, setCompteur] = useState(null)
   const compterAuMenu = () => setCompteur(controle.current?.compter?.() ?? null)
   const piedMenu = compteur ? t('document.compteur', compteur) : undefined
-  // Le compteur du bandeau (format L ; 12/11/2026) : la sélection s'il y
-  // en a une, sinon tout le document.
-  const [compte, setCompte] = useState(null)
-  const compteurBandeau = compte?.selection
-    ? t('document.compteurSelection', compte.selection)
-    : compte?.total
-      ? t('document.compteur', compte.total)
-      : null
   const avecSuggestions = caps.includes('suggerer')
   const moi = useMemo(() => ({ ...personne, couleur: couleurAuteur(personne.id) }), [personne])
   const session = useMemo(
@@ -694,7 +686,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           televerser={televerser}
           surNote={surNote}
           surNotes={setNotes}
-          surCompte={formatS || etroit ? undefined : setCompte}
         />
       </FiletDeLEditeur>
     </ZoneZoom>
@@ -737,21 +728,34 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
 
   // La ligne des alertes (14/12/2026), aux trois formats. Hors ligne : la même règle que le picto du bandeau
   // (pas de réseau, ou pas de connexion depuis le délai décidé), que l'onglet ait déjà été connecté ou non.
-  const alerte =
-    enregistrement === 'en-panne' ? (
-      <AlerteHorsLigne texte={t('interface.enPanne')} />
-    ) : connexion === 'deconnecte' ? (
-      <AlerteHorsLigne texte={t('interface.horsLigne')} />
-    ) : enregistrement === 'en-retard' ? (
-      <AlerteHorsLigne texte={t('interface.nonEnregistre')} />
-    ) : null
+  const alertes = useAlertes()
+  const etatDocument =
+    enregistrement === 'en-panne'
+      ? 'urgence'
+      : connexion === 'deconnecte'
+        ? 'horsLigne'
+        : enregistrement === 'en-retard'
+          ? 'retard'
+          : null
+  useEffect(() => {
+    const alerte = {
+      urgence: { niveau: 'urgence', texte: t('interface.enPanne') },
+      horsLigne: { niveau: 'alerte', picto: 'horsLigne', texte: t('interface.horsLigne') },
+      retard: { niveau: 'alerte', texte: t('interface.nonEnregistre') },
+    }[etatDocument]
+    if (!alerte) return undefined
+    annoncer('document', alerte)
+    return () => retirer('document')
+  }, [etatDocument])
+  // Une mise à jour de l'application ne recharge pas la page tant que tout n'est pas enregistré.
+  useEffect(() => garder(() => session.toutEstEnregistre()), [session])
 
   // Format S (téléphone) : la maquette validée (docs/v2-format-S.md). Comme
   // Docs sur téléphone, pas d'historique dans le menu.
   if (formatS)
     return (
       <PageEditionS
-        alerte={alerte}
+        alertes={alertes}
         titre={titreAffiche}
         surTitre={peutRenommer ? renommer : undefined}
         libelles={{
@@ -910,7 +914,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       gaucheOuvert={volets.gauche}
       droiteOuvert={volets.droite}
       libelleRedimension={t('interface.largeurVolet')}
-      alerte={alerte}
+      alertes={alertes}
       bandeau={
         <Bandeau
           voletGauche={boutonGauche(volets)}
@@ -950,19 +954,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             })),
           }}
           etat={{ libelle: t('document.etat', { etat: connexion }), connexion }}
-          partager={
-            caps.includes('inviter') ? { libelle: t('document.partager'), surClic: () => setPartage(true) } : null
-          }
           actions={{
             libelle: t('telephone.autresActions'),
             elements: actions,
-            // Le compteur reste aussi au menu « … » : le bandeau ne le montre qu'en grand écran.
+            // Signes et mots, en pied du menu, comme Docs : plus dans le bandeau (Sylvain, 14/12/2026).
             pied: piedMenu,
             surOuvrir: compterAuMenu,
           }}
           compte={compteDe(personne, config)}
-          // Au format M, le bandeau est trop étroit : le compteur reste au menu « … ».
-          compteur={etroit ? null : compteurBandeau}
           voletDroit={
             avecVoletDroit
               ? {
