@@ -32,6 +32,7 @@ test('chaque message de chaque langue se formate (pseudo-langue comprise)', () =
   const exemple = {
     id: 'essai',
     n: 2,
+    secondes: 30,
     etat: 'connecte',
     code: 'test',
     auteur: 'Carla',
@@ -120,6 +121,7 @@ test('la pseudo-langue allonge d’au moins 30 % et encadre chaque texte', () =>
       id: 'x',
       code: 'y',
       n: 2,
+      secondes: 30,
       jours: 30,
       comptes: 2,
       actifs7: 1,
@@ -351,6 +353,23 @@ test('l’icône de l’onglet reprend le dessin de référence, qui ne contient
   // apple-touch-icon.png (binaire, rendu par Chromium) n'est pas contrôlé ici.
 })
 
+test('ligne des alertes : trois niveaux, trois couleurs ; l’urgence en role="alert" ; sans alerte, rien', () => {
+  const t = creerTraducteur('fr')
+  const html = rendre(
+    h(design.LigneAlertes, {
+      alertes: [
+        { cle: 'u', niveau: 'urgence', texte: t('interface.enPanne') },
+        { cle: 'a', niveau: 'alerte', texte: t('interface.nonEnregistre') },
+        { cle: 'i', niveau: 'info', texte: t('interface.miseAJourEnAttente') },
+      ],
+    }),
+  )
+  assert.equal((html.match(/role="alert"/g) ?? []).length, 1)
+  assert.equal((html.match(/role="status"/g) ?? []).length, 2)
+  for (const c of ['red', 'orange', 'green']) assert.match(html, new RegExp(`--alert-color[^;]*${c}`), c)
+  assert.doesNotMatch(rendre(h(design.LigneAlertes, { alertes: [] })), /amend-ligne-alertes/)
+})
+
 // Étape 6b : la coquille des formats M et L (docs/v2-formats-M-L.md).
 const rien = () => {}
 function coquilleDocument(t, { droite = true, relecture = {} } = {}) {
@@ -361,7 +380,16 @@ function coquilleDocument(t, { droite = true, relecture = {} } = {}) {
       gaucheOuvert: true,
       droiteOuvert: droite,
       libelleRedimension: t('interface.largeurVolet'),
-      alerte: h(design.AlerteHorsLigne, { texte: t('interface.horsLigne') }),
+      alertes: [
+        { cle: 'document', niveau: 'alerte', picto: 'horsLigne', texte: t('interface.horsLigne') },
+        {
+          cle: 'mise-a-jour',
+          niveau: 'info',
+          picto: 'miseAJour',
+          texte: t('interface.miseAJour', { secondes: 30 }),
+          action: { libelle: t('interface.rechargerMaintenant'), surClic: rien },
+        },
+      ],
       bandeau: h(design.Bandeau, {
         voletGauche: { libelle: t('telephone.planEtDocuments'), ouvert: true, surClic: rien },
         titre: 'La gare',
@@ -416,14 +444,25 @@ test('coquille d’un document : bandeau, volets, alerte et texte, dans chaque l
       'telephone.modifications',
       'interface.margo',
       'interface.horsLigne',
+      'interface.rechargerMaintenant',
     ])
       assert.ok(html.includes(echapper(t(cle))), `${l} : ${cle}`)
+    assert.ok(html.includes(echapper(t('interface.miseAJour', { secondes: 30 }))), `${l} : annonce de la mise à jour`)
     assert.match(html, /<header[\s\S]*<h1[^>]*>La gare<\/h1>/, 'le titre du document est dans le bandeau')
     assert.doesNotMatch(html, /<nav[\s\S]*amend-picto/, 'plus de marque en tête du volet gauche (10/11/2026)')
     assert.match(html, /<aside/, 'volet droit')
     assert.match(html, /<main[\s\S]*id="editeur"/, 'le texte est dans le contenu principal')
     assert.match(html, /data-niveau="3"/, 'le niveau du titre passe au design')
     assert.match(html, /role="status"/, 'l’alerte hors ligne est annoncée')
+    // La ligne des alertes (14/12/2026) : au-dessus de la coquille, l'alerte (orange) avant l'info (verte).
+    assert.match(
+      html,
+      /amend-ligne-alertes[\s\S]*mantine-Alert[\s\S]*mantine-Alert[\s\S]*<header/,
+      'deux alertes, puis le bandeau',
+    )
+    assert.ok(
+      html.indexOf(echapper(t('interface.horsLigne'))) < html.indexOf(echapper(t('interface.rechargerMaintenant'))),
+    )
     assert.match(html, />3</, 'le nombre de suggestions sur le bouton du volet droit')
     assert.ok(html.includes(echapper(t('document.lectureSeule'))), `${l} : mention du mode`)
     assert.match(html, /data-connexion="connecte"/, 'l’état de la connexion, en attribut')

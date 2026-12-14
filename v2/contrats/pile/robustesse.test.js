@@ -91,6 +91,49 @@ test('format L, onglet jamais connecté (serveur de collaboration muet dès l’
   await p.context().close()
 })
 
+test('nouvelle version en ligne : annoncée dans la ligne des alertes, pas de rechargement tant que des modifications attendent, puis rechargement (Sylvain, 14/12/2026)', async () => {
+  const doc = docTest('maj')
+  const p = await ouvrir('Alice', doc)
+  // La page d'accueil lue par la surveillance nomme un autre client ; la page elle-même reste servie telle quelle.
+  await p.route(
+    (u) => u.pathname === '/',
+    async (route) => {
+      if (route.request().resourceType() !== 'fetch') return route.continue()
+      const r = await route.fetch()
+      route.fulfill({ response: r, body: (await r.text()).replace(/index-[\w-]+\.js/, 'index-NOUVEAU.js') })
+    },
+  )
+  const ligne = p.locator('.amend-ligne-alertes')
+  const annonce = ligne.getByText(
+    'Une nouvelle version d’amend.ink est en ligne : la page se recharge dans 30 secondes.',
+  )
+  await p.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await annonce.waitFor({ timeout: 10000 })
+  // Des modifications que le serveur n'a pas reçues : « Recharger maintenant » attend.
+  await p.evaluate(() => (window.__amendCoupe = true))
+  await p.click('.bn-editor')
+  await p.keyboard.type('Pas encore envoyé.')
+  await p.getByRole('button', { name: 'Recharger maintenant' }).click()
+  await ligne.getByText('la page se rechargera dès que vos modifications seront enregistrées').waitFor()
+  let recharge = false
+  p.on('framenavigated', (f) => f === p.mainFrame() && (recharge = true))
+  await attendre(3000)
+  assert.equal(recharge, false, 'pas de rechargement tant que des modifications attendent')
+  // Retour de la connexion : tout part, puis la page se recharge, et le texte est là.
+  await p.evaluate(() => {
+    window.__amendCoupe = false
+    window.__amendSockets.forEach((s) => s.close())
+  })
+  await p.waitForEvent('load', { timeout: 30000 })
+  await p.waitForSelector('.bn-editor')
+  await attendreTexte(p, 'Pas encore envoyé.', 15000)
+  // Une seule annonce par version : au retour sur l'onglet rechargé, rien.
+  await p.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await attendre(1500)
+  assert.equal(await ligne.count(), 0)
+  await p.context().close()
+})
+
 test('y/hub tué net en pleine frappe : rien n’est perdu après reconnexion', async () => {
   const doc = docTest('kill')
   const a = await ouvrir('Alice', doc)
