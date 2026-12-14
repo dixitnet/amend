@@ -5,7 +5,7 @@ import { messageErreur } from '../../i18n/index.js'
 import { t, envoyerJson, nomDuRole } from './commun.js'
 
 /** Le partage d'un document : accès, invitations, lien (pour qui invite). */
-export function Partage({ docId }) {
+export function Partage({ docId, surFermer }) {
   const [donnees, setDonnees] = useState(null)
   const [message, setMessage] = useState(null)
   const recharger = () =>
@@ -37,15 +37,16 @@ export function Partage({ docId }) {
         courriel: t('partage.courriel'),
         role: t('partage.role'),
         inviter: t('partage.inviter'),
+        invitations: t('partage.invitations'),
+        personnes: (n) => t('partage.personnes', { n }),
         retirer: t('partage.retirer'),
         annuler: t('partage.annuler'),
         renvoyer: t('partage.renvoyer'),
         lien: t('partage.lien'),
-        adresseDuLien: t('partage.adresseDuLien'),
+        copierLien: t('partage.copierLien'),
+        ok: t('partage.ok'),
         roleDe: (nom) => t('partage.roleDe', { nom }),
-        retirerDe: (nom) => t('partage.retirerDe', { nom }),
-        annulerDe: (courriel) => t('partage.annulerDe', { courriel }),
-        renvoyerA: (courriel) => t('partage.renvoyerA', { courriel }),
+        optionsInvitation: (courriel) => t('partage.optionsInvitation', { courriel }),
       }}
       roles={options(donnees.rolesDonnables)}
       rolesDuLien={[
@@ -57,15 +58,12 @@ export function Partage({ docId }) {
         .map((a) => ({
           cle: a.personne,
           nom: a.nom || a.courriel,
+          courriel: a.courriel,
           role: a.role,
           roles: options([...new Set([...donnees.rolesDonnables, a.role])]),
         }))}
-      invitations={donnees.invitations.map((i) => ({
-        courriel: i.courriel,
-        texte: t('partage.invite', { courriel: i.courriel, role: nomDuRole(i.role) }),
-      }))}
+      invitations={donnees.invitations.map((i) => ({ courriel: i.courriel, role: nomDuRole(i.role) }))}
       lien={donnees.lien ?? 'aucun'}
-      adresseDuLien={donnees.lien ? `${location.origin}/#${encodeURIComponent(docId)}` : null}
       message={message}
       surInviter={agir(
         (courriel, role) => envoyerJson('POST', `${base}/acces`, { courriel, role }),
@@ -82,6 +80,15 @@ export function Partage({ docId }) {
         (r, courriel) => t('partage.invitationRenvoyee', { courriel }),
       )}
       surChangerLien={agir((role) => envoyerJson('PUT', `${base}/lien`, { role: role === 'aucun' ? null : role }))}
+      // Comme « Copier le lien » de Docs : l'adresse du document, que seules les personnes qui y ont accès ouvrent.
+      surCopierLien={() => {
+        // Le même lien et les mêmes retours que « Copier le lien » du menu du document.
+        const lien = `${location.origin}/#${encodeURIComponent(docId)}`
+        Promise.resolve(navigator.clipboard?.writeText(lien) ?? Promise.reject(new Error('presse-papiers absent')))
+          .then(() => setMessage(t('telephone.lienCopie')))
+          .catch(() => setMessage(t('telephone.lienNonCopie', { lien })))
+      }}
+      surFermer={surFermer}
     />
   )
 }

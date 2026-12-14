@@ -2,6 +2,7 @@
   "identiques": [
     "application.nom",
     "admin.titre",
+    "partage.ok",
     "admin.version",
     "admin.node",
     "admin.documents",

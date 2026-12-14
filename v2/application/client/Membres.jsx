@@ -26,23 +26,22 @@ export function Membres({ vue, surChangement }) {
         courriel: t('partage.courriel'),
         role: t('partage.role'),
         inviter: t('partage.inviter'),
+        invitations: t('partage.invitations'),
+        personnes: (n) => t('partage.membres', { n }),
         retirer: t('partage.retirer'),
         annuler: t('partage.annuler'),
         roleDe: (nom) => t('partage.roleDe', { nom }),
-        retirerDe: (nom) => t('partage.retirerDe', { nom }),
-        annulerDe: (courriel) => t('partage.annulerDe', { courriel }),
+        optionsInvitation: (courriel) => t('partage.optionsInvitation', { courriel }),
       }}
       roles={options(vue.rolesDonnables)}
       acces={vue.membres.map((m) => ({
         cle: m.personne,
         nom: m.nom || m.courriel,
+        courriel: m.courriel,
         role: m.role,
         roles: options(vue.rolesDonnables),
       }))}
-      invitations={vue.invitations.map((i) => ({
-        courriel: i.courriel,
-        texte: t('partage.invite', { courriel: i.courriel, role: nomDuRoleEquipe(i.role) }),
-      }))}
+      invitations={vue.invitations.map((i) => ({ courriel: i.courriel, role: nomDuRoleEquipe(i.role) }))}
       message={message}
       surInviter={agir(
         (courriel, role) => envoyerJson('POST', `${base}/membres`, { courriel, role }),

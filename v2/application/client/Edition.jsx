@@ -892,7 +892,11 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         surVolet={setVolet}
         panneau={
           partage
-            ? { titre: t('partage.titre'), contenu: <Partage docId={docId} />, surFermer: () => setPartage(false) }
+            ? {
+                titre: t('partage.titre'),
+                contenu: <Partage docId={docId} surFermer={() => setPartage(false)} />,
+                surFermer: () => setPartage(false),
+              }
             : null
         }
         editeur={
@@ -1027,7 +1031,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           libelleFermer={t('interface.fermer')}
           surFermer={() => setPartage(false)}
         >
-          {partage ? <Partage docId={docId} /> : null}
+          {partage ? <Partage docId={docId} surFermer={() => setPartage(false)} /> : null}
         </Fenetre>
       ) : null}
     </Coquille>
