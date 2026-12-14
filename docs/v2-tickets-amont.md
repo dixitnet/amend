@@ -17,7 +17,7 @@ Chaque ticket est écrit en anglais, sur les versions installées le 11/11/2026,
 | 7   | yjs/y-prosemirror                               | les remplacements sont découpés au caractère (question, pas un défaut)                                                                                                                     | **prêt**                   | reproduit sur la démo ; captures                                                                                                                                                                  |
 | 8   | yjs/y-prosemirror                               | commentaire sur #245 : avec les suggestions affichées, la frappe directe au contact d'une suggestion s'y mêle (attribution à la mauvaise personne, suggestion effacée par un remplacement) | **à vérifier sur la démo** | reproduit dans amend.ink (montage de l'exemple `12-multi-doc-versioning` de BlockNote, `viewSuggestions` et frappe permise), essai du 12/11/2026 ; pas encore rejoué sur la démo de y-prosemirror |
 | 9   | yjs/yjs                                         | une exception pendant le nettoyage d'une transaction rend le document muet                                                                                                                 | **prêt**                   | cas minimal sans éditeur (`v2/contrats/statiques/correctifs-yjs.test.js`, second test), rc.29 et rc.30                                                                                            | 03/12/2026 |
-| 10  | yjs/yjs                                         | `DiffRenderer` : retirer une mise en forme en voyant les corrections fait perdre un caractère par marqueur à l'affichage | **prêt** (04/12/2026) |
+| 10  | yjs/yjs                                         | `DiffRenderer` : retirer une mise en forme en voyant les corrections fait perdre un caractère par marqueur à l'affichage                                                                   | **prêt** (04/12/2026)      |
 
 Non préparés, et pourquoi :
 
@@ -454,7 +454,7 @@ Dépôt : https://github.com/yjs/yjs. Constaté le 24/11/2026 (rc.29, rc.30) ; l
 
 **Corps** :
 
-````markdown
+```markdown
 ### Summary
 
 With a `DiffRenderer` over a base doc and a suggestion doc, and `suggestionMode = false`, removing a format on the suggestion doc (`applyDelta` with a retain carrying `{ bold: null }`) makes the renderer's `'change'` event carry the ids of the deleted `ContentFormat` items of the base doc. `typeApplyRendererChange` renders each of them as `delete: 1`, so the maintained `ytype.delta` cache loses one character per marker and keeps `attribution.format`, while `toDeltaDeep({ renderer })` is correct.
@@ -470,4 +470,69 @@ In an editor bound to the rendered delta, one letter disappears at each edge of 
 ### Reproduction
 
 Yjs alone, no editor. (À joindre au dépôt du ticket : le script minimal tiré du dernier test de `v2/tests/unitaires/correctif-forme.test.js` ; le dépôt d'amend.ink est privé.)
+```
+
+---
+
+## 11. Yjs 14 : `DiffRenderer.acceptChanges`, une correction acceptée seule reste en attente dans le document de base
+
+Dépôt : https://github.com/yjs/yjs. Constaté le 14/12/2026 (rc.29 ; code identique en rc.30). Chez nous : correctif local `v2/correctifs/@y+y+14.0.0-rc.29.patch` (`collectDependencies`, et une condition dans `collectSuggestedChanges`), tests `v2/contrats/statiques/correctifs-yjs.test.js` (3ᵉ à 5ᵉ).
+
+**Titre** : `DiffRenderer.acceptChanges: accepted items whose origin only exists in the suggestion doc stay pending in the base doc`
+
+**Corps** :
+
+````markdown
+### Summary
+
+`acceptChanges(start, end)` writes the collected inserts to the base doc, but not the items they depend on (`origin`, `rightOrigin`, parent) when these only exist in the suggestion doc. The update then stays in `store.pendingStructs` of the base doc: nothing is applied, and every later update from the same clients is blocked behind it. `acceptAllChanges` works.
+
+Two cases seen in practice:
+
+1. the accepted text is anchored to a format marker added in the suggestion doc (for instance a comment mark set while suggesting), or to content inserted and deleted while suggesting, which is not adjacent;
+2. the suggestion follows content of the same client already in the base doc: both are merged in one item, and the item loop breaks on the unattributed head of that item (`foundEndItem` is already true) before reaching the suggested part.
+
+### Versions
+
+`@y/y` 14.0.0-rc.29 and rc.30.
+
+### Reproduction
+
+```js
+const base = new Y.Doc()
+const p = new Y.Node('p')
+base.get('doc').insert(0, [p])
+p.insert(0, 'ab')
+const sugg = new Y.Doc({ isSuggestionDoc: true })
+Y.applyUpdate(sugg, Y.encodeStateAsUpdate(base))
+const r = Y.createDiffRenderer(base, sugg)
+const q = sugg.get('doc').get(0)
+q.format(0, 1, { comment: { id: 'c1' } })
+q.insert(1, 'Z')
+// accept Z only
+let z
+for (let i = q._start; i; i = i.right) if (!i.deleted && i.content.str === 'Z') z = i
+r.acceptChanges(z.id, z.id)
+base.get('doc').get(0).toString() // '<p>ab</p>', and base.store.pendingStructs is set
+```
+
+Case 2: same set-up, then `sugg.clientID = base.clientID; q.insert(2, 'Z')` (one item `abZ`), accept the id of `Z`: nothing happens.
+
+### Suggested fix
+
+After `collectSuggestedChanges`, add the missing dependencies transitively (a dependency deleted in the suggestion doc is sent as insert + delete; an opening format marker is sent with its closing one), including those of the structs already pending in the base doc. In the item loop, only break on an unattributed slice that lies after `end`.
 ````
+
+---
+
+## 12. BlockNote 0.57 : le relevé des auteurs plante sur une entrée vide d'une marque `y-attributed-attrs`
+
+Dépôt : https://github.com/TypeCellOS/BlockNote. Constaté le 14/12/2026. Chez nous : correctif local `v2/correctifs/@blocknote+core+0.57.0.patch`, test `v2/contrats/statiques/correctifs-blocknote.test.js`.
+
+**Titre** : `Attribution extension: "Cannot read properties of null (reading 'userIds')" on an empty change entry of y-attributed-attrs`
+
+**Corps** :
+
+```markdown
+In `@blocknote/core` 0.57.0 (`dist/y.js`), the user ids of a `y-attributed-attrs` mark are read with `Object.values(changes).flatMap((e) => e.userIds)`, in the attribution plugin's `apply` and in the mark view. A `null` entry in `changes` (seen after a partial `applySuggestion` with Yjs 14) throws, which aborts the transaction. Suggested fix: `flatMap((e) => e?.userIds ?? [])`.
+```

@@ -77,7 +77,8 @@ export function compteDe(personne, config) {
               cle: 'admin',
               libelle: t('admin.titre'),
               picto: 'administration',
-              surClic: () => (location.hash = '#/admin'),
+              // Dans un nouvel onglet (Sylvain, 14/12/2026) : le document en cours reste ouvert.
+              surClic: () => window.open(`${location.origin}${location.pathname}#/admin`, '_blank', 'noopener'),
             },
           ]
         : []),

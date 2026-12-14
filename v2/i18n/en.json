@@ -164,7 +164,8 @@
     "invisibles": "Some corrections are not shown in the list (a paragraph deletion, for instance): “Accept all” and “Reject all” still handle them.",
     "note": "{auteur} edits a footnote: “{apres}”",
     "ajoutNote": "{auteur} adds a footnote: “{apres}”",
-    "suppressionNote": "{auteur} deletes a footnote: “{avant}”"
+    "suppressionNote": "{auteur} deletes a footnote: “{avant}”",
+    "ajoutObjet": "{auteur} adds {objet, select, image {an image} divider {a divider} pageBreak {a page break} tableDesMatieres {a table of contents} other {an element}}"
   },
   "roles": {
     "lecteur": "reader",
