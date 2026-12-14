@@ -1,0 +1,26 @@
+diff --git a/node_modules/@blocknote/core/dist/y.js b/node_modules/@blocknote/core/dist/y.js
+index 0b1ad1e..e96d034 100644
+--- a/node_modules/@blocknote/core/dist/y.js
++++ b/node_modules/@blocknote/core/dist/y.js
+@@ -23,8 +23,11 @@ function ye(e) {
+ 	let t = e.attrs.format ?? {};
+ 	return Object.fromEntries(Object.entries(t).filter(([t]) => !(e.type.schema.marks[_e(t)]?.spec.group ?? "").split(" ").includes(r)));
+ }
++// amend.ink (correctif local, docs/v2-veille.md, 14/12/2026) : une entrée vide dans les changements
++// d'une marque `y-attributed-attrs` (vue après une acceptation partielle) faisait planter le relevé
++// des auteurs, et avec lui la transaction : on l'ignore.
+ function k(e) {
+-	return e.type.name === "y-attributed-attrs" ? [...new Set(Object.values(O(e)).flatMap((e) => e.userIds))] : e.attrs.userIds ?? [];
++	return e.type.name === "y-attributed-attrs" ? [...new Set(Object.values(O(e)).flatMap((e) => e?.userIds ?? []))] : e.attrs.userIds ?? [];
+ }
+ var A = (e, t) => ({ mark: n, inline: r }) => {
+ 	let i = t?.editor, a = O(n), { id: l, ...u } = a, d = r ? a : u, f = e === "modification" ? ye(n) : void 0;
+@@ -35,7 +38,7 @@ var A = (e, t) => ({ mark: n, inline: r }) => {
+ 			contentDOM: e
+ 		};
+ 	}
+-	let p = e === "attrs" ? [...new Set(Object.values(d).flatMap((e) => e.userIds))] : f ? [...new Set(Object.values(f).flat())] : k(n), m = e === "insert" ? "ins" : e === "delete" ? "del" : r ? "span" : "div", h = document.createElement(m);
++	let p = e === "attrs" ? [...new Set(Object.values(d).flatMap((e) => e?.userIds ?? []))] : f ? [...new Set(Object.values(f).flat())] : k(n), m = e === "insert" ? "ins" : e === "delete" ? "del" : r ? "span" : "div", h = document.createElement(m);
+ 	Object.assign(h.dataset, {
+ 		userIds: JSON.stringify(p),
+ 		inline: String(r)

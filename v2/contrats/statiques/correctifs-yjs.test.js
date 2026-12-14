@@ -71,3 +71,66 @@ test('Yjs : une exception pendant le nettoyage d’une transaction ne rend pas l
   d.get('x').insert(0, 'b')
   assert.ok(emises > avant, 'l’écriture suivante est émise')
 })
+
+/** Un texte de base, son document de suggestions et l'afficheur qui les relie. */
+function proposer() {
+  const base = new Y.Doc()
+  const p = new Y.Node('p')
+  base.get('doc').insert(0, [p])
+  p.insert(0, 'ab')
+  const sugg = new Y.Doc({ isSuggestionDoc: true })
+  Y.applyUpdate(sugg, Y.encodeStateAsUpdate(base))
+  const rendu = Y.createDiffRenderer(base, sugg)
+  const q = sugg.get('doc').get(0)
+  const element = (texte) => {
+    for (let i = q._start; i; i = i.right) if (!i.deleted && i.content.str === texte) return i
+  }
+  return { base, sugg, rendu, q, element, texte: () => base.get('doc').get(0).toString() }
+}
+
+// Corrections qu'on ne peut pas accepter (« PP Jardin », 14/12/2026) : accepter une
+// correction seule n'envoie pas au texte de base ce à quoi elle s'accroche (ici la
+// fin d'un commentaire posé pendant la proposition) ; la mise à jour reste en
+// attente, invisible, et bloque les suivantes. Correctif de notre main, à proposer
+// en amont : `collectDependencies` dans `Renderer.js`.
+test('Yjs : accepter une correction accrochée à un commentaire proposé l’intègre au texte', () => {
+  const { base, rendu, q, element, texte } = proposer()
+  q.format(0, 1, { comment: { id: 'c1' } })
+  q.insert(1, 'Z')
+  const z = element('Z')
+  rendu.acceptChanges(z.id, z.id)
+  assert.equal(base.store.pendingStructs, null, 'rien en attente')
+  assert.equal(texte(), '<p>aZb</p>', 'la frappe acceptée, le commentaire reste proposé')
+})
+
+test('Yjs : une acceptation débloque ce qui attend déjà dans le texte de base', () => {
+  const { base, sugg, rendu, q, element, texte } = proposer()
+  q.format(0, 1, { comment: { id: 'c1' } })
+  q.insert(1, 'Z')
+  q.insert(3, 'W')
+  // Ce qu'a laissé une acceptation sans le correctif : « Z » seul, en attente.
+  const z = element('Z')
+  const ids = Y.createIdSet()
+  ids.add(z.id.client, z.id.clock, 1)
+  Y.applyUpdate(base, Y.intersectUpdateWithContentIds(Y.encodeStateAsUpdate(sugg), Y.createContentIds(ids)))
+  assert.notEqual(base.store.pendingStructs, null, 'le cas de départ : « Z » en attente')
+  const w = element('W')
+  rendu.acceptChanges(w.id, w.id)
+  assert.equal(base.store.pendingStructs, null, 'plus rien en attente')
+  assert.equal(texte(), '<p>aZbW</p>')
+})
+
+// B10 (14/11/2026) : la proposition suit un texte du même auteur (même identifiant
+// Yjs), fusionné avec lui en un seul élément ; la collecte s'arrêtait sur la partie
+// déjà acceptée, au début de cet élément, et n'envoyait rien. Correctif de notre
+// main : `collectSuggestedChanges`, `Renderer.js`.
+test('Yjs : accepter une proposition fusionnée avec le texte de son auteur l’intègre au texte', () => {
+  const { base, sugg, rendu, q, texte } = proposer()
+  sugg.clientID = base.clientID // la même personne : son texte, puis sa proposition
+  q.insert(2, 'Z')
+  const e = q._start
+  assert.equal(e.content.str, 'abZ', 'le cas : un seul élément')
+  const z = Y.createID(e.id.client, e.id.clock + 2)
+  rendu.acceptChanges(z, z)
+  assert.equal(texte(), '<p>abZ</p>')
+})

@@ -56,6 +56,142 @@ index 48bfd8d..797e07a 100644
          }
        }
      }
+diff --git a/node_modules/@y/y/src/utils/Renderer.js b/node_modules/@y/y/src/utils/Renderer.js
+index 09db519..a60d138 100644
+--- a/node_modules/@y/y/src/utils/Renderer.js
++++ b/node_modules/@y/y/src/utils/Renderer.js
+@@ -1,12 +1,14 @@
+ import { ObservableV2 } from 'lib0/observable'
+ import * as encoding from 'lib0/encoding'
+ 
+-import { getItemCleanStart } from './transaction-helpers.js'
++import { getItemCleanStart, findIndexSS } from './transaction-helpers.js'
+ import { diffIdSet, createInsertSetFromStructStore, createDeleteSetFromStructStore, insertIntoIdSet, mergeIdSets, intersectSets, createIdSet, createIdSetFromIdMap, writeIdSet, createIdMapFromIdSet, insertIntoIdMap, diffIdMap, createIdMap, mergeIdMaps, intersectMaps, createMaybeAttrRange, createContentAttribute } from './ids.js'
+ import { ContentDeleted, ContentFormat, ContentType } from '../structs/Item.js'
+ import { createID } from './ID.js'
+ import { writeStructsFromIdSet } from './encoding-helpers.js'
+ import { applyUpdate, encodeStateAsUpdate } from './encoding.js'
++import { decodeUpdateV2 } from './updates.js'
++import { Skip } from '../structs/Skip.js'
+ import { UpdateEncoderV1 } from './UpdateEncoder.js'
+ import { transact } from './Transaction.js'
+ import { UndoManager, StackItem } from './UndoManager.js'
+@@ -246,6 +248,95 @@ const collectSubtree = (type, inserts, deletes) => {
+   }
+ }
+ 
++/**
++ * amend.ink (correctif local, docs/v2-veille.md, 14/12/2026) : un changement accepté seul n'est
++ * intégré par le document de base que si tout ce à quoi il s'accroche (`origin`, `rightOrigin`,
++ * parent) y est déjà. Ces attaches peuvent n'exister que dans le document des suggestions : un
++ * fragment tapé puis effacé pendant la proposition, une marque (commentaire) posée en même temps,
++ * un bloc proposé juste avant. Sans elles, la mise à jour reste en attente dans le document de
++ * base, invisible, et bloque les suivantes. On les ajoute donc, de proche en proche, ainsi que
++ * celles de ce qui attend déjà dans le document de base (pour le débloquer). Une attache effacée
++ * part effacée (aucun effet visible).
++ *
++ * @param {import('./StructStore.js').StructStore} store
++ * @param {ID} id
++ */
++const hasStruct = (store, id) => {
++  const structs = store.clients.get(id.client)
++  if (structs == null || structs.length === 0) return false
++  const last = structs[structs.length - 1]
++  if (id.clock < structs[0].id.clock || id.clock >= last.id.clock + last.length) return false
++  return !(structs[findIndexSS(structs, id.clock)] instanceof Skip)
++}
++
++/**
++ * @param {DiffRenderer} renderer
++ * @param {IdSet} inserts
++ * @param {IdSet} deletes
++ */
++const collectDependencies = (renderer, inserts, deletes) => {
++  const nextStore = renderer._nextDoc.store
++  const prevStore = renderer._prevDoc.store
++  const pending = createIdSet()
++  /**
++   * @type {Array<ID>}
++   */
++  const deps = []
++  /**
++   * @param {any} s
++   */
++  const depsOf = s => {
++    if (s.origin != null) deps.push(s.origin)
++    if (s.rightOrigin != null) deps.push(s.rightOrigin)
++    const p = s.parent
++    if (p != null && typeof p !== 'string') {
++      const pid = p._item !== undefined ? (p._item && p._item.id) : (p.client != null ? p : null)
++      if (pid != null) deps.push(pid)
++    }
++  }
++  inserts.clients.forEach((ranges, client) => {
++    const structs = nextStore.clients.get(client)
++    if (structs == null) return
++    for (const r of ranges.getIds()) {
++      const last = structs[structs.length - 1]
++      if (r.clock >= last.id.clock + last.length) continue
++      let i = findIndexSS(structs, r.clock)
++      if (structs[i].id.clock < r.clock) deps.push(createID(client, r.clock - 1))
++      for (; i < structs.length && structs[i].id.clock < r.clock + r.len; i++) depsOf(structs[i])
++    }
++  })
++  if (prevStore.pendingStructs != null) {
++    for (const s of decodeUpdateV2(prevStore.pendingStructs.update).structs) {
++      pending.add(s.id.client, s.id.clock, s.length)
++      depsOf(s)
++    }
++  }
++  while (deps.length > 0) {
++    const d = /** @type {ID} */ (deps.pop())
++    if (hasStruct(prevStore, d) || inserts.has(d.client, d.clock) || pending.has(d.client, d.clock)) continue
++    if (!hasStruct(nextStore, d)) continue
++    const structs = /** @type {Array<any>} */ (nextStore.clients.get(d.client))
++    const s = structs[findIndexSS(structs, d.clock)]
++    inserts.add(s.id.client, s.id.clock, s.length)
++    if (s.deleted) {
++      deletes.add(s.id.client, s.id.clock, s.length)
++    }
++    depsOf(s)
++    if (!s.deleted && s.content instanceof ContentType) {
++      collectSubtree(s.content.type, inserts, deletes)
++    }
++    if (!s.deleted && s.content instanceof ContentFormat && s.content.value != null) {
++      // a format that opens must close where it was suggested
++      for (let r = s.right; r != null; r = r.right) {
++        if (!r.deleted && r.content instanceof ContentFormat && r.content.key === s.content.key) {
++          deps.push(r.id)
++          break
++        }
++      }
++    }
++  }
++}
++
+ /**
+  * @param {Transaction?} tr - only specify this if you want to fill the content of deleted content
+  * @param {DiffRenderer} renderer
+@@ -333,7 +424,10 @@ const collectSuggestedChanges = (tr, renderer, start, end, collectAll) => {
+           if (collectAll && item.content instanceof ContentType) {
+             collectSubtree(item.content.type, inserts, deletes)
+           }
+-        } else if (foundEndItem && openedCollectedFormats.size === 0) {
++        } else if (foundEndItem && openedCollectedFormats.size === 0 && (item !== endItem || end == null || s.clock > end.clock)) {
++          // amend.ink (correctif local, docs/v2-veille.md, 14/12/2026) : dans l'élément de fin, une
++          // partie non proposée peut précéder la partie proposée (même auteur, éléments fusionnés) ;
++          // on ne s'arrête qu'après la fin demandée.
+           // eslint-disable-next-line
+           break itemLoop
+         }
+@@ -505,6 +599,7 @@ export class DiffRenderer extends ObservableV2 {
+    */
+   acceptChanges (start, end = start) {
+     const { inserts, deletes } = collectSuggestedChanges(null, this, start, end, true)
++    collectDependencies(this, inserts, deletes) // amend.ink (correctif local)
+     const encoder = new UpdateEncoderV1()
+     writeStructsFromIdSet(encoder, this._nextDoc.store, inserts)
+     writeIdSet(encoder, deletes)
 diff --git a/node_modules/@y/y/src/utils/Transaction.js b/node_modules/@y/y/src/utils/Transaction.js
 index c9ad82f..2b6cc72 100644
 --- a/node_modules/@y/y/src/utils/Transaction.js
