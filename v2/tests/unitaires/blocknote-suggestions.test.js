@@ -149,3 +149,28 @@ test('liste des suggestions : la suppression d’un paragraphe entier n’est pa
   const texteSeul = listeDesSuggestions(monter('Un chat noir', [[SUPPRESSION, 0, 12, 'a']]))
   assert.deepEqual([texteSeul.length, texteSeul.horsListe], [1, 0])
 })
+
+test('liste des suggestions : un bloc sans texte ajouté a sa ligne ; supprimé, il n’est pas listé', () => {
+  const avec = (marque) => {
+    const editeur = BlockNoteEditor.create({ schema: schemaLivre, extensions: [YAttributionMarksExtension()] })
+    editeur.replaceBlocks(editeur.document, [{ type: 'paragraph', content: 'Avant' }, { type: 'divider' }])
+    let conteneur = null
+    editeur.prosemirrorState.doc.descendants((n, pos) => {
+      if (n.type.name === 'divider') conteneur = pos - 1
+    })
+    editeur.transact((tr) => tr.addNodeMark(conteneur, editeur.pmSchema.marks[marque].create({ userIds: ['a'] })))
+    return {
+      liste: listeDesSuggestions(editeur),
+      conteneur,
+      taille: editeur.prosemirrorState.doc.nodeAt(conteneur).nodeSize,
+    }
+  }
+  const { liste, conteneur, taille } = avec(AJOUT)
+  assert.equal(liste.length, 1)
+  assert.deepEqual(
+    [liste[0].type, liste[0].objet, liste[0].auteur, liste[0].plage],
+    ['ajout', 'divider', 'a', { debut: conteneur, fin: conteneur + taille }],
+  )
+  const supprime = avec(SUPPRESSION).liste
+  assert.deepEqual([supprime.length, supprime.horsListe], [0, 1])
+})

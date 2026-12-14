@@ -163,9 +163,10 @@ function auteurDuNoeud(auteurs, vue, noeud, position, type) {
  * « eau » barré, « lanc » ajouté) : veille.
  * @param {object} editeur
  * @param {object | null} [auteurs] la table des auteurs de y/hub (`suivreAuteurs`)
- * @returns {Array<{ type: 'ajout' | 'suppression' | 'remplacement' | 'note', auteur: string | null, avant: string, apres: string, note?: boolean, debut: number, fin: number, plage: { debut: number, fin: number } }>}
+ * @returns {Array<{ type: 'ajout' | 'suppression' | 'remplacement' | 'note', auteur: string | null, avant: string, apres: string, note?: boolean, objet?: string, debut: number, fin: number, plage: { debut: number, fin: number } }>}
  *   `note` : la ligne est une note de bas de page (ajoutée, supprimée, ou son texte
- *   modifié pour le type `note`), et `avant` / `apres` sont son texte
+ *   modifié pour le type `note`), et `avant` / `apres` sont son texte ; `objet` : la
+ *   ligne est un bloc sans texte (son type : `image`, `divider`, `pageBreak`…)
  */
 export function listeDesSuggestions(editeur, auteurs = null) {
   const vue = editeur.prosemirrorView
@@ -174,7 +175,31 @@ export function listeDesSuggestions(editeur, auteurs = null) {
     const morceaux = []
     // Les notes dont le texte est proposé : une ligne chacune (« modifie une note »).
     const notesModifiees = []
+    // Les blocs sans texte proposés (image, séparateur, saut de page…) : une ligne chacun
+    // (14/12/2026 ; sans elle, une image ajoutée en correction n'avait pas de carte).
+    const objets = []
+    const marqueDe = (x) => x?.marks.find((m) => m.type.name === INSERTION || m.type.name === SUPPRESSION)
     tr.doc.descendants((n, pos) => {
+      if (n.isBlock && n.isLeaf) {
+        const $p = tr.doc.resolve(pos)
+        const m = marqueDe(n) ?? marqueDe($p.parent)
+        if (m && $p.depth > 0) {
+          const type = m.type.name === INSERTION ? 'ajout' : 'suppression'
+          objets.push({
+            type,
+            objet: n.type.name,
+            auteur: m.attrs.userIds?.[0] ?? auteurDuNoeud(auteurs, vue, n, () => $p, type),
+            avant: '',
+            apres: '',
+            debut: pos,
+            fin: pos + n.nodeSize,
+            plage: { debut: $p.before(), fin: $p.after() },
+            // Comme pour un paragraphe : la suppression d'un bloc entier n'est pas listée.
+            ...(type === 'suppression' ? { horsListe: true } : {}),
+          })
+        }
+        return
+      }
       const estNote = n.type.name === NOTE
       if (!n.isText && !estNote) return
       const insereOuSupprime = n.marks.some((x) => x.type.name === INSERTION || x.type.name === SUPPRESSION)
@@ -269,7 +294,7 @@ export function listeDesSuggestions(editeur, auteurs = null) {
         ...(entier && type === 'suppression' ? { horsListe: true } : {}),
       }
     })
-    const toutes = [...lignes, ...notesModifiees].sort((a, b) => a.debut - b.debut)
+    const toutes = [...lignes, ...notesModifiees, ...objets].sort((a, b) => a.debut - b.debut)
     const liste = toutes.filter((s) => !s.horsListe)
     // Le nombre de corrections écartées, pour que l'application le dise (champ non énumérable :
     // la liste reste un tableau de lignes).

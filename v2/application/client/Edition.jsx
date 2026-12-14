@@ -285,6 +285,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     const auteur = noms[s.auteur] ?? t('suggestions.auteurInconnu')
     const v = { auteur, avant: s.avant.trim(), apres: s.apres.trim() }
     // Une note de bas de page : son texte modifié, ou la note ajoutée, supprimée.
+    if (s.objet) return t('suggestions.ajoutObjet', { auteur, objet: s.objet })
     if (s.type === 'note') return t('suggestions.note', v)
     if (s.note && s.type === 'ajout') return t('suggestions.ajoutNote', v)
     if (s.note && s.type === 'suppression') return t('suggestions.suppressionNote', v)
