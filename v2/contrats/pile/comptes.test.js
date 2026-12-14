@@ -83,10 +83,34 @@ test('invitation en attente : « Renvoyer » envoie un nouveau courrier avec un 
   await p.getByRole('button', { name: 'Inviter' }).click()
   await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor()
   const premier = await lienPour(adresse)
-  await p.getByRole('button', { name: `Renvoyer l’invitation à ${adresse}` }).click()
+  // Dans le menu de la ligne, comme dans Docs (Sylvain, 14/12/2026).
+  await p.getByRole('button', { name: `Invitation de ${adresse}` }).click()
+  await p.getByRole('menuitem', { name: 'Renvoyer l’invitation' }).click()
   await p.getByText(`Invitation renvoyée à ${adresse}.`).waitFor()
   for (const t0 = Date.now(); Date.now() - t0 < 8000 && (await lienPour(adresse)) === premier; await attendre(200));
   assert.notEqual(await lienPour(adresse), premier, 'un nouveau lien est parti')
+  await p.context().close()
+})
+
+test('fenêtre de partage (14/12/2026) : « Annuler l’invitation » au bas du menu de la ligne ; « OK » ferme la fenêtre', async () => {
+  const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-annule-${Date.now().toString(36)}`)
+  await nouveauDocument(p)
+  await partager(p)
+  const adresse = `annule-${randomUUID().slice(0, 8)}@exemple.fr`
+  await p.getByLabel('Adresse de courriel').fill(adresse)
+  await p.getByRole('button', { name: 'Inviter' }).click()
+  await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor()
+  await p.getByText('Invitations en attente').waitFor()
+  await p.getByRole('button', { name: `Invitation de ${adresse}` }).click()
+  await p.getByRole('menuitem', { name: 'Annuler l’invitation' }).waitFor()
+  const options = await p.getByRole('menuitem').allInnerTexts()
+  assert.equal(options.at(-1).trim(), 'Annuler l’invitation', 'dernière option du menu')
+  await p.getByRole('menuitem', { name: 'Annuler l’invitation' }).click()
+  await p.getByRole('button', { name: `Invitation de ${adresse}` }).waitFor({ state: 'detached' })
+  assert.equal(await p.getByText('Invitations en attente').count(), 0, 'le groupe disparaît')
+  await p.getByRole('button', { name: 'Copier le lien' }).waitFor()
+  await p.getByRole('button', { name: 'OK', exact: true }).click()
+  await p.getByRole('dialog').waitFor({ state: 'detached' })
   await p.context().close()
 })
 
@@ -96,7 +120,10 @@ test('lien de partage : une personne connectée qui a l’adresse entre comme le
   await partager(p)
   await p.getByLabel('Accès par le lien', { exact: true }).first().click()
   await p.getByRole('option', { name: 'lecteur' }).click()
-  await p.getByLabel('Adresse à transmettre').waitFor()
+  // La valeur affichée est celle que le serveur rend après l'enregistrement.
+  const lien = p.getByLabel('Accès par le lien', { exact: true }).first()
+  for (const t0 = Date.now(); Date.now() - t0 < 8000 && (await lien.inputValue()) !== 'lecteur'; await attendre(200));
+  assert.equal(await lien.inputValue(), 'lecteur')
 
   const ctx = await nav.newContext({ locale: 'fr-FR' })
   const l = await ctx.newPage()
