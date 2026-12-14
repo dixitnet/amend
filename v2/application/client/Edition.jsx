@@ -12,7 +12,6 @@ import {
   VoletRelecture,
   ListeDesFils,
   TexteDeVolet,
-  AlerteHorsLigne,
   Fenetre,
   FenetreNote,
   PanneauNotes,
@@ -52,6 +51,7 @@ import { useExport } from './useExport.jsx'
 import { exporterDocument, modeleComplet } from './exports.js'
 import { Partage } from './Partage.jsx'
 import { noterDernier, useVoletDocuments } from './voletDocuments.jsx'
+import { annoncer, retirer, garder, useAlertes } from './ligneAlertes.js'
 import { equipeDesModelesOuverts } from './Modeles.jsx'
 import {
   lireZoom,
@@ -737,21 +737,34 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
 
   // La ligne des alertes (14/12/2026), aux trois formats. Hors ligne : la même règle que le picto du bandeau
   // (pas de réseau, ou pas de connexion depuis le délai décidé), que l'onglet ait déjà été connecté ou non.
-  const alerte =
-    enregistrement === 'en-panne' ? (
-      <AlerteHorsLigne texte={t('interface.enPanne')} />
-    ) : connexion === 'deconnecte' ? (
-      <AlerteHorsLigne texte={t('interface.horsLigne')} />
-    ) : enregistrement === 'en-retard' ? (
-      <AlerteHorsLigne texte={t('interface.nonEnregistre')} />
-    ) : null
+  const alertes = useAlertes()
+  const etatDocument =
+    enregistrement === 'en-panne'
+      ? 'urgence'
+      : connexion === 'deconnecte'
+        ? 'horsLigne'
+        : enregistrement === 'en-retard'
+          ? 'retard'
+          : null
+  useEffect(() => {
+    const alerte = {
+      urgence: { niveau: 'urgence', texte: t('interface.enPanne') },
+      horsLigne: { niveau: 'alerte', picto: 'horsLigne', texte: t('interface.horsLigne') },
+      retard: { niveau: 'alerte', texte: t('interface.nonEnregistre') },
+    }[etatDocument]
+    if (!alerte) return undefined
+    annoncer('document', alerte)
+    return () => retirer('document')
+  }, [etatDocument])
+  // Une mise à jour de l'application ne recharge pas la page tant que tout n'est pas enregistré.
+  useEffect(() => garder(() => session.toutEstEnregistre()), [session])
 
   // Format S (téléphone) : la maquette validée (docs/v2-format-S.md). Comme
   // Docs sur téléphone, pas d'historique dans le menu.
   if (formatS)
     return (
       <PageEditionS
-        alerte={alerte}
+        alertes={alertes}
         titre={titreAffiche}
         surTitre={peutRenommer ? renommer : undefined}
         libelles={{
@@ -910,7 +923,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       gaucheOuvert={volets.gauche}
       droiteOuvert={volets.droite}
       libelleRedimension={t('interface.largeurVolet')}
-      alerte={alerte}
+      alertes={alertes}
       bandeau={
         <Bandeau
           voletGauche={boutonGauche(volets)}

@@ -152,6 +152,12 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
         fournisseurs.forEach((x) => x.off('sync-status', dire))
       }
     },
+    /** Vrai si tout ce qui a été écrit dans cet onglet est confirmé par le serveur (texte et suggestions,
+     * connexion établie et première synchronisation reçue : l'état « vert » de `@y/websocket`). Sert à ne pas
+     * recharger la page au mauvais moment (14/12/2026). */
+    toutEstEnregistre() {
+      return [fournisseur, sugg?.fournisseur].filter(Boolean).every((x) => x.syncStatus.status === 'green')
+    },
     /** Rappelé avec les autres personnes présentes sur le document
      * (`[{ cle, nom }]`, une fois chacune même ouverte deux fois, d'après
      * l'identifiant de la personne que publie la présence). */

@@ -1,7 +1,7 @@
 // L'aiguillage des écrans d'après l'adresse (couche application technique ;
 // tout l'affichage est délégué à la couche design, tous les textes à v2/i18n/).
 import { useEffect, useState } from 'react'
-import { EcranMessage, EcranConnexion } from '../../design/index.js'
+import { EcranMessage, EcranConnexion, LigneAlertes } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
 import { identifiantDocument } from '../../domaine/index.js'
 import { sessionRetrouvee } from './commentaires.js'
@@ -12,6 +12,7 @@ import { Accueil } from './Accueil.jsx'
 import { Administration } from './Administration.jsx'
 import { Document } from './Document.jsx'
 import { PageModele } from './Modeles.jsx'
+import { useAlertes } from './ligneAlertes.js'
 
 /** Ce que vise l'adresse : `#` vide, mes documents ; `#/dossiers/id`, l'un
  * de mes dossiers ; `#/partages`, Partagé avec moi ; `#/equipes/id` et
@@ -48,7 +49,23 @@ function viseeDansAdresse() {
   return { document: h }
 }
 
+/** L'écran visé, et la ligne des alertes au-dessus (14/12/2026) : un document et l'accueil la posent eux-mêmes,
+ * dans leur coquille ; les autres écrans (connexion, back-office, modèles, messages) la reçoivent d'ici. */
 export function App() {
+  const alertes = useAlertes()
+  const { ecran, avecLigne } = useEcran()
+  return avecLigne ? (
+    ecran
+  ) : (
+    <>
+      <LigneAlertes alertes={alertes} />
+      {ecran}
+    </>
+  )
+}
+
+/** L'écran que vise l'adresse (un crochet : ses états vivent dans App). */
+function useEcran() {
   const [etat, setEtat] = useState({ phase: 'chargement' })
   const [visee, setVisee] = useState(viseeDansAdresse)
   useEffect(() => {
@@ -115,11 +132,16 @@ export function App() {
     else charger()
   }, [])
 
-  if (etat.phase === 'chargement') return <EcranMessage texte={t('application.chargement')} />
-  if (etat.phase === 'erreur') return <EcranMessage texte={messageErreur(t, etat.code)} />
-  if (etat.phase === 'connexion') return <Connexion config={etat.config} visee={visee} surEntrerEnDev={entrerEnDev} />
+  // Un document et l'accueil posent eux-mêmes la ligne des alertes (dans leur coquille) ; les autres écrans la
+  // reçoivent d'ici.
+  const autre = (ecran) => ({ ecran, avecLigne: false })
+  const avecSaLigne = (ecran) => ({ ecran, avecLigne: true })
+  if (etat.phase === 'chargement') return autre(<EcranMessage texte={t('application.chargement')} />)
+  if (etat.phase === 'erreur') return autre(<EcranMessage texte={messageErreur(t, etat.code)} />)
+  if (etat.phase === 'connexion')
+    return autre(<Connexion config={etat.config} visee={visee} surEntrerEnDev={entrerEnDev} />)
   if (etat.phase === 'nom')
-    return (
+    return autre(
       <EcranConnexion
         nomApplication={t('application.nom')}
         titre={t('nom.titre')}
@@ -127,16 +149,16 @@ export function App() {
         libelleNom={t('nom.nom')}
         libelleBouton={t('nom.bouton')}
         surEntrer={nommer}
-      />
+      />,
     )
-  if (visee === null) return <EcranMessage texte={messageErreur(t, 'document-caracteres')} />
-  if (visee.message) return <EcranMessage texte={messageErreur(t, visee.message)} />
-  if (visee.pageModele) return <PageModele equipe={visee.pageModele.equipe} modele={visee.pageModele.modele} />
-  if (visee.admin) return <Administration rubrique={visee.rubrique} />
-  if (visee.compte) return <SupprimerCompte />
-  if (visee.liste) return <Accueil config={etat.config} personne={etat.personne} />
+  if (visee === null) return autre(<EcranMessage texte={messageErreur(t, 'document-caracteres')} />)
+  if (visee.message) return autre(<EcranMessage texte={messageErreur(t, visee.message)} />)
+  if (visee.pageModele) return autre(<PageModele equipe={visee.pageModele.equipe} modele={visee.pageModele.modele} />)
+  if (visee.admin) return autre(<Administration rubrique={visee.rubrique} />)
+  if (visee.compte) return autre(<SupprimerCompte />)
+  if (visee.liste) return avecSaLigne(<Accueil config={etat.config} personne={etat.personne} />)
   // Une adresse illisible a le même message qu'un nom refusé, sans dépendre du domaine.
   const doc = identifiantDocument(visee.document)
-  if (!doc.ok) return <EcranMessage texte={messageErreur(t, doc.code)} />
-  return <Document key={doc.id} config={etat.config} personne={etat.personne} docId={doc.id} />
+  if (!doc.ok) return autre(<EcranMessage texte={messageErreur(t, doc.code)} />)
+  return avecSaLigne(<Document key={doc.id} config={etat.config} personne={etat.personne} docId={doc.id} />)
 }
