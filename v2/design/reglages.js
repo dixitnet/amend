@@ -69,7 +69,12 @@ export const REGLAGES = {
     // eux (`withBorder`, `layout` de l'AppShell ; Sylvain, 13/12/2026).
     // Mode statique : l'AppShell tient dans son cadre, sous la ligne des alertes (14/12/2026).
     appShell: { withBorder: false, layout: 'alt', mode: 'static' },
+    // Un filet entre les volets et le texte, pas sous le bandeau (Sylvain, 14/12/2026, « + filet »).
+    filetVolets: { withBorder: true },
   },
+  // Le menu « … » du bandeau mis en avant : la variante claire de Mantine, à la couleur principale (Sylvain,
+  // 14/12/2026, « 3b »), aux formats L, M et S.
+  boutonActions: { variant: 'light', color: 'vermillon' },
   // Boutons secondaires (Partager, Annuler) : la variante « default » de Mantine.
   boutonSecondaire: { variant: 'default' },
   // Le menu « Nouveau » : l'action principale de l'écran, bouton plein (variante par défaut de Mantine) sur
@@ -121,10 +126,6 @@ export const REGLAGES = {
     commandes: { rangee: { justify: 'space-between' }, taille: { size: 'xs' } },
     legende: { size: 'xs', c: 'dimmed' },
   },
-  // Le compteur de signes et de mots du bandeau : petit, à la couleur du texte
-  // (le gris `dimmed` de Mantine n'a pas le contraste demandé ; 12/11/2026).
-  // Seulement à partir de `lg` : plus étroit, le titre en serait coupé.
-  compteur: { size: 'sm', visibleFrom: 'lg' },
   // Le titre du bandeau du format S tient sur une ligne, coupé par « … » (décision
   // `css.telephone.bandeau` ; la prop passe par ici depuis l'audit du 16/11/2026).
   titreTelephone: { truncate: 'end' },

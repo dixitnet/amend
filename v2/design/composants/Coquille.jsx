@@ -81,8 +81,14 @@ export function Coquille({
         }
       >
         <AppShell.Header>{bandeau}</AppShell.Header>
-        <AppShell.Navbar inert={!gaucheOuvert}>{voletGauche}</AppShell.Navbar>
-        {voletDroit ? <AppShell.Aside inert={!droiteOuvert}>{voletDroit}</AppShell.Aside> : null}
+        <AppShell.Navbar {...C.filetVolets} inert={!gaucheOuvert}>
+          {voletGauche}
+        </AppShell.Navbar>
+        {voletDroit ? (
+          <AppShell.Aside {...C.filetVolets} inert={!droiteOuvert}>
+            {voletDroit}
+          </AppShell.Aside>
+        ) : null}
         {/* `zoneTexte` : rappel de référence vers la zone centrale, où l'éditeur reçoit les clics dans le blanc. */}
         <AppShell.Main ref={zoneTexte}>
           {/* Le texte défile seul, son ascenseur le long de la colonne (comme
@@ -226,11 +232,9 @@ export function Bandeau({
   terminer,
   presence,
   etat,
-  partager,
   actions,
   compte,
   voletDroit,
-  compteur,
 }) {
   return (
     <div className="amend-coquille-bandeau">
@@ -240,12 +244,6 @@ export function Bandeau({
       {favori ? <Etoile favori={favori} /> : null}
       <TitreModifiable titre={titre} renommer={renommer} />
       {mention ? <Badge>{mention}</Badge> : null}
-      {/* Signes et mots du document, ou de la sélection (12/11/2026). */}
-      {compteur ? (
-        <Text {...REGLAGES.compteur} data-amend-compteur="">
-          {compteur}
-        </Text>
-      ) : null}
       {/* La présence des autres personnes, au milieu du bandeau, chacune de sa couleur
           (celle de son curseur ; Sylvain, 17/11/2026). */}
       <div className="amend-coquille-presence">
@@ -282,15 +280,12 @@ export function Bandeau({
         </Button>
       ) : null}
       {etat ? <EtatConnexion libelle={etat.libelle} connexion={etat.connexion} /> : null}
-      {partager ? (
-        <Button {...REGLAGES.boutonSecondaire} leftSection={<PictoDe role="partager" />} onClick={partager.surClic}>
-          {partager.libelle}
-        </Button>
-      ) : null}
+      {/* « Partager » et le nombre de signes et de mots sont dans ce menu, mis en avant (Sylvain, 14/12/2026 :
+          « alléger l'interface »). Docs garde « Partager » dans la barre : écart décidé. */}
       {actions?.elements.length ? (
         <Menu onOpen={actions.surOuvrir}>
           <Menu.Target>
-            <ActionIcon aria-label={actions.libelle}>
+            <ActionIcon {...REGLAGES.boutonActions} aria-label={actions.libelle}>
               <PictoDe role="autres" />
             </ActionIcon>
           </Menu.Target>

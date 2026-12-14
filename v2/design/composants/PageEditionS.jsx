@@ -153,7 +153,7 @@ export function PageEditionS({
           {enModification ? <Button onClick={surTerminer}>{libelles.terminer}</Button> : null}
           <Menu onOpen={surOuvrirMenu}>
             <Menu.Target>
-              <ActionIcon aria-label={libelles.actions}>
+              <ActionIcon {...REGLAGES.boutonActions} aria-label={libelles.actions}>
                 <PictoDe role="autres" />
               </ActionIcon>
             </Menu.Target>
