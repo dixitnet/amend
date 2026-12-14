@@ -63,7 +63,6 @@
     "tableNiveaux": "{n, plural, =1 {Level 1 only} other {Levels 1 to #}}",
     "note": "Footnote",
     "noteDescription": "A numbered note at the bottom of the page",
-    "compteurSelection": "Selection: {signes, plural, one {# character} other {# characters}}, {mots, plural, one {# word} other {# words}}",
     "legende": "Caption",
     "legendeDescription": "The caption of an image or a table, outside the table of contents",
     "bibliographie": "Bibliography",

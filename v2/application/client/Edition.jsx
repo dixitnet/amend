@@ -82,14 +82,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [compteur, setCompteur] = useState(null)
   const compterAuMenu = () => setCompteur(controle.current?.compter?.() ?? null)
   const piedMenu = compteur ? t('document.compteur', compteur) : undefined
-  // Le compteur du bandeau (format L ; 12/11/2026) : la sélection s'il y
-  // en a une, sinon tout le document.
-  const [compte, setCompte] = useState(null)
-  const compteurBandeau = compte?.selection
-    ? t('document.compteurSelection', compte.selection)
-    : compte?.total
-      ? t('document.compteur', compte.total)
-      : null
   const avecSuggestions = caps.includes('suggerer')
   const moi = useMemo(() => ({ ...personne, couleur: couleurAuteur(personne.id) }), [personne])
   const session = useMemo(
@@ -694,7 +686,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           televerser={televerser}
           surNote={surNote}
           surNotes={setNotes}
-          surCompte={formatS || etroit ? undefined : setCompte}
         />
       </FiletDeLEditeur>
     </ZoneZoom>
@@ -963,19 +954,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             })),
           }}
           etat={{ libelle: t('document.etat', { etat: connexion }), connexion }}
-          partager={
-            caps.includes('inviter') ? { libelle: t('document.partager'), surClic: () => setPartage(true) } : null
-          }
           actions={{
             libelle: t('telephone.autresActions'),
             elements: actions,
-            // Le compteur reste aussi au menu « … » : le bandeau ne le montre qu'en grand écran.
+            // Signes et mots, en pied du menu, comme Docs : plus dans le bandeau (Sylvain, 14/12/2026).
             pied: piedMenu,
             surOuvrir: compterAuMenu,
           }}
           compte={compteDe(personne, config)}
-          // Au format M, le bandeau est trop étroit : le compteur reste au menu « … ».
-          compteur={etroit ? null : compteurBandeau}
           voletDroit={
             avecVoletDroit
               ? {

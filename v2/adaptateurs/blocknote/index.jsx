@@ -497,9 +497,6 @@ function curseurAuPoint(editeur, x, y) {
  *   allerA: (rang: number) => void, ecrire: (rang: number, ancien: string, texte: string) => boolean }) => void} [p.surNotes]
  *   les notes du document, dans l'ordre du texte, tenues à jour (onglet « Notes », 06/12/2026) ; `ecrire` typographie
  *   le texte, retire la note s'il est vide, et rend faux quand la note a changé entre-temps ; doit être stable
- * @param {(compte: { total: { signes: number, mots: number }, selection: { signes: number, mots: number } | null }) => void} [p.surCompte]
- *   les signes (espaces compris) et les mots du texte de base, et de la
- *   sélection quand il y en a une (bandeau, 12/11/2026) ; doit être stable
  * @param {boolean} [p.barreDansLaPage]  format S : pas de palette flottante ; la barre de mise en forme, courte,
  *   se pose dans la page, à l'endroit donné (le bandeau lui fait une place pendant qu'on écrit)
  * @param {Element | null} [p.emplacementBarre]  cet endroit, ou rien
@@ -540,7 +537,6 @@ export function EditeurCollaboratif({
   televerser,
   surNote,
   surNotes,
-  surCompte,
 }) {
   // Le lecteur ne reçoit pas les suggestions ; les autres les ont dans tous
   // les modes (en Lire, l'afficheur est seulement débranché).
@@ -768,37 +764,6 @@ export function EditeurCollaboratif({
     }
   }, [editeur, editeur.domElement, contexte, afficheur, mode, surSuggestions, auteurs])
 
-  // Le compteur du bandeau (Sylvain, 12/11/2026) : le texte de base, recompté
-  // au repos (500 ms après la frappe), et la sélection, à chaque changement.
-  useEffect(() => {
-    if (!surCompte) return undefined
-    let total = null
-    let minuterie = null
-    const signaler = () => {
-      const choisi = editeur.getSelectedText()
-      surCompte({ total, selection: choisi.trim() ? compterTextes([choisi]) : null })
-    }
-    // Lu sur le document affiché, sans conversion en blocs (30/11/2026 : la conversion d'un livre bloquait
-    // la page à chaque pause) ; l'historique montre une version, pas le texte : on recompte alors le texte.
-    const recompter = () => {
-      total = historique
-        ? compterBlocs(blocsDuTexte(editeur, contexte.fragment))
-        : compterTextes(textesDuDocument(editeur.prosemirrorState.doc))
-      signaler()
-    }
-    recompter()
-    const arreter = editeur.onChange(() => {
-      clearTimeout(minuterie)
-      minuterie = setTimeout(recompter, 500)
-    })
-    const arreterSelection = editeur.onSelectionChange(signaler)
-    return () => {
-      arreter()
-      arreterSelection()
-      clearTimeout(minuterie)
-    }
-  }, [editeur, contexte, surCompte, historique])
-
   // Le nombre de fils ouverts, pour le compteur des tâches (Sylvain, 12/11/2026).
   useEffect(() => {
     if (!magasin || !surNombreFils) return
@@ -1002,8 +967,13 @@ export function EditeurCollaboratif({
     curseur?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     return Boolean(curseur)
   }
-  // Signes (espaces compris) et mots du texte de base, comme le menu de Docs.
-  const compter = () => compterBlocs(blocsDuTexte(editeur, contexte.fragment))
+  // Signes (espaces compris) et mots du texte de base, comme le menu de Docs : lus sur le document affiché, sans
+  // conversion en blocs (30/11/2026 : celle d'un livre coûtait jusqu'à 500 ms sur un téléphone) ; l'historique
+  // montre une version, pas le texte : on compte alors le texte.
+  const compter = () =>
+    historique
+      ? compterBlocs(blocsDuTexte(editeur, contexte.fragment))
+      : compterTextes(textesDuDocument(editeur.prosemirrorState.doc))
   useEffect(() => {
     if (controle) controle.current = { terminer, exporter, allerAuBloc, allerAuCurseur, compter }
     // Au démontage : plus de fonctions tenant un éditeur détruit (audit du 16/11/2026).
