@@ -146,6 +146,13 @@
   padding-bottom: var(--mantine-spacing-md);
 }
 
+/* réglage : css.coquille.recherche */
+/* La case « Rechercher un document » aux marges `md` du volet, alignée sur « Nouveau » et les onglets, à l'écart
+   `md` sous eux (Sylvain, 15/12/2026) : elle occupait toute la largeur du volet, collée aux onglets. */
+.amend-coquille-onglets .amend-volet-recherche {
+  margin: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
+}
+
 /* réglage : css.coquille.synchro */
 /* L'état de la synchronisation ne se voit qu'en cas de problème (Sylvain, 13/12/2026, comme Docs) :
    synchronisé ou en cours, le picto est masqué à l'œil mais reste annoncé aux lecteurs d'écran. */
