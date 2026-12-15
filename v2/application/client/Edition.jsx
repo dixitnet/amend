@@ -82,7 +82,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [compteur, setCompteur] = useState(null)
   const compterAuMenu = () => setCompteur(controle.current?.compter?.() ?? null)
   const piedMenu = compteur ? t('document.compteur', compteur) : undefined
-  // Le nombre de signes en bas à droite du texte (formats L et M ; Sylvain, 15/12/2026), tenu à jour par l'éditeur.
+  // Le nombre de signes en bas à droite du texte (formats L et M ; Sylvain, 15/12/2026), tenu à jour par l'éditeur ;
+  // celui de la sélection quand il y en a une (« sélection : 234 signes »).
   const [compte, setCompte] = useState(null)
   const avecSuggestions = caps.includes('suggerer')
   const moi = useMemo(() => ({ ...personne, couleur: couleurAuteur(personne.id) }), [personne])
@@ -923,7 +924,13 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       droiteOuvert={volets.droite}
       libelleRedimension={t('interface.largeurVolet')}
       libelleRedimensionDroite={t('interface.largeurVoletDroit')}
-      compteur={compte ? t('document.signes', compte) : null}
+      compteur={
+        compte?.selection
+          ? t('document.signesSelection', compte.selection)
+          : compte
+            ? t('document.signes', compte)
+            : null
+      }
       alertes={alertes}
       bandeau={
         <Bandeau

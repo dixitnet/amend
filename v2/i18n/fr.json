@@ -48,6 +48,7 @@
     "dupliquer": "Dupliquer",
     "compteur": "{signes, plural, one {# signe} other {# signes}}, {mots, plural, one {# mot} other {# mots}}",
     "signes": "{signes, plural, one {# signe} other {# signes}}",
+    "signesSelection": "Sélection\u00A0: {signes, plural, one {# signe} other {# signes}}",
     "zoom": "Taille du texte",
     "zoomPalier": "{zoom}\u202F%",
     "exposant": "Exposant",
