@@ -222,6 +222,9 @@ export const REGLAGES = {
     // Moins d'interligne entre les titres : le haut et le bas d'un lien à 4 px
     // (Mantine : `xs`, 10 px), tous formats (Sylvain, 17/11/2026).
     lien: { py: 4 },
+    // La case « Rechercher un document » blanche et bordée (variante par défaut de Mantine), comme la saisie de
+    // Margo : le champ « filled » du thème, gris, se voyait mal sur le volet teinté (Sylvain, 15/12/2026).
+    recherche: { variant: 'default' },
   },
   // Le zoom du texte de l'éditeur, en pour cent (Sylvain, 11/11/2026 : « 50,
   // 100, 150 », dans le menu « … », comme le réglage de la v1) ; au format S,

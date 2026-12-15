@@ -123,6 +123,8 @@ export function VoletDocuments({ recherche, nouveau, entrees, vide, libelleActio
       {nouveau ? <MenuNouveau nouveau={nouveau} /> : null}
       <TextInput
         type="search"
+        className="amend-volet-recherche"
+        {...REGLAGES.arbre.recherche}
         aria-label={recherche.libelle}
         placeholder={recherche.libelle}
         value={recherche.valeur}
