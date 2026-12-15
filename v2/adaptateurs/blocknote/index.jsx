@@ -480,7 +480,7 @@ function curseurAuPoint(editeur, x, y) {
  *   le texte de base (sans les suggestions en cours) en `'markdown'` (une
  *   chaîne) ou en `'pdf'` (des octets), options `{ modele, polices, titre, langue }`
  * @param {(enModification: boolean) => void} [p.surModification]
- * @param {(compte: { signes: number, mots: number }) => void} [p.surCompte]  le compte du texte, à l'ouverture
+ * @param {(compte: { signes: number, mots: number, selection: { signes: number, mots: number } | null }) => void} [p.surCompte]  le compte du texte, à l'ouverture
  *   puis au repos après chaque modification (le compteur du bas du texte, Sylvain, 15/12/2026)
  * @param {(plan: { titres: Array<{ id: string, niveau: number, texte: string }>, courant: string | null, allerA: (id: string) => void }) => void} [p.surPlan]
  *   rappelé avec les titres du document (enfants compris) et le titre courant
@@ -990,21 +990,32 @@ export function EditeurCollaboratif({
     if (!avecCompte) return
     let attente = null
     let precedent = null
-    const signaler = () => {
-      const compte = compterActuel.current()
-      const empreinte = `${compte.signes}/${compte.mots}`
+    let total = null
+    // La sélection, comptée seule quand il y en a une (Sylvain, 15/12/2026, « sélection : 234 signes ») ; pas en
+    // historique, où le texte affiché est une version.
+    const compterSelection = () => {
+      if (historique) return null
+      const { from, to, empty } = editeur.prosemirrorState.selection
+      return empty ? null : compterTextes(textesDuDocument(editeur.prosemirrorState.doc, from, to))
+    }
+    const signaler = (recompter) => {
+      if (recompter || !total) total = compterActuel.current()
+      const selection = compterSelection()
+      const empreinte = `${total.signes}/${total.mots}/${selection?.signes}/${selection?.mots}`
       if (empreinte === precedent) return
       precedent = empreinte
-      surCompteActuel.current?.(compte)
+      surCompteActuel.current?.({ ...total, selection })
     }
     const bientot = () => {
       clearTimeout(attente)
-      attente = setTimeout(signaler, SIGNES_AU_REPOS)
+      attente = setTimeout(() => signaler(true), SIGNES_AU_REPOS)
     }
-    signaler()
+    signaler(true)
     const arreter = editeur.onChange(bientot)
+    const arreterSelection = editeur.onSelectionChange(() => signaler(false))
     return () => {
       arreter()
+      arreterSelection()
       clearTimeout(attente)
     }
   }, [editeur, avecCompte, historique])
