@@ -382,6 +382,8 @@ function coquilleDocument(t, { droite = true, relecture = {} } = {}) {
       gaucheOuvert: true,
       droiteOuvert: droite,
       libelleRedimension: t('interface.largeurVolet'),
+      libelleRedimensionDroite: t('interface.largeurVoletDroit'),
+      compteur: t('document.signes', { signes: 12345 }),
       alertes: [
         { cle: 'document', niveau: 'alerte', picto: 'horsLigne', texte: t('interface.horsLigne') },
         {
