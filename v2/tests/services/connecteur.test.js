@@ -13,7 +13,7 @@ import { ouvrirCommentaires } from '../../adaptateurs/postgres/index.js'
 import { creerCourrier } from '../../adaptateurs/courrier/index.js'
 import { demarrerCollaboration } from '../../adaptateurs/yhub/index.js'
 import { clientCollaboration } from '../../adaptateurs/yhub/client.js'
-import { ecrireBlocs, blocsATexteDe } from '../../adaptateurs/blocknote/serveur.js'
+import { ecrireBlocs, blocsATexteDe, amorcerTexte } from '../../adaptateurs/blocknote/serveur.js'
 import { roleEffectif, capacites, accesBranche } from '../../domaine/index.js'
 
 const joignable = (port) =>
@@ -217,6 +217,13 @@ t3(
     // le texte, puis propose les blocs devant ; avant, « document illisible ».
     const vide = `${doc}-vide`
     await comptes.creerDocument(vide, admin.id)
+    // Sans ajout valide, rien n'est écrit : le document reste sans structure.
+    const refuse = await outil(adresse, 'ajouter', {
+      document: vide,
+      ajouts: [{ apres: 0, type: 'inconnu', texte: 'Rien.' }],
+    })
+    assert.match(refuse.content[0].text, /\S/, 'un motif de refus')
+    assert.ok(amorcerTexte(await interne.lireTexte(vide)), 'toujours vide')
     const ajout = await outil(adresse, 'ajouter', {
       document: vide,
       ajouts: [{ apres: 0, type: 'paragraphe', texte: 'Au pays des hommes intègres.' }],
