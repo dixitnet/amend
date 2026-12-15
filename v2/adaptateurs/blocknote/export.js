@@ -195,17 +195,20 @@ export const compterBlocs = (blocs) => compter(textesDesBlocs(blocs))
  * pause de la frappe, et autour de 500 ms sur un processeur de téléphone (mesure du 30/11/2026 ; audit
  * complet du 29/11/2026, BlockNote A11). Le texte de base : sans les ajouts suggérés, avec ce qu'une
  * suppression suggérée garde encore ; un retour à la ligne compte comme dans les blocs (« \n »), une
- * note de bas de page pour rien.
+ * note de bas de page pour rien. `de` et `a` (positions ProseMirror) : la seule partie sélectionnée
+ * (le compteur du bas du texte, Sylvain, 15/12/2026).
  */
-export function textesDuDocument(doc) {
+export function textesDuDocument(doc, de = 0, a = doc.content.size) {
   const textes = []
-  doc.descendants((n) => {
+  doc.nodesBetween(de, a, (n, pos) => {
     if (!n.isTextblock) return true
     let t = ''
-    n.forEach((c) => {
+    n.forEach((c, decalage) => {
+      const debut = pos + 1 + decalage
       if (c.isText) {
-        if (!c.marks.some((m) => m.type.name === AJOUT_SUGGERE)) t += c.text
-      } else if (c.type.name === 'hardBreak') t += '\n'
+        if (c.marks.some((m) => m.type.name === AJOUT_SUGGERE)) return
+        t += c.text.slice(Math.max(0, de - debut), Math.max(0, a - debut))
+      } else if (c.type.name === 'hardBreak' && debut >= de && debut < a) t += '\n'
     })
     textes.push(t)
     return false

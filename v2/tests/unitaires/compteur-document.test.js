@@ -50,3 +50,34 @@ test('lu sur le document ou sur les blocs, le même texte : retour à la ligne, 
     doc.destroy()
   }
 })
+
+test('la sélection seule (15/12/2026) : de « ville » au milieu d’un paragraphe jusqu’au milieu du suivant', () => {
+  const blocs = [
+    { type: 'paragraph', content: 'Une ville\nse refait.' },
+    { type: 'paragraph', content: 'Voir le site ici.' },
+    { type: 'paragraph', content: 'Hors de la sélection.' },
+  ]
+  const editeur = editeurSansVue()
+  const doc = new Y.Doc()
+  try {
+    Y.applyUpdate(doc, ecrireBlocs(blocs))
+    const pm = ynodeToPmnode(doc.get('doc'), editeur.pmSchema, { transformer: blockNoteTransformer })
+    // La position d'un passage dans le document ProseMirror.
+    const position = (passage) => {
+      let trouve = null
+      pm.descendants((n, pos) => {
+        if (trouve === null && n.isText && n.text.includes(passage)) trouve = pos + n.text.indexOf(passage)
+      })
+      return trouve
+    }
+    const de = position('ville')
+    const a = position('site') + 'site'.length
+    assert.deepEqual(
+      textesDuDocument(pm, de, a).filter((t) => t),
+      ['ville\nse refait.', 'Voir le site'],
+    )
+    assert.deepEqual(textesDuDocument(pm), textesDuDocument(pm, 0, pm.content.size), 'sans bornes : tout')
+  } finally {
+    doc.destroy()
+  }
+})
