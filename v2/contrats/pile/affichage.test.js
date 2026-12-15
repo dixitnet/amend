@@ -44,8 +44,14 @@ const problemes = (page, pseudo) =>
         p.push(`hors de l'écran : <${el.tagName.toLowerCase()} class="${el.className}">`)
       // La piste d'un interrupteur de Mantine rogne son curseur par construction, et un texte masqué
       // pour les lecteurs d'écran (le libellé du bouton Compte, 13/12/2026) est rogné exprès, comme le titre
-      // du bandeau, qui finit par des points de suspension quand la place manque (volets ouverts).
-      if (el.closest('.mantine-Switch-track, .mantine-VisuallyHidden-root, .amend-coquille-titre')) continue
+      // du bandeau, qui finit par des points de suspension quand la place manque (volets ouverts), et le libellé
+      // de l'onglet ouvert d'un volet (15/12/2026, onglets sur une ligne). Un onglet fermé coupé reste un défaut.
+      if (
+        el.closest(
+          '.mantine-Switch-track, .mantine-VisuallyHidden-root, .amend-coquille-titre, .amend-coquille-onglets [data-active] .mantine-Tabs-tabLabel',
+        )
+      )
+        continue
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'hidden')
         p.push(`texte coupé : ${el.className}`)
     }

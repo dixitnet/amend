@@ -94,6 +94,8 @@ const COMPTE_CHAQUE = 60_000
 const COMPTE_AU_REPOS = 30_000
 /** La liste des suggestions, refaite après une pause de la frappe (ms). */
 const LISTE_AU_REPOS = 300
+// Le compteur de signes se met à jour une demi-seconde après la dernière frappe.
+const SIGNES_AU_REPOS = 500
 
 /** Fait défiler le texte jusqu'à une position, au centre, comme BlockNote
  * pour un commentaire (`selectThread`). */
@@ -478,6 +480,8 @@ function curseurAuPoint(editeur, x, y) {
  *   le texte de base (sans les suggestions en cours) en `'markdown'` (une
  *   chaîne) ou en `'pdf'` (des octets), options `{ modele, polices, titre, langue }`
  * @param {(enModification: boolean) => void} [p.surModification]
+ * @param {(compte: { signes: number, mots: number }) => void} [p.surCompte]  le compte du texte, à l'ouverture
+ *   puis au repos après chaque modification (le compteur du bas du texte, Sylvain, 15/12/2026)
  * @param {(plan: { titres: Array<{ id: string, niveau: number, texte: string }>, courant: string | null, allerA: (id: string) => void }) => void} [p.surPlan]
  *   rappelé avec les titres du document (enfants compris) et le titre courant
  *   (le premier visible sous le bandeau, comme Docs), à chaque changement et
@@ -529,6 +533,7 @@ export function EditeurCollaboratif({
   controle,
   surModification,
   surPlan,
+  surCompte,
   corriger = null,
   surSelection,
   textes = {},
@@ -974,6 +979,35 @@ export function EditeurCollaboratif({
     historique
       ? compterBlocs(blocsDuTexte(editeur, contexte.fragment))
       : compterTextes(textesDuDocument(editeur.prosemirrorState.doc))
+  // Le compte, au repos après la frappe (pas à chaque touche : un livre se compte en quelques millisecondes,
+  // mais à chaque frappe ce serait du travail inutile).
+  const surCompteActuel = useRef(surCompte)
+  surCompteActuel.current = surCompte
+  const compterActuel = useRef(compter)
+  compterActuel.current = compter
+  const avecCompte = Boolean(surCompte)
+  useEffect(() => {
+    if (!avecCompte) return
+    let attente = null
+    let precedent = null
+    const signaler = () => {
+      const compte = compterActuel.current()
+      const empreinte = `${compte.signes}/${compte.mots}`
+      if (empreinte === precedent) return
+      precedent = empreinte
+      surCompteActuel.current?.(compte)
+    }
+    const bientot = () => {
+      clearTimeout(attente)
+      attente = setTimeout(signaler, SIGNES_AU_REPOS)
+    }
+    signaler()
+    const arreter = editeur.onChange(bientot)
+    return () => {
+      arreter()
+      clearTimeout(attente)
+    }
+  }, [editeur, avecCompte, historique])
   useEffect(() => {
     if (controle) controle.current = { terminer, exporter, allerAuBloc, allerAuCurseur, compter }
     // Au démontage : plus de fonctions tenant un éditeur détruit (audit du 16/11/2026).

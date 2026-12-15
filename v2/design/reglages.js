@@ -60,7 +60,11 @@ export const REGLAGES = {
   coquille: {
     bandeau: 60,
     voletGauche: { largeur: 300, min: 300, max: 450 },
-    voletDroit: 300,
+    // Le nombre de signes en bas à droite du texte, petit (Sylvain, 15/12/2026, « 3 ») ; à la couleur du texte
+    // (`dimmed` n'atteint pas le contraste de 4,5:1, 13/12/2026).
+    compteur: { size: 'xs' },
+    // Le volet droit redimensionnable comme le gauche (Sylvain, 15/12/2026, « 7 »).
+    voletDroit: { largeur: 300, min: 300, max: 450 },
     // En dessous, l'AppShell passe au format S (hors périmètre) ; au-dessus
     // de `unVolet`, deux volets peuvent être ouverts ensemble.
     pointDeRupture: 'sm',

@@ -95,6 +95,28 @@ test('volets : deux ensemble sur Mac ; un seul à la fois sur iPad en portrait',
   await ipad.context().close()
 })
 
+test('signes et volet droit (15/12/2026) : le nombre de signes en bas du texte ; le volet droit se redimensionne ; ses onglets tiennent sur une ligne, même en grand', async () => {
+  const p = await ouvrir('Paule', docTest('compteur'))
+  await p.click('.bn-editor')
+  await p.keyboard.type('Il faisait nuit.')
+  const compteur = p.locator('.amend-coquille-compteur')
+  for (const t0 = Date.now(); Date.now() - t0 < 5000 && (await compteur.innerText().catch(() => '')) !== '16 signes';)
+    await attendre(100)
+  assert.equal(await compteur.innerText(), '16 signes', 'espaces compris')
+  await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
+  await attendre(300)
+  await p.getByRole('separator', { name: 'Largeur du volet droit' }).waitFor({ state: 'attached' })
+  // Une police plus grande (zoom du navigateur, réglage du système) : les onglets restent sur une ligne.
+  await p.evaluate(() => (document.documentElement.style.fontSize = '24px'))
+  await attendre(300)
+  const hauts = await p
+    .locator(`${DROITE} [role=tab]`)
+    .evaluateAll((onglets) => onglets.map((o) => Math.round(o.getBoundingClientRect().top)))
+  assert.ok(hauts.length >= 2, 'des onglets')
+  assert.equal(new Set(hauts).size, 1, `une seule ligne (${hauts})`)
+  await p.context().close()
+})
+
 test('volet droit : il s’ouvre d’office quand une suggestion arrive ; en relecture, leur nombre', async () => {
   const doc = docTest('office')
   const p = await ouvrir('Paule', doc)
