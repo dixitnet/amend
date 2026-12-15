@@ -13,7 +13,7 @@ import { ouvrirCommentaires } from '../../adaptateurs/postgres/index.js'
 import { creerCourrier } from '../../adaptateurs/courrier/index.js'
 import { demarrerCollaboration } from '../../adaptateurs/yhub/index.js'
 import { clientCollaboration } from '../../adaptateurs/yhub/client.js'
-import { ecrireBlocs, blocsATexteDe } from '../../adaptateurs/blocknote/serveur.js'
+import { ecrireBlocs, blocsATexteDe, amorcerTexte } from '../../adaptateurs/blocknote/serveur.js'
 import { roleEffectif, capacites, accesBranche } from '../../domaine/index.js'
 
 const joignable = (port) =>
@@ -212,6 +212,34 @@ t3(
     })
     assert.equal(interdit.isError, true)
     assert.match(interdit.content[0].text, /pas ce droit/)
+
+    // Un document jamais rempli (15/12/2026) : « ajouter » écrit d'abord sa structure (un paragraphe vide) dans
+    // le texte, puis propose les blocs devant ; avant, « document illisible ».
+    const vide = `${doc}-vide`
+    await comptes.creerDocument(vide, admin.id)
+    // Sans ajout valide, rien n'est écrit : le document reste sans structure.
+    const refuse = await outil(adresse, 'ajouter', {
+      document: vide,
+      ajouts: [{ apres: 0, type: 'inconnu', texte: 'Rien.' }],
+    })
+    assert.match(refuse.content[0].text, /\S/, 'un motif de refus')
+    assert.ok(amorcerTexte(await interne.lireTexte(vide)), 'toujours vide')
+    const ajout = await outil(adresse, 'ajouter', {
+      document: vide,
+      ajouts: [{ apres: 0, type: 'paragraphe', texte: 'Au pays des hommes intègres.' }],
+    })
+    assert.equal(ajout.isError, false, ajout.content?.[0]?.text)
+    const [texteVide, proposees] = await Promise.all([interne.lireTexte(vide), interne.lireSuggestions(vide, 'claude')])
+    assert.deepEqual(
+      blocsATexteDe(texteVide).map((b) => b.texte),
+      [''],
+      'le texte : le paragraphe vide seul',
+    )
+    assert.deepEqual(
+      blocsATexteDe(texteVide, proposees).map((b) => b.texte),
+      ['Au pays des hommes intègres.', ''],
+      'la proposition, devant',
+    )
 
     // Pas de lot (retiré du protocole en 2025-06-18) : un tableau est refusé.
     const lot = await fetch(`${base}${new URL(adresse).pathname}`, {
