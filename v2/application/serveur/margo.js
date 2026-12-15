@@ -695,11 +695,8 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
    * fait un bloc du type demandé. */
   async function ajouter({ ajouts }) {
     if (!Array.isArray(ajouts) || !ajouts.length) return parametres('ajouter')
-    const { blocDeLUnite, suggererBlocs, amorcerTexte } = await blocknote()
-    // Un document jamais rempli : sa structure (un paragraphe vide) d'abord, dans le texte (15/12/2026).
-    const amorce = amorcerTexte(await collaboration.lireTexte(docId))
-    if (amorce) await collaboration.ecrireTexte(docId, amorce.mise, auteur)
     const etat = await lireEtat(collaboration, docId, auteur)
+    const { blocDeLUnite, suggererBlocs, amorcerTexte } = await blocknote()
     const motifs = []
     const aPoser = []
     for (const a of ajouts) {
@@ -731,7 +728,8 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
       }
       motifs.push(aPoser.length)
       aPoser.push({
-        apres: unite ? blocDeLUnite(unite.id) : null,
+        // Le paragraphe vide d'un document jamais rempli n'a pas d'identifiant : on ajoute alors au début.
+        apres: unite?.id ? blocDeLUnite(unite.id) : null,
         blocs: lignes.map((texte) => ({
           ...structuredClone(modele),
           content: [{ type: 'text', text: texte, styles: {} }],
@@ -740,6 +738,13 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
     }
     let poses = []
     if (aPoser.length) {
+      // Un document jamais rempli : sa structure (un paragraphe vide) d'abord, dans le texte, une fois les
+      // ajouts validés (15/12/2026).
+      const amorce = amorcerTexte(etat.texte)
+      if (amorce) {
+        await collaboration.ecrireTexte(docId, amorce.mise, auteur)
+        etat.texte = amorce.texte
+      }
       const { resultats, mise } = suggererBlocs(etat.texte, etat.suggestions, aPoser)
       if (mise) await collaboration.ecrireSuggestions(docId, mise, auteur)
       poses = resultats
