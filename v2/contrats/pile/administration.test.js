@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { preparerServices, construireClient, demarrerPile, POSTGRES } from '../../exploitation/dev/pile.mjs'
 import { ouvrirComptes } from '../../adaptateurs/postgres/comptes.js'
-import { lancerNavigateur, attendre, confirmer } from './outils.mjs'
+import { lancerNavigateur, attendre, confirmer, attendreEtat, attendreTexte, panneau } from './outils.mjs'
 
 // L'administratrice de la pile : une vraie adresse (un compte de développement ou d'essai ne peut pas l'être).
 const ADMIN = `ada-${Date.now().toString(36)}@exemple.fr`
@@ -144,5 +144,61 @@ test('le menu du compte ouvre l’administration dans un nouvel onglet (Sylvain,
   ])
   await onglet.getByRole('heading', { name: 'Administration', level: 1 }).waitFor()
   assert.notEqual(new URL(page.url()).hash, '#/admin', 'l’onglet de départ reste où il était')
+  await ctx.close()
+})
+
+test('connecteur, document jamais rempli (15/12/2026) : « ajouter » y propose un paragraphe ; accepté, puis on tape à la suite', async () => {
+  const ctx = await nav.newContext({ locale: 'fr-FR' })
+  const cookie = await connexion(ADMIN)
+  const [nom, valeur] = cookie.split('=')
+  await ctx.addCookies([{ name: nom, value: valeur, url: pile.url }])
+  const json = (methode, chemin, corps) =>
+    fetch(`${pile.url}${chemin}`, {
+      method: methode,
+      headers: { 'content-type': 'application/json', cookie },
+      body: corps === undefined ? undefined : JSON.stringify(corps),
+    }).then((r) => r.json())
+  const adresse = new URL((await json('POST', '/api/admin/connecteur')).adresse).pathname
+  const doc = await json('POST', '/api/documents', { titre: 'TEST — document vide' })
+  const r = await (
+    await fetch(`${pile.url}${adresse}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'ajouter',
+          arguments: {
+            document: doc.id,
+            ajouts: [{ apres: 0, type: 'paragraphe', texte: 'Au pays des hommes intègres.' }],
+          },
+        },
+      }),
+    })
+  ).json()
+  assert.equal(r.result.isError, false, r.result.content?.[0]?.text)
+
+  const page = await ctx.newPage()
+  await page.goto(`${pile.url}/#${doc.id}`)
+  await page.waitForSelector('.bn-editor')
+  await attendreEtat(page, 'connecte')
+  for (const t0 = Date.now(); Date.now() - t0 < 10000 && !/hommes intègres/.test(await panneau(page));)
+    await attendre(200)
+  assert.match(await panneau(page), /hommes intègres/)
+  await page
+    .getByRole('button', { name: /^Accepter\s*:/ })
+    .first()
+    .click()
+  await attendreTexte(page, 'Au pays des hommes intègres.')
+  await page.locator('.bn-inline-content', { hasText: 'Au pays des hommes intègres.' }).click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' Suite.')
+  await attendreTexte(page, 'Au pays des hommes intègres. Suite.')
+  await page.reload()
+  await page.waitForSelector('.bn-editor')
+  await attendreTexte(page, 'Au pays des hommes intègres. Suite.')
+  await json('DELETE', '/api/admin/connecteur')
   await ctx.close()
 })

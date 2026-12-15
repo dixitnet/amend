@@ -213,6 +213,27 @@ t3(
     assert.equal(interdit.isError, true)
     assert.match(interdit.content[0].text, /pas ce droit/)
 
+    // Un document jamais rempli (15/12/2026) : « ajouter » écrit d'abord sa structure (un paragraphe vide) dans
+    // le texte, puis propose les blocs devant ; avant, « document illisible ».
+    const vide = `${doc}-vide`
+    await comptes.creerDocument(vide, admin.id)
+    const ajout = await outil(adresse, 'ajouter', {
+      document: vide,
+      ajouts: [{ apres: 0, type: 'paragraphe', texte: 'Au pays des hommes intègres.' }],
+    })
+    assert.equal(ajout.isError, false, ajout.content?.[0]?.text)
+    const [texteVide, proposees] = await Promise.all([interne.lireTexte(vide), interne.lireSuggestions(vide, 'claude')])
+    assert.deepEqual(
+      blocsATexteDe(texteVide).map((b) => b.texte),
+      [''],
+      'le texte : le paragraphe vide seul',
+    )
+    assert.deepEqual(
+      blocsATexteDe(texteVide, proposees).map((b) => b.texte),
+      ['Au pays des hommes intègres.', ''],
+      'la proposition, devant',
+    )
+
     // Pas de lot (retiré du protocole en 2025-06-18) : un tableau est refusé.
     const lot = await fetch(`${base}${new URL(adresse).pathname}`, {
       method: 'POST',
