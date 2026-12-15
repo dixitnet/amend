@@ -95,7 +95,7 @@ test('volets : deux ensemble sur Mac ; un seul à la fois sur iPad en portrait',
   await ipad.context().close()
 })
 
-test('signes et volet droit (15/12/2026) : le nombre de signes en bas du texte ; le volet droit se redimensionne ; ses onglets tiennent sur une ligne, même en grand', async () => {
+test('signes et volet droit (15/12/2026) : le nombre de signes en bas du texte, celui de la sélection ; le volet droit se redimensionne ; ses onglets tiennent sur une ligne, même en grand', async () => {
   const p = await ouvrir('Paule', docTest('compteur'))
   await p.click('.bn-editor')
   await p.keyboard.type('Il faisait nuit.')
@@ -103,6 +103,15 @@ test('signes et volet droit (15/12/2026) : le nombre de signes en bas du texte ;
   for (const t0 = Date.now(); Date.now() - t0 < 5000 && (await compteur.innerText().catch(() => '')) !== '16 signes';)
     await attendre(100)
   assert.equal(await compteur.innerText(), '16 signes', 'espaces compris')
+  // La sélection comptée seule, puis le total quand elle disparaît.
+  await p.keyboard.press('Shift+Home')
+  for (const t0 = Date.now(); Date.now() - t0 < 3000 && !(await compteur.innerText()).startsWith('Sélection');)
+    await attendre(100)
+  assert.equal(await compteur.innerText(), 'Sélection\u00A0: 16 signes')
+  await p.keyboard.press('ArrowRight')
+  for (const t0 = Date.now(); Date.now() - t0 < 3000 && (await compteur.innerText()) !== '16 signes';)
+    await attendre(100)
+  assert.equal(await compteur.innerText(), '16 signes')
   await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
   await attendre(300)
   await p.getByRole('separator', { name: 'Largeur du volet droit' }).waitFor({ state: 'attached' })
