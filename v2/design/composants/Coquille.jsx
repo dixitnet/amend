@@ -56,11 +56,14 @@ export function Coquille({
   gaucheOuvert,
   droiteOuvert,
   libelleRedimension,
+  libelleRedimensionDroite,
+  compteur,
   children,
   zoneTexte,
 }) {
   const resize = useAppShellResize({
     navbar: { min: C.voletGauche.min, max: C.voletGauche.max, label: libelleRedimension },
+    aside: { min: C.voletDroit.min, max: C.voletDroit.max, label: libelleRedimensionDroite },
   })
   const replie = (ouvert) => ({ desktop: !ouvert, mobile: !ouvert })
   // La ligne des alertes, tout en haut de la page et sur toute sa largeur, au-dessus du bandeau et des
@@ -76,7 +79,7 @@ export function Coquille({
         navbar={{ width: C.voletGauche.largeur, breakpoint: C.pointDeRupture, collapsed: replie(gaucheOuvert) }}
         aside={
           voletDroit
-            ? { width: C.voletDroit, breakpoint: C.pointDeRupture, collapsed: replie(droiteOuvert) }
+            ? { width: C.voletDroit.largeur, breakpoint: C.pointDeRupture, collapsed: replie(droiteOuvert) }
             : undefined
         }
       >
@@ -95,6 +98,12 @@ export function Coquille({
             Docs) : le bandeau et les volets ne bougent pas. Les tests de la
             pile font défiler le texte par cette classe. */}
           <div className="amend-coquille-defilement">{children}</div>
+          {/* Le nombre de signes, en bas à droite du texte (Sylvain, 15/12/2026, « 3 ») : texte déjà traduit. */}
+          {compteur ? (
+            <Text className="amend-coquille-compteur" aria-live="off" {...C.compteur}>
+              {compteur}
+            </Text>
+          ) : null}
         </AppShell.Main>
       </AppShell>
     </div>

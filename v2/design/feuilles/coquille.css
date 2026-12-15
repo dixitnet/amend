@@ -95,6 +95,31 @@
   background-color: var(--mantine-color-dark-5);
 }
 
+/* réglage : css.coquille.ongletsUneLigne */
+/* Les onglets des volets toujours sur une ligne (Sylvain, 15/12/2026, « 5 ») : les pictos gardent leur place,
+   le libellé de l'onglet ouvert se coupe par « … » s'il manque de place (zoom, grande police). */
+.amend-coquille-onglets > .mantine-Tabs-list {
+  flex-wrap: nowrap;
+}
+.amend-coquille-onglets .mantine-Tabs-tab {
+  /* Marge intérieure `sm` au lieu de `md` : « Commentaires » tient en entier dans un volet de 300 px. */
+  padding-inline: var(--mantine-spacing-sm);
+  flex-basis: auto;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.amend-coquille-onglets .mantine-Tabs-tab[data-active] {
+  flex-shrink: 1;
+}
+.amend-coquille-onglets .mantine-Tabs-tab[data-active] .mantine-Tabs-tabLabel {
+  min-width: 0;
+}
+.amend-coquille-onglets .mantine-Tabs-tabLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* réglage : css.coquille.teinte */
 /* Les volets teintés (Sylvain, 13/12/2026, « 1A » ; écart avec Docs, dont les volets sont blancs et bordés) :
    `gray.1` de Mantine, un cran plus soutenu que le `gray.0` du 13/12 (Sylvain, 14/12/2026 : « les différents gris
@@ -204,6 +229,24 @@
   .amend-coquille-defilement {
     height: 100%;
     overflow-y: auto;
+  }
+}
+
+/* réglage : css.coquille.compteur */
+/* Le nombre de signes en bas à droite de la zone du texte (Sylvain, 15/12/2026, « 3 »), au-dessus du texte qui
+   défile : posé sur le fond de la page, avec les marges de Mantine (`xs`, `md`). */
+@media (min-width: 48em) {
+  .amend-coquille-cadre > .mantine-AppShell-root > .mantine-AppShell-main {
+    position: relative;
+  }
+  .amend-coquille-compteur {
+    position: absolute;
+    right: var(--mantine-spacing-md);
+    bottom: var(--mantine-spacing-xs);
+    padding: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-xs);
+    border-radius: var(--mantine-radius-sm);
+    background-color: var(--mantine-color-body);
+    pointer-events: none;
   }
 }
 
