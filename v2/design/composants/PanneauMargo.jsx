@@ -112,6 +112,7 @@ export function PanneauMargo({ titre, messages, accueil, enCours, erreur, portee
             <Badge {...REGLAGES.margo.portee}>{portee}</Badge>
           </Group>
           <Textarea
+            {...REGLAGES.margo.saisie}
             label={saisie.libelle}
             value={saisie.valeur}
             onChange={(e) => saisie.surChange(e.currentTarget.value)}

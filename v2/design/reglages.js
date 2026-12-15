@@ -165,6 +165,9 @@ export const REGLAGES = {
   // échanges (Sylvain, 13/11/2026).
   margo: {
     portee: { variant: 'light' },
+    // La zone « Votre demande » blanche, bordée (variante par défaut de Mantine) : le champ « filled » du thème,
+    // gris, ne se voyait plus sur le volet teinté (Sylvain, 15/12/2026).
+    saisie: { variant: 'default' },
     // Le menu « … » du fil (« Nouvelle conversation »), à droite.
     menu: { justify: 'flex-end' },
     // L'attente : trois points animés (`Loader` de Mantine) dans une bulle de Margo.
