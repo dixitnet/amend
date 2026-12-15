@@ -59,6 +59,25 @@ export function ecrireBlocs(blocs, racine = 'doc') {
   }
 }
 
+/**
+ * Un document jamais rempli n'a pas encore de structure : l'éditeur affiche un paragraphe vide, mais ne
+ * l'écrit qu'à la première frappe. Pour y proposer des blocs, le serveur écrit d'abord cette structure (un
+ * paragraphe vide) dans le texte, comme le fait Docs quand son serveur crée du contenu (Sylvain, 15/12/2026,
+ * « 2 »). Rend la mise à jour à écrire et le texte qui en résulte, ou `null` si le texte a déjà sa structure.
+ * @returns {{ mise: Uint8Array, texte: Uint8Array } | null}
+ */
+export function amorcerTexte(etatTexte, racine = 'doc') {
+  const doc = new Y.Doc()
+  try {
+    if (etatTexte?.length) Y.applyUpdate(doc, etatTexte)
+    if (doc.get(racine).length > 0) return null
+  } finally {
+    doc.destroy()
+  }
+  const mise = ecrireBlocs([{ type: 'paragraph' }], racine)
+  return { mise, texte: etatTexte?.length ? Y.mergeUpdates([etatTexte, mise]) : mise }
+}
+
 /** Le texte brut d'une liste de blocs (pour comparer, compter, indexer) : un
  * bloc par ligne, une ligne de tableau par ligne (cellules séparées par une
  * tabulation). */
