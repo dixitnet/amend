@@ -695,8 +695,11 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
    * fait un bloc du type demandé. */
   async function ajouter({ ajouts }) {
     if (!Array.isArray(ajouts) || !ajouts.length) return parametres('ajouter')
+    const { blocDeLUnite, suggererBlocs, amorcerTexte } = await blocknote()
+    // Un document jamais rempli : sa structure (un paragraphe vide) d'abord, dans le texte (15/12/2026).
+    const amorce = amorcerTexte(await collaboration.lireTexte(docId))
+    if (amorce) await collaboration.ecrireTexte(docId, amorce.mise, auteur)
     const etat = await lireEtat(collaboration, docId, auteur)
-    const { blocDeLUnite, suggererBlocs } = await blocknote()
     const motifs = []
     const aPoser = []
     for (const a of ajouts) {
