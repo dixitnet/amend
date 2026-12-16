@@ -186,6 +186,9 @@ export function grilleEnLignes(modele) {
 const JEU = 0.1
 /** L'écart toléré avant d'arrondir une hauteur mesurée à la ligne supérieure, en lignes (mécanique). */
 const TOLERANCE = 0.001
+/** Le dépassement, en lignes, au-delà duquel une image prend une ligne de plus au lieu d'avoir son bas coupé
+ * à la précédente (Sylvain, 16/12/2026 : « seuil un quart de ligne »). */
+const SEUIL_COUPE_IMAGE = 0.25
 
 /**
  * Le préambule Typst d'un livre dont le modèle est compté en lignes.
@@ -381,10 +384,16 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cas
       `else { pad(bottom: reste + dedans, corps) } } }))`,
     // Une image ne se coupe pas et occupe un nombre entier de lignes : sans ligne de blanc, calée en haut sur la
     // ligne, le complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes
-    // avant et après les images », « l'image doit être alignée sur la ligne du haut »).
+    // avant et après les images », « l'image doit être alignée sur la ligne du haut »). Une image qui dépasse
+    // une ligne entière d'un quart de ligne au plus garde sa largeur et voit son bas coupé à cette ligne : une
+    // photo carrée pleine largeur ne prend plus une ligne de blanc pour 0,05 mm de trop (Sylvain, 16/12/2026 :
+    // « seuil un quart de ligne », « découper le bas de l'image, pas de réduction de largeur »).
     `#let amend-entier(corps) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
-      `pad(bottom: calc.ceil(h / amend-pas - ${TOLERANCE}) * amend-pas - h, corps) }))`,
+      `let n = calc.ceil(h / amend-pas - ${TOLERANCE}); ` +
+      `if n > 1 and h - (n - 1) * amend-pas <= amend-pas * ${SEUIL_COUPE_IMAGE} { ` +
+      `block(width: ${PLEINE_LARGEUR}, height: (n - 1) * amend-pas, clip: true, corps) } ` +
+      `else { pad(bottom: n * amend-pas - h, corps) } }))`,
     `#show image: it => amend-entier(it)`,
     // Un tableau se coupe, entre deux lignes ou dans une cellule, et continue sur la page suivante : d'un seul
     // tenant, il débordait sur la marge quand il était plus haut que la page (thèse, p. 113 ; Sylvain, 06/12/2026 :

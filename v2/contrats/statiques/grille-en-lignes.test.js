@@ -141,6 +141,31 @@ test('image (30/11/2026) : sans ligne de blanc, calée en haut sur la ligne, le 
   await compilerPdf(source, { polices: polices(m), wasm: wasm() })
 })
 
+test('image (16/12/2026) : un dépassement d’un quart de ligne au plus est coupé en bas, au-delà une ligne de plus', async () => {
+  const m = MODELE_EN_LIGNES
+  const { pas } = grille(m)
+  // Une image SVG pleine largeur, de la hauteur voulue (en lignes) : ses proportions suivent la largeur du texte.
+  const largeur = (m.page.largeur - m.marges.interieure - m.marges.exterieure) * (72 / 25.4)
+  const image = (lignes) =>
+    `#image(bytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 ${Math.round((1000 * lignes * pas) / largeur)}'>` +
+    `<rect width='100%' height='100%' fill='gray'/></svg>"), format: "svg")\n\n`
+  const ligne = (n) => `#metadata(none)<l${n}>#"Ligne."\n\n`
+  const y = (n) => `query(<l${n}>).first().location().position().y`
+  const source =
+    gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
+    ligne(1) +
+    // Deux lignes et un cinquième : coupée à deux lignes.
+    image(2.2) +
+    ligne(2) +
+    // Deux lignes et trois dixièmes : gardée telle quelle, sur trois lignes.
+    image(2.3) +
+    ligne(3) +
+    `#context { let d12 = (${y(2)} - ${y(1)}) / ${pas}pt; let d23 = (${y(3)} - ${y(2)}) / ${pas}pt; ` +
+    `assert(calc.abs(d12 - 3) < 0.01, message: "coupée : " + str(calc.round(d12, digits: 2))); ` +
+    `assert(calc.abs(d23 - 4) < 0.01, message: "gardée : " + str(calc.round(d23, digits: 2))) }\n`
+  await compilerPdf(source, { polices: polices(m), wasm: wasm() })
+})
+
 test('numéros de page (30/11/2026) : un premier numéro à −1 ; zéro et moins ne s’affichent pas, puis 1, 2', async () => {
   const m = structuredClone(MODELE_EN_LIGNES)
   m.folio = { ...m.folio, position: 'bas-centre', depart: -1 }
