@@ -167,6 +167,8 @@
     "note": "{auteur} modifie une note\u00A0: «\u00A0{apres}\u00A0»",
     "ajoutNote": "{auteur} ajoute une note\u00A0: «\u00A0{apres}\u00A0»",
     "suppressionNote": "{auteur} supprime une note\u00A0: «\u00A0{avant}\u00A0»",
+    "miseEnForme": "Mise en forme modifiée ({formats})\u00A0: «\u00A0{texte}\u00A0»",
+    "nomFormat": "{nom, select, bold {gras} italic {italique} underline {souligné} strike {barré} exposant {exposant} surligne {surlignage} link {lien} other {autre}}",
     "ajoutObjet": "{auteur} ajoute {objet, select, image {une image} divider {un séparateur} pageBreak {un saut de page} tableDesMatieres {une table des matières} other {un élément}}"
   },
   "roles": {

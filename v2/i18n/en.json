@@ -167,6 +167,8 @@
     "note": "{auteur} edits a footnote: “{apres}”",
     "ajoutNote": "{auteur} adds a footnote: “{apres}”",
     "suppressionNote": "{auteur} deletes a footnote: “{avant}”",
+    "miseEnForme": "Formatting changed ({formats}): “{texte}”",
+    "nomFormat": "{nom, select, bold {bold} italic {italic} underline {underline} strike {strikethrough} exposant {superscript} surligne {highlight} link {link} other {other}}",
     "ajoutObjet": "{auteur} adds {objet, select, image {an image} divider {a divider} pageBreak {a page break} tableDesMatieres {a table of contents} other {an element}}"
   },
   "roles": {

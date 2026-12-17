@@ -16,6 +16,8 @@ import { preparerCorrectifForme } from './correctif-forme.js'
 
 const INSERTION = 'y-attributed-insert'
 const SUPPRESSION = 'y-attributed-delete'
+/** Une mise en forme proposée sur un texte qui reste (un lien posé sur une adresse, du gras…). */
+const FORMAT = 'y-attributed-format'
 /** Un attribut proposé (le texte d'une note de bas de page modifié, 12/11/2026). */
 const ATTRIBUTS = 'y-attributed-attrs'
 /** L'appel de note : un élément en ligne qui porte son texte en attribut. */
@@ -178,6 +180,9 @@ export function listeDesSuggestions(editeur, auteurs = null) {
     // Les blocs sans texte proposés (image, séparateur, saut de page…) : une ligne chacun
     // (14/12/2026 ; sans elle, une image ajoutée en correction n'avait pas de carte).
     const objets = []
+    // Les mises en forme proposées, texte par texte : une ligne par passage d'un seul tenant.
+    const formes = []
+    const formats = new Set([...Object.keys(editeur.schema.styleSchema), 'link'])
     const marqueDe = (x) => x?.marks.find((m) => m.type.name === INSERTION || m.type.name === SUPPRESSION)
     tr.doc.descendants((n, pos) => {
       if (n.isBlock && n.isLeaf) {
@@ -220,6 +225,24 @@ export function listeDesSuggestions(editeur, auteurs = null) {
         })
       }
       const m = n.marks.find((x) => x.type.name === INSERTION || x.type.name === SUPPRESSION)
+      // Une mise en forme proposée sur un texte qui reste (17/12/2026 : un lien posé en Corriger sur une adresse
+      // déjà écrite n'avait pas de carte, et rien ne permettait de l'accepter ni de la refuser). Sur un texte
+      // ajouté ou supprimé, elle suit l'ajout ou la suppression.
+      // Seules les mises en forme du schéma comptent : un commentaire supprimé ou résolu laisse une
+      // « modification » fantôme sur sa propre clé (`comment--…`, renoncement n° 29), qui n'a rien à arbitrer.
+      const f = !m && n.isText && n.marks.find((x) => x.type.name === FORMAT)
+      const changes = f ? (f.attrs.format ?? {}) : {}
+      const noms = Object.keys(changes).filter((k) => formats.has(k))
+      if (noms.length) {
+        formes.push({
+          auteur: f.attrs.userIds?.[0] ?? noms.flatMap((k) => changes[k] ?? [])[0] ?? null,
+          noms: noms.sort(),
+          bloc: tr.doc.resolve(pos).start(),
+          debut: pos,
+          fin: pos + n.nodeSize,
+          texte: n.text,
+        })
+      }
       if (!m) return
       morceaux.push({
         type: m.type.name === INSERTION ? 'ajout' : 'suppression',
@@ -294,7 +317,30 @@ export function listeDesSuggestions(editeur, auteurs = null) {
         ...(entier && type === 'suppression' ? { horsListe: true } : {}),
       }
     })
-    const toutes = [...lignes, ...notesModifiees, ...objets].sort((a, b) => a.debut - b.debut)
+    // Les mises en forme : passages qui se touchent, d'un même auteur, dans un même bloc, des mêmes formats.
+    const lignesFormes = []
+    for (const x of formes) {
+      const g = lignesFormes[lignesFormes.length - 1]
+      if (g && g.auteur === x.auteur && g.bloc === x.bloc && x.debut === g.fin && g.formats.join() === x.noms.join()) {
+        g.fin = x.fin
+        g.avant += x.texte
+        g.apres += x.texte
+        g.plage.fin = x.fin
+      } else
+        lignesFormes.push({
+          type: 'format',
+          auteur: x.auteur,
+          formats: x.noms,
+          bloc: x.bloc,
+          avant: x.texte,
+          apres: x.texte,
+          debut: x.debut,
+          fin: x.fin,
+          plage: { debut: x.debut, fin: x.fin },
+        })
+    }
+    const formesListees = lignesFormes.map(({ bloc, ...ligne }) => ligne)
+    const toutes = [...lignes, ...notesModifiees, ...objets, ...formesListees].sort((a, b) => a.debut - b.debut)
     const liste = toutes.filter((s) => !s.horsListe)
     // Le nombre de corrections écartées, pour que l'application le dise (champ non énumérable :
     // la liste reste un tableau de lignes).

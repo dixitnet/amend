@@ -178,3 +178,56 @@ test('liste des suggestions : un bloc sans texte ajouté a sa ligne ; supprimé,
   const anonyme = avec(AJOUT, null).liste
   assert.deepEqual([anonyme.length, anonyme[0].auteur], [1, null])
 })
+
+// --- Les mises en forme proposées (17/12/2026) --------------------------------
+
+/** Un paragraphe dont un morceau porte une mise en forme proposée : `format`, la table de l'afficheur de Yjs
+ * (nom du format → auteurs), `userIds` les auteurs de la marque. */
+function monterForme(texte, de, a, format, userIds = null) {
+  const editeur = BlockNoteEditor.create({ schema: schemaLivre, extensions: [YAttributionMarksExtension()] })
+  editeur.replaceBlocks(editeur.document, [{ type: 'paragraph', content: texte }])
+  editeur.transact((tr) =>
+    tr.addMark(3 + de, 3 + a, editeur.pmSchema.marks['y-attributed-format'].create({ userIds, format })),
+  )
+  return editeur
+}
+
+test('liste des suggestions : une mise en forme proposée fait une ligne, avec ses formats', () => {
+  const [s, ...autres] = listeDesSuggestions(monterForme('Un chat noir', 3, 7, { bold: ['a'], italic: ['a'] }, ['a']))
+  assert.equal(autres.length, 0)
+  assert.deepEqual(s, {
+    type: 'format',
+    auteur: 'a',
+    formats: ['bold', 'italic'],
+    avant: 'chat',
+    apres: 'chat',
+    debut: 6,
+    fin: 10,
+    plage: { debut: 6, fin: 10 },
+  })
+})
+
+test('liste des suggestions : un lien posé sans auteur connu (document de Sylvain, 17/12/2026)', () => {
+  const [s] = listeDesSuggestions(monterForme('Voir https://exemple.fr/ ici', 5, 24, { link: [] }, []))
+  assert.deepEqual([s.type, s.auteur, s.formats, s.avant], ['format', null, ['link'], 'https://exemple.fr/'])
+})
+
+test('liste des suggestions : la mise en forme fantôme d’un commentaire supprimé n’est pas listée', () => {
+  assert.deepEqual(listeDesSuggestions(monterForme('Un chat noir', 3, 7, { 'comment--abc': ['a'] }, ['a'])), [])
+})
+
+test('liste des suggestions : un texte ajouté et mis en forme ne fait qu’une ligne, l’ajout', () => {
+  const editeur = monter('Un chat noir', [[AJOUT, 3, 7, 'a']])
+  editeur.transact((tr) =>
+    tr.addMark(
+      6,
+      10,
+      editeur.pmSchema.marks['y-attributed-format'].create({ userIds: ['a'], format: { bold: ['a'] } }),
+    ),
+  )
+  const liste = listeDesSuggestions(editeur)
+  assert.deepEqual(
+    liste.map((s) => s.type),
+    ['ajout'],
+  )
+})
