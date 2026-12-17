@@ -339,8 +339,8 @@ export function listeDesSuggestions(editeur, auteurs = null) {
           plage: { debut: x.debut, fin: x.fin },
         })
     }
-    for (const g of lignesFormes) delete g.bloc
-    const toutes = [...lignes, ...notesModifiees, ...objets, ...lignesFormes].sort((a, b) => a.debut - b.debut)
+    const formesListees = lignesFormes.map(({ bloc, ...ligne }) => ligne)
+    const toutes = [...lignes, ...notesModifiees, ...objets, ...formesListees].sort((a, b) => a.debut - b.debut)
     const liste = toutes.filter((s) => !s.horsListe)
     // Le nombre de corrections écartées, pour que l'application le dise (champ non énumérable :
     // la liste reste un tableau de lignes).
