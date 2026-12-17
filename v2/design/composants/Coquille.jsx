@@ -31,13 +31,28 @@ import {
   VisuallyHidden,
   SegmentedControl,
 } from '@mantine/core'
-import { useRef, useState } from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
 import { Marque } from './Picto.jsx'
 import { MenuNouveau } from './VoletDocuments.jsx'
 
 const C = REGLAGES.coquille
+
+/** Vrai dans un tiroir du format S (PageEditionS) : les volets de L y sont posés tels quels, hors de l'AppShell
+ * (Sylvain, 17/12/2026, étape 1 : « les volets de L dans S »). */
+export const DansUnTiroir = createContext(false)
+
+/** Le corps d'un volet, qui défile : une section de l'AppShell en L et M, une zone qui défile dans un tiroir. */
+function CorpsDeVolet({ children }) {
+  const tiroir = useContext(DansUnTiroir)
+  if (tiroir) return <ScrollArea className="amend-tiroir-corps">{children}</ScrollArea>
+  return (
+    <AppShell.Section grow component={ScrollArea}>
+      {children}
+    </AppShell.Section>
+  )
+}
 
 /**
  * La coquille : bandeau en haut, volet gauche redimensionnable, texte, volet
@@ -256,24 +271,7 @@ export function Bandeau({
       {/* La présence des autres personnes, au milieu du bandeau, chacune de sa couleur
           (celle de son curseur ; Sylvain, 17/11/2026). */}
       <div className="amend-coquille-presence">
-        {presence?.personnes.length ? (
-          <Tooltip.Group>
-            <Avatar.Group aria-label={presence.libelle} role="group">
-              {presence.personnes.map((p) => (
-                <Tooltip key={p.cle} label={p.nom}>
-                  <Avatar
-                    component="button"
-                    type="button"
-                    name={p.nom}
-                    {...REGLAGES.couleurDePersonne(p.couleur)}
-                    aria-label={p.libelleAller ?? p.nom}
-                    onClick={p.surClic}
-                  />
-                </Tooltip>
-              ))}
-            </Avatar.Group>
-          </Tooltip.Group>
-        ) : null}
+        <Presence presence={presence} />
       </div>
       {modes ? (
         <SegmentedControl
@@ -303,28 +301,7 @@ export function Bandeau({
           </Menu.Dropdown>
         </Menu>
       ) : null}
-      {compte ? (
-        <Menu>
-          <Menu.Target>
-            <UnstyledButton>
-              {/* Son propre avatar, neutre : ses initiales sur gris (13/12/2026) ; la présence des autres garde
-                  leurs couleurs, celles de leurs corrections. Les initiales sont décoratives : le bouton se
-                  nomme par son libellé, masqué à l'écran (un `aria-label` qui ne les contient pas est un défaut
-                  pour axe-core). */}
-              <VisuallyHidden>{compte.libelle}</VisuallyHidden>
-              <Avatar name={compte.nom} aria-hidden {...REGLAGES.avatarCompte} />
-            </UnstyledButton>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>{compte.courriel || compte.nom}</Menu.Label>
-            {compte.actions.map((a) => (
-              <Menu.Item key={a.cle} leftSection={<PictoDe role={a.picto} />} onClick={a.surClic}>
-                {a.libelle}
-              </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-      ) : null}
+      {compte ? <MenuCompte compte={compte} /> : null}
       {voletDroit ? (
         <Indicator {...REGLAGES.nombreSuggestions} label={voletDroit.nombre} disabled={!voletDroit.nombre}>
           <ActionIcon aria-label={voletDroit.libelle} aria-expanded={voletDroit.ouvert} onClick={voletDroit.surClic}>
@@ -333,6 +310,90 @@ export function Bandeau({
         </Indicator>
       ) : null}
     </div>
+  )
+}
+
+/** La présence des autres personnes, chacune de sa couleur (celle de son curseur ; Sylvain, 17/11/2026) : un
+ * avatar par personne, son nom en infobulle, un clic mène à son curseur. `reduite` (format S, Sylvain,
+ * 17/12/2026, étape 1) : le premier avatar et « +n », qui ouvrent la liste des personnes (pas d'infobulle au
+ * doigt) ; `presence.libelle` nomme ce bouton et titre la liste. */
+export function Presence({ presence, reduite = false }) {
+  const personnes = presence?.personnes ?? []
+  if (!personnes.length) return null
+  if (reduite) {
+    const visibles = personnes.slice(0, REGLAGES.presenceS.visibles)
+    const reste = personnes.length - visibles.length
+    return (
+      <Menu>
+        <Menu.Target>
+          <UnstyledButton className="amend-presence-reduite" aria-label={presence.libelle}>
+            <Avatar.Group aria-hidden>
+              {visibles.map((p) => (
+                <Avatar key={p.cle} name={p.nom} {...REGLAGES.couleurDePersonne(p.couleur)} />
+              ))}
+              {reste > 0 ? <Avatar>{`+${reste}`}</Avatar> : null}
+            </Avatar.Group>
+          </UnstyledButton>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>{presence.libelle}</Menu.Label>
+          {personnes.map((p) => (
+            <Menu.Item
+              key={p.cle}
+              leftSection={<Avatar name={p.nom} aria-hidden {...REGLAGES.couleurDePersonne(p.couleur)} />}
+              aria-label={p.libelleAller ?? p.nom}
+              onClick={p.surClic}
+            >
+              {p.nom}
+            </Menu.Item>
+          ))}
+        </Menu.Dropdown>
+      </Menu>
+    )
+  }
+  return (
+    <Tooltip.Group>
+      <Avatar.Group aria-label={presence.libelle} role="group">
+        {personnes.map((p) => (
+          <Tooltip key={p.cle} label={p.nom}>
+            <Avatar
+              component="button"
+              type="button"
+              name={p.nom}
+              {...REGLAGES.couleurDePersonne(p.couleur)}
+              aria-label={p.libelleAller ?? p.nom}
+              onClick={p.surClic}
+            />
+          </Tooltip>
+        ))}
+      </Avatar.Group>
+    </Tooltip.Group>
+  )
+}
+
+/** Le menu du compte, sous son propre avatar, aux trois formats (format S : Sylvain, 17/12/2026, étape 1). */
+export function MenuCompte({ compte }) {
+  return (
+    <Menu>
+      <Menu.Target>
+        <UnstyledButton className="amend-bouton-compte">
+          {/* Son propre avatar, neutre : ses initiales sur gris (13/12/2026) ; la présence des autres garde
+              leurs couleurs, celles de leurs corrections. Les initiales sont décoratives : le bouton se
+              nomme par son libellé, masqué à l'écran (un `aria-label` qui ne les contient pas est un défaut
+              pour axe-core). */}
+          <VisuallyHidden>{compte.libelle}</VisuallyHidden>
+          <Avatar name={compte.nom} aria-hidden {...REGLAGES.avatarCompte} />
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>{compte.courriel || compte.nom}</Menu.Label>
+        {compte.actions.map((a) => (
+          <Menu.Item key={a.cle} leftSection={<PictoDe role={a.picto} />} onClick={a.surClic}>
+            {a.libelle}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
@@ -356,7 +417,7 @@ export function VoletPlanDocuments({ onglets, plan, surTitre, videPlan, document
             {onglets.documents}
           </Tabs.Tab>
         </Tabs.List>
-        <AppShell.Section grow component={ScrollArea}>
+        <CorpsDeVolet>
           <Tabs.Panel value="plan">
             {plan.length ? (
               plan.map((t) => (
@@ -374,7 +435,7 @@ export function VoletPlanDocuments({ onglets, plan, surTitre, videPlan, document
             )}
           </Tabs.Panel>
           <Tabs.Panel value="documents">{documents}</Tabs.Panel>
-        </AppShell.Section>
+        </CorpsDeVolet>
       </Tabs>
     </>
   )
@@ -431,9 +492,9 @@ export function VoletRelecture({
   // ceux de BlockNote, placés par l'éditeur dans l'élément que rend `historique` (rappel de référence).
   if (historique)
     return (
-      <AppShell.Section grow component={ScrollArea}>
+      <CorpsDeVolet>
         <div ref={historique} className="amend-historique" />
-      </AppShell.Section>
+      </CorpsDeVolet>
     )
   const presents = [
     modifications ? { cle: 'modifications', contenu: modifications, nombre: nombres.modifications } : null,
@@ -459,13 +520,13 @@ export function VoletRelecture({
             />
           ))}
         </Tabs.List>
-        <AppShell.Section grow component={ScrollArea}>
+        <CorpsDeVolet>
           {presents.map((o) => (
             <Tabs.Panel key={o.cle} value={o.cle} keepMounted={o.garde}>
               <div className="amend-coquille-volet-corps">{o.contenu}</div>
             </Tabs.Panel>
           ))}
-        </AppShell.Section>
+        </CorpsDeVolet>
       </Tabs>
     </>
   )

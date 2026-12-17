@@ -7,7 +7,7 @@
 /* réglage : css.telephone.bandeau */
 .amend-bandeau {
   position: sticky;
-  top: env(safe-area-inset-top, 0);
+  top: 0;
   z-index: var(--mantine-z-index-app);
   display: flex;
   align-items: center;
@@ -97,16 +97,6 @@
   }
 }
 
-/* réglage : css.telephone.plan */
-.amend-plan-niveau-2 {
-  padding-inline-start: var(--mantine-spacing-md);
-}
-.amend-plan-niveau-3,
-.amend-plan-niveau-4,
-.amend-plan-niveau-5 {
-  padding-inline-start: var(--mantine-spacing-xl);
-}
-
 /* réglage : css.telephone.titres */
 @media (width <= 35em) {
   .bn-container [data-content-type='heading'] {
@@ -126,21 +116,25 @@
   }
 }
 
-/* réglage : css.telephone.volets */
-/* Les onglets des deux tiroirs sont des pictos seuls, répartis sur la largeur
-   (Sylvain, 14/11/2026) : chaque picto est centré dans son onglet. */
-.amend-volet-onglets .mantine-Tabs-tab {
-  justify-content: center;
+/* réglage : css.telephone.tiroirs */
+/* Les tiroirs portent les volets de L tels quels (Sylvain, 17/12/2026, étape 1) : sans en-tête, le volet sur toute
+   la hauteur du tiroir, ses onglets en haut et son corps qui défile, sans la marge intérieure des tiroirs de
+   Mantine (le volet a ses marges). */
+.amend-tiroir .mantine-Drawer-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
-/* Le contenu ne colle pas au trait sous les onglets (Sylvain, 14/11/2026) :
-   l'espacement `sm` de Mantine au-dessus. */
-.amend-volet-onglets .mantine-Tabs-panel {
-  padding-top: var(--mantine-spacing-sm);
+.amend-tiroir .mantine-Drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
 }
-/* « Tout accepter » et « Tout refuser » collés sous l'en-tête du tiroir, qui
-   est collant lui aussi (`min-height` de 3,75 rem de l'en-tête des fenêtres de Mantine, ModalBase) : sans ce décalage, il les recouvre. */
-.amend-volet-onglets .amend-suggestions-actions {
-  top: calc(3.75rem * var(--mantine-scale));
+.amend-tiroir-corps {
+  flex: 1;
+  min-height: 0;
 }
 
 /* réglage : css.telephone.champs */

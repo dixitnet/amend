@@ -122,6 +122,11 @@ export const REGLAGES = {
   // posée dans le bandeau (Sylvain, 28/11/2026, essai sur l'iPhone puis « Ok dev sur la prod » ;
   // docs/v2-format-S-clavier-etude.md).
   terminerTelephone: { variant: 'filled', radius: 'xl' },
+  // Format S : les tiroirs portent les volets de L tels quels, à leur largeur (300 px, celle des volets de L et
+  // de Docs sur téléphone), par-dessus le texte avec le voile de Mantine (Sylvain, 17/12/2026, « Prépares étape 1 »).
+  tiroir: { size: 300 },
+  // Format S : la présence des autres réduite à un avatar et « +n » à côté du titre (même décision).
+  presenceS: { visibles: 1 },
   // La fiche d'un modèle de mise en page (Sylvain, 27/11/2026 : « On reprend tout le design […] le plus simple et
   // le plus lisible » ; « 4 on essaie » pour la variante de l'accordéon ; docs/v2-grille-plan.md, § 10).
   fiche: {

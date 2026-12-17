@@ -30,7 +30,7 @@ export {
 } from './composants/Coquille.jsx'
 export { montrerMessage } from './messages.js'
 export { useFormat } from './format.js'
-export { PageEditionS, PlanDocument } from './composants/PageEditionS.jsx'
+export { PageEditionS } from './composants/PageEditionS.jsx'
 export { useFormatS } from './formats.js'
 export { MODELES_LIVRE, REGLES_MODELES, SURLIGNAGE_DU_LIVRE, CASES_DU_LIVRE } from './livre.js'
 export { PanneauExport, PanneauModeles, PanneauPolices } from './composants/Modeles.jsx'
