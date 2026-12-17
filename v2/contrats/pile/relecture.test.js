@@ -1357,3 +1357,76 @@ test('Éditer : un paragraphe créé juste avant ou juste après un paragraphe p
   await p.context().close()
   await c.context().close()
 })
+
+/** Colle `texte` sur le passage `mot` du paragraphe `rang` (un collage du navigateur, sans le presse-papiers). */
+async function collerSur(page, rang, mot, texte) {
+  await page.evaluate(
+    ([rang, mot]) => {
+      const el = document.querySelectorAll('.bn-editor .bn-inline-content')[rang]
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const i = n.data.indexOf(mot)
+        if (i < 0) continue
+        const r = document.createRange()
+        r.setStart(n, i)
+        r.setEnd(n, i + mot.length)
+        getSelection().removeAllRanges()
+        getSelection().addRange(r)
+        document.dispatchEvent(new Event('selectionchange'))
+        return
+      }
+    },
+    [rang, mot],
+  )
+  await attendre(400)
+  await page.evaluate((texte) => {
+    const dt = new DataTransfer()
+    dt.setData('text/plain', texte)
+    document
+      .querySelector('.bn-editor')
+      .dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }))
+  }, texte)
+  await attendre(1200)
+}
+const lienDe = (page, rang) =>
+  page.evaluate(
+    (rang) => document.querySelectorAll('.bn-editor .bn-inline-content')[rang]?.querySelector('a')?.href ?? null,
+    rang,
+  )
+
+test('mise en forme proposée (17/12/2026) : un lien collé en Corriger sur un mot a sa carte ; accepté, il reste ; refusé, il part', async () => {
+  const adresse = 'https://exemple.fr/'
+  const { p, c, fermer } = await relecture('forme', 'Premier mot ici.')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Second mot ici.')
+  await attendreTexte(c, 'Premier mot ici.\nSecond mot ici.')
+  // Le correcteur colle une adresse sur un mot : le texte ne change pas, le mot devient un lien proposé.
+  await collerSur(c, 0, 'mot', adresse)
+  await collerSur(c, 1, 'mot', adresse)
+  await attendrePanneau(p, /Mise en forme modifiée \(lien\)\s?:\s?«\s?mot\s?».*Mise en forme modifiée/s)
+  assert.equal(await p.locator('section[aria-label] li').count(), 2, 'une carte par lien proposé')
+  assert.match(await panneau(p), /Carla/, 'avec son auteur')
+  assert.equal(await texte(p), 'Premier mot ici.\nSecond mot ici.', 'le texte ne change pas')
+  // La première acceptée, la seconde refusée.
+  await p
+    .getByRole('button', { name: /^Accepter\s*:/ })
+    .first()
+    .click()
+  for (const t0 = Date.now(); Date.now() - t0 < 10000 && (await p.locator('section[aria-label] li').count()) !== 1;)
+    await attendre(200)
+  await p
+    .getByRole('button', { name: /^Refuser\s*:/ })
+    .first()
+    .click()
+  await attendrePanneau(p, /Aucune correction/)
+  for (const page of [p, c]) {
+    await page.reload()
+    await page.waitForSelector('.bn-editor')
+    await attendreTexte(page, 'Premier mot ici.\nSecond mot ici.')
+    for (const t0 = Date.now(); Date.now() - t0 < 10000 && (await lienDe(page, 0)) !== adresse;) await attendre(200)
+    assert.equal(await lienDe(page, 0), adresse, 'le lien accepté est dans le texte')
+    assert.equal(await lienDe(page, 1), null, 'le lien refusé est parti')
+  }
+  await attendrePanneau(p, /Aucune correction/)
+  await fermer()
+})
