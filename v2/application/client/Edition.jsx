@@ -289,6 +289,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     const v = { auteur, avant: s.avant.trim(), apres: s.apres.trim() }
     // Une note de bas de page : son texte modifié, ou la note ajoutée, supprimée.
     if (s.objet) return t('suggestions.ajoutObjet', { auteur, objet: s.objet })
+    // Une mise en forme proposée (17/12/2026) : les formats touchés, en liste, et le passage.
+    if (s.type === 'format')
+      return t('suggestions.miseEnForme', {
+        formats: new Intl.ListFormat(t.langue, { type: 'conjunction' }).format(
+          s.formats.map((nom) => t('suggestions.nomFormat', { nom })),
+        ),
+        texte: v.avant,
+      })
     if (s.type === 'note') return t('suggestions.note', v)
     if (s.note && s.type === 'ajout') return t('suggestions.ajoutNote', v)
     if (s.note && s.type === 'suppression') return t('suggestions.suppressionNote', v)
@@ -413,10 +421,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         texte: ligne(s),
         auteur: noms[s.auteur] ?? t('suggestions.auteurInconnu'),
         couleur: s.auteur ? couleurDe(s.auteur) : null,
-        passage: {
-          avant: s.type === 'ajout' ? '' : s.avant.trim(),
-          apres: s.type === 'suppression' ? '' : s.apres.trim(),
-        },
+        // Une mise en forme n'a ni texte supprimé ni texte ajouté : la carte dit ce qui change.
+        passage:
+          s.type === 'format'
+            ? null
+            : {
+                avant: s.type === 'ajout' ? '' : s.avant.trim(),
+                apres: s.type === 'suppression' ? '' : s.apres.trim(),
+              },
       }))}
       active={suggestionActive}
       surMontrer={(i) => {
