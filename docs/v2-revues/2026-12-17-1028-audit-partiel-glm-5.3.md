@@ -2,7 +2,7 @@
 
 - Auditeur : Scaleway, modèle `glm-5.3` ; consommation : 672064 signes envoyés, 2490 reçus (et 7804 de réflexion) ; réflexion `low` ; 84 s ; arrêt : stop
 - Diff audité : `v2/` de `d87a245` à `fd64f95` (7 fichiers)
-- Statut : avis reçu ; réponse de Claude à écrire ; arbitrage de Sylvain à venir.
+- Statut : avis reçu ; réponse de Claude écrite ; arbitrage de Sylvain à venir.
 
 ## Avis de l'auditeur
 
