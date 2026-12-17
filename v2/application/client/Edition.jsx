@@ -18,7 +18,6 @@ import {
   montrerMessage,
   useFormat,
   PageEditionS,
-  PlanDocument,
   useFormatS,
 } from '../../design/index.js'
 import { REGLAGES } from '../../design/reglages.js'
@@ -35,16 +34,7 @@ import { serviceCommentaires, envoyerImage } from './commentaires.js'
 import { nomsAdemander } from './nomsAuteurs.js'
 import { useVolets } from './volets.js'
 import { useMargo } from './margo.js'
-import {
-  t,
-  nomsAvecMargo,
-  nomsPourLEditeur,
-  couleurDe,
-  envoyerJson,
-  compteDe,
-  boutonGauche,
-  seDeconnecter,
-} from './commun.js'
+import { t, nomsAvecMargo, nomsPourLEditeur, couleurDe, envoyerJson, compteDe, boutonGauche } from './commun.js'
 import { MARGO_EN_COURS, MARGO_ARRET, morceauxDeMargo } from './textesMargo.js'
 import { useSaisie, useConfirmation } from './fenetres.jsx'
 import { useExport } from './useExport.jsx'
@@ -767,8 +757,61 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // Une mise à jour de l'application ne recharge pas la page tant que tout n'est pas enregistré.
   useEffect(() => garder(() => session.toutEstEnregistre()), [session])
 
-  // Format S (téléphone) : la maquette validée (docs/v2-format-S.md). Comme
-  // Docs sur téléphone, pas d'historique dans le menu.
+  // La présence des autres et les deux volets, les mêmes aux trois formats (format S : Sylvain, 17/12/2026,
+  // « Prépares étape 1 »).
+  const presence = {
+    libelle: t('interface.presence'),
+    personnes: autres.map((p) => ({
+      ...p,
+      libelleAller: t('document.allerAuCurseur', { nom: p.nom }),
+      // Le texte défile jusqu'à son curseur ; sans curseur dans le texte, un message passager.
+      surClic: () => {
+        if (!controle.current?.allerAuCurseur?.(p.nom)) montrerMessage(t('document.curseurIntrouvable', { nom: p.nom }))
+      },
+    })),
+  }
+  const voletGauche = (
+    <VoletPlanDocuments
+      ongletInitial={ongletInitial}
+      onglets={{ plan: t('telephone.plan'), documents: t('telephone.documents') }}
+      plan={plan.titres.map((x) => ({
+        cle: x.id,
+        niveau: x.niveau,
+        libelle: x.texte,
+        actif: x.id === plan.courant,
+      }))}
+      // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie le titre choisi.
+      surTitre={(cle) => {
+        if (formatS) setVolet(null)
+        plan.allerA(cle)
+      }}
+      videPlan={t('telephone.planVide')}
+      documents={voletDocs.liste}
+      nouveau={voletDocs.nouveau}
+    />
+  )
+  const voletDroit = avecVoletDroit ? (
+    <VoletRelecture
+      titre={t('telephone.relecture')}
+      onglets={{
+        modifications: t('telephone.modifications'),
+        commentaires: t('commentaires.titre'),
+        margo: t('interface.margo'),
+        notes: t('notes.titre'),
+      }}
+      nombres={{ modifications: nombreSuggestions, commentaires: nombreFils }}
+      modifications={relecture ? modifications : null}
+      commentaires={relecture ? listeFils : null}
+      margo={relecture ? panneauMargo : null}
+      notes={panneauNotes}
+      historique={historiqueAffiche ? setCibleHistorique : null}
+      actif={ongletMontre}
+      surOnglet={setOngletRelecture}
+    />
+  ) : null
+
+  // Format S (téléphone) : la maquette validée (docs/v2-format-S.md), avec le bandeau, le menu « … » et les
+  // volets de L (Sylvain, 17/12/2026, étape 1). Comme Docs sur téléphone, pas d'historique dans le menu.
   if (formatS)
     return (
       <PageEditionS
@@ -789,121 +832,26 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         surTerminer={() => controle.current?.terminer()}
         surEmplacementBarre={setEmplacementBarre}
         menu={[
-          // Les favoris dans le menu, plus devant le titre (13/11/2026).
+          // Les favoris dans le menu, plus devant le titre (13/11/2026) ; le reste, le menu de L et M.
           {
             cle: 'favori',
             libelle: favori.libelle,
-            icone: favori.actif ? 'favoriActif' : 'favori',
+            picto: favori.actif ? 'favoriActif' : 'favori',
             surClic: favori.surBasculer,
           },
-          {
-            cle: 'lien',
-            libelle: t('telephone.copierLien'),
-            icone: 'lien',
-            surClic: copierLien,
-          },
-          ...autresModes('icone'),
-          ...(caps.includes('inviter')
-            ? [{ cle: 'partager', libelle: t('document.partager'), icone: 'partager', surClic: () => setPartage(true) }]
-            : []),
-          { cle: 'exporter', libelle: t('document.exporter'), icone: 'exporter', surClic: ouvrirExport },
-          {
-            cle: 'dupliquer',
-            libelle: t('document.dupliquer'),
-            icone: 'dupliquer',
-            surClic: () => voletDocs.dupliquer(docId),
-          },
-          { cle: 'liste', libelle: t('document.mesDocuments'), icone: 'retour', surClic: () => (location.hash = '') },
-          ...elementsZoom,
-          ...(caps.includes('supprimer')
-            ? [
-                {
-                  cle: 'supprimer',
-                  libelle: t('document.supprimer'),
-                  icone: 'supprimer',
-                  separe: true,
-                  surClic: supprimer,
-                },
-              ]
-            : []),
-          // Se déconnecter, comme le menu du compte des formats M et L (Sylvain, 18/11/2026).
-          {
-            cle: 'sortir',
-            libelle: t('documents.deconnexion'),
-            icone: 'deconnexion',
-            separe: true,
-            surClic: seDeconnecter,
-          },
+          ...actions.filter((a) => a.cle !== 'historique'),
         ]}
         piedMenu={piedMenu}
         surOuvrirMenu={compterAuMenu}
-        voletGauche={{
-          titre: titreAffiche,
-          onglets: [
-            {
-              cle: 'plan',
-              libelle: t('telephone.plan'),
-              icone: 'plan',
-              contenu: (
-                <PlanDocument
-                  titres={plan.titres}
-                  vide={t('telephone.planVide')}
-                  surChoix={(id) => (setVolet(null), plan.allerA(id))}
-                />
-              ),
-            },
-            {
-              cle: 'documents',
-              libelle: t('telephone.documents'),
-              icone: 'documents',
-              contenu: voletDocs.liste,
-            },
-          ],
-          nouveau: voletDocs.nouveau,
+        presence={presence}
+        compte={compteDe(personne, config)}
+        voletGauche={voletGauche}
+        voletDroit={voletDroit}
+        // En Lire, le texte seul : pas de nombre sur le bouton du volet droit, comme aux autres formats.
+        indicateurDroit={{
+          nombre: relecture ? nombreSuggestions + nombreFils : 0,
+          occupe: relecture && Boolean(margo.enCours),
         }}
-        // En Lire, le texte seul : pas de volet droit, comme aux autres formats (13/11/2026).
-        voletDroit={
-          ongletsPresents.length && (suggestions || peutMargo || listeFils || avecNotes)
-            ? {
-                titre: t('telephone.relecture'),
-                nombre: relecture ? nombreSuggestions + nombreFils : 0,
-                occupe: relecture && Boolean(margo.enCours),
-                onglets: [
-                  ...(relecture
-                    ? [
-                        {
-                          cle: 'modifications',
-                          libelle: t('telephone.modifications'),
-                          icone: 'modifications',
-                          nombre: nombreSuggestions,
-                          contenu: modifications,
-                        },
-                      ]
-                    : []),
-                  ...(relecture && listeFils
-                    ? [
-                        {
-                          cle: 'commentaires',
-                          libelle: t('commentaires.titre'),
-                          icone: 'commentaires',
-                          nombre: nombreFils,
-                          contenu: listeFils,
-                        },
-                      ]
-                    : []),
-                  ...(relecture && peutMargo
-                    ? [{ cle: 'margo', libelle: t('interface.margo'), icone: 'margo', contenu: panneauMargo }]
-                    : []),
-                  // Sans nombre, à la différence des corrections (Sylvain, 06/12/2026).
-                  ...(avecNotes
-                    ? [{ cle: 'notes', libelle: t('notes.titre'), icone: 'note', contenu: panneauNotes }]
-                    : []),
-                ],
-                actif: ongletMontre,
-                surOnglet: setOngletRelecture,
-              }
-            : null
-        }
         volet={volet}
         surVolet={setVolet}
         panneau={
@@ -970,18 +918,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           terminer={
             enModification ? { libelle: t('telephone.terminer'), surClic: () => controle.current?.terminer() } : null
           }
-          presence={{
-            libelle: t('interface.presence'),
-            personnes: autres.map((p) => ({
-              ...p,
-              libelleAller: t('document.allerAuCurseur', { nom: p.nom }),
-              // Le texte défile jusqu'à son curseur ; sans curseur dans le texte, un message passager.
-              surClic: () => {
-                if (!controle.current?.allerAuCurseur?.(p.nom))
-                  montrerMessage(t('document.curseurIntrouvable', { nom: p.nom }))
-              },
-            })),
-          }}
+          presence={presence}
           etat={{ libelle: t('document.etat', { etat: connexion }), connexion }}
           actions={{
             libelle: t('telephone.autresActions'),
@@ -1004,43 +941,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           }
         />
       }
-      voletGauche={
-        <VoletPlanDocuments
-          ongletInitial={ongletInitial}
-          onglets={{ plan: t('telephone.plan'), documents: t('telephone.documents') }}
-          plan={plan.titres.map((x) => ({
-            cle: x.id,
-            niveau: x.niveau,
-            libelle: x.texte,
-            actif: x.id === plan.courant,
-          }))}
-          surTitre={(cle) => plan.allerA(cle)}
-          videPlan={t('telephone.planVide')}
-          documents={voletDocs.liste}
-          nouveau={voletDocs.nouveau}
-        />
-      }
-      voletDroit={
-        avecVoletDroit ? (
-          <VoletRelecture
-            titre={t('telephone.relecture')}
-            onglets={{
-              modifications: t('telephone.modifications'),
-              commentaires: t('commentaires.titre'),
-              margo: t('interface.margo'),
-              notes: t('notes.titre'),
-            }}
-            nombres={{ modifications: nombreSuggestions, commentaires: nombreFils }}
-            modifications={relecture ? modifications : null}
-            commentaires={relecture ? listeFils : null}
-            margo={relecture ? panneauMargo : null}
-            notes={panneauNotes}
-            historique={historiqueAffiche ? setCibleHistorique : null}
-            actif={ongletMontre}
-            surOnglet={setOngletRelecture}
-          />
-        ) : null
-      }
+      voletGauche={voletGauche}
+      voletDroit={voletDroit}
     >
       <ColonneTexte>{editeur}</ColonneTexte>
       {fenetreSaisie}

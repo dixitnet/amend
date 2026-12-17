@@ -1,53 +1,46 @@
 // Composant de présentation : la page d'un document en format S (téléphone,
 // vertical), d'après la maquette validée (docs/v2-format-S.md) : un bandeau
-// fixe (volet gauche, titre, « Terminer » en modification, menu « … », volet
-// droit tout à droite), le texte, deux tiroirs à onglets et, au besoin, un
-// panneau plein écran (le partage). Mantine et Tabler tels quels ; réglages
-// décidés dans design/feuilles/telephone.css (ADR 0008) ; textes traduits.
-import { ActionIcon, Button, Drawer, Menu, Modal, NavLink, Tabs, Text, UnstyledButton } from '@mantine/core'
+// fixe (volet gauche, titre, présence, « Terminer » en modification, menu « … »,
+// compte, volet droit tout à droite), le texte, deux tiroirs et, au besoin, un
+// panneau plein écran (le partage). Les tiroirs portent les volets des formats
+// L et M tels quels, à la même largeur, par-dessus le texte avec un voile,
+// comme Docs sur téléphone (Sylvain, 17/12/2026, étape 1). Mantine et Tabler
+// tels quels ; réglages décidés dans design/feuilles/telephone.css (ADR 0008) ;
+// textes traduits.
+import { ActionIcon, Button, Drawer, Menu, Modal, Text, UnstyledButton } from '@mantine/core'
 import { PictoDe } from '../pictos.jsx'
 import { REGLAGES } from '../reglages.js'
-import { useEffect, useRef, useState } from 'react'
-import { ElementsDeMenu, EtatConnexion, LigneAlertes, PictoCompte } from './Coquille.jsx'
-import { MenuNouveau } from './VoletDocuments.jsx'
+import { useEffect, useRef } from 'react'
+import {
+  DansUnTiroir,
+  ElementsDeMenu,
+  EtatConnexion,
+  LigneAlertes,
+  MenuCompte,
+  PictoCompte,
+  Presence,
+} from './Coquille.jsx'
 
-/** Un tiroir à onglets, les deux de la même façon (Sylvain, 14/11/2026,
- * « harmoniser les volets gauche et droite avec une version réduite
- * uniquement avec picto », piste 1) : des onglets en pictos seuls sur toute la
- * largeur (nommés pour les lecteurs d'écran, nombre en pastille sur le picto),
- * et le nom de l'onglet ouvert en titre du tiroir. L'onglet ouvert peut être
- * piloté (`actif`, `surOnglet`). */
-function Volet({ volet, position, ouvert, surFermer }) {
-  const [local, setLocal] = useState(null)
-  if (!volet) return null
-  const valeur = volet.actif ?? local ?? volet.onglets[0]?.cle
-  const titre = volet.onglets.find((o) => o.cle === valeur)?.libelle ?? volet.titre
+/** Un tiroir : le volet de L tel quel, sans titre ni croix (on le ferme par le voile ou Échap), nommé pour
+ * les lecteurs d'écran. Il reste monté fermé, comme les volets de L : l'onglet choisi ne change pas. */
+function Tiroir({ libelle, position, ouvert, surFermer, children }) {
+  if (!children) return null
   return (
-    <Drawer opened={ouvert} onClose={surFermer} position={position} title={titre}>
-      {/* Le menu « Nouveau » en tête du volet gauche, au-dessus des onglets (13/12/2026). */}
-      {volet.nouveau ? (
-        <div className="amend-volet-tete">
-          <MenuNouveau nouveau={volet.nouveau} />
-        </div>
-      ) : null}
-      <Tabs value={valeur} onChange={volet.surOnglet ?? setLocal} className="amend-volet-onglets">
-        <Tabs.List grow aria-label={volet.titre}>
-          {volet.onglets.map((o) => (
-            <Tabs.Tab
-              key={o.cle}
-              value={o.cle}
-              aria-label={o.libelle}
-              leftSection={<PictoCompte role={o.icone} nombre={o.nombre} />}
-            />
-          ))}
-        </Tabs.List>
-        {volet.onglets.map((o) => (
-          <Tabs.Panel key={o.cle} value={o.cle}>
-            {o.contenu}
-          </Tabs.Panel>
-        ))}
-      </Tabs>
-    </Drawer>
+    <Drawer.Root
+      opened={ouvert}
+      onClose={surFermer}
+      position={position}
+      className="amend-tiroir"
+      keepMounted
+      {...REGLAGES.tiroir}
+    >
+      <Drawer.Overlay />
+      <Drawer.Content aria-label={libelle}>
+        <Drawer.Body>
+          <DansUnTiroir.Provider value>{children}</DansUnTiroir.Provider>
+        </Drawer.Body>
+      </Drawer.Content>
+    </Drawer.Root>
   )
 }
 
@@ -59,10 +52,14 @@ function Volet({ volet, position, ouvert, surFermer }) {
  *   enModification: boolean, surTerminer: () => void,
  *   surEmplacementBarre?: (el: Element | null) => void,  la place de la barre de mise en forme dans le bandeau,
  *     pendant qu'on écrit (l'éditeur l'y pose)
- *   menu: Array<{ cle: string, libelle: string, icone?: string, titre?: boolean, coche?: boolean, surClic?: () => void }>,
+ *   menu: Array<{ cle: string, libelle: string, picto?: string, titre?: boolean, coche?: boolean, surClic?: () => void }>,
+ *     le menu « … », le même qu'en L et M,
  *   piedMenu?: string, surOuvrirMenu?: () => void,
- *   voletGauche: { titre: string, nouveau?: any, onglets: Array<{ cle: string, libelle: string, icone: string, contenu: any }> },
- *   voletDroit?: { titre: string, nombre?: number, occupe?: boolean, onglets: Array<{ cle: string, libelle: string, icone: string, nombre?: number, contenu: any }>, actif?: string, surOnglet?: (cle: string) => void } | null,
+ *   presence?: { libelle: string, personnes: Array<any> },  comme le bandeau de L (réduite),
+ *   compte?: any,  le menu du compte, comme le bandeau de L,
+ *   voletGauche: any,  le volet gauche de L (VoletPlanDocuments),
+ *   voletDroit?: any,  le volet droit de L (VoletRelecture), ou rien,
+ *   indicateurDroit?: { nombre?: number, occupe?: boolean },  la pastille du bouton du volet droit,
  *   volet: 'gauche' | 'droite' | null, surVolet: (v: 'gauche' | 'droite' | null) => void,
  *   panneau?: { titre: string, contenu: any, surFermer: () => void } | null,
  *   editeur: any,
@@ -81,8 +78,11 @@ export function PageEditionS({
   menu,
   piedMenu,
   surOuvrirMenu,
+  presence,
+  compte,
   voletGauche,
   voletDroit,
+  indicateurDroit,
   volet,
   surVolet,
   panneau,
@@ -150,6 +150,8 @@ export function PageEditionS({
               <Text {...REGLAGES.titreTelephone}>{titre}</Text>
             )}
           </div>
+          {/* La présence des autres, réduite à côté du titre (Sylvain, 17/12/2026, étape 1). */}
+          <Presence presence={presence} reduite />
           {enModification ? <Button onClick={surTerminer}>{libelles.terminer}</Button> : null}
           <Menu onOpen={surOuvrirMenu}>
             <Menu.Target>
@@ -158,9 +160,10 @@ export function PageEditionS({
               </ActionIcon>
             </Menu.Target>
             <Menu.Dropdown>
-              <ElementsDeMenu elements={menu} pied={piedMenu} champPicto="icone" />
+              <ElementsDeMenu elements={menu} pied={piedMenu} />
             </Menu.Dropdown>
           </Menu>
+          {compte ? <MenuCompte compte={compte} /> : null}
           {voletDroit ? (
             <ActionIcon
               className="amend-bandeau-volet-droit"
@@ -168,7 +171,7 @@ export function PageEditionS({
               aria-expanded={volet === 'droite'}
               onClick={() => surVolet('droite')}
             >
-              <PictoCompte role="modifications" nombre={voletDroit.nombre} occupe={voletDroit.occupe} />
+              <PictoCompte role="modifications" nombre={indicateurDroit?.nombre} occupe={indicateurDroit?.occupe} />
             </ActionIcon>
           ) : null}
         </header>
@@ -177,8 +180,12 @@ export function PageEditionS({
         {mention ? <Text>{mention}</Text> : null}
         {editeur}
       </main>
-      <Volet volet={voletGauche} position="left" ouvert={volet === 'gauche'} surFermer={fermer} />
-      <Volet volet={voletDroit} position="right" ouvert={volet === 'droite'} surFermer={fermer} />
+      <Tiroir libelle={libelles.gauche} position="left" ouvert={volet === 'gauche'} surFermer={fermer}>
+        {voletGauche}
+      </Tiroir>
+      <Tiroir libelle={libelles.droite} position="right" ouvert={volet === 'droite'} surFermer={fermer}>
+        {voletDroit}
+      </Tiroir>
       {panneau ? (
         <Modal opened onClose={panneau.surFermer} title={panneau.titre} fullScreen>
           {panneau.contenu}
@@ -186,18 +193,4 @@ export function PageEditionS({
       ) : null}
     </div>
   )
-}
-
-/** Le plan d'un document : ses titres, en retrait selon le niveau. */
-export function PlanDocument({ titres, vide, surChoix }) {
-  if (!titres.length) return <Text className="amend-coquille-volet-vide">{vide}</Text>
-  return titres.map((t) => (
-    <NavLink
-      key={t.id}
-      component="button"
-      className={`amend-plan-niveau-${t.niveau}`}
-      label={t.texte}
-      onClick={() => surChoix(t.id)}
-    />
-  ))
 }

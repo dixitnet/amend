@@ -55,7 +55,7 @@ test('format S : bandeau, mode Éditer sans clavier à l’ouverture, un appui p
   await p.getByRole('button', { name: 'Terminer' }).click()
   assert.equal(await modifiable(p), false, '« Terminer » ferme le clavier')
   assert.equal(await p.locator('[data-amend-lecture]').count(), 0, 'sans changer de mode : toujours Éditer')
-  await p.getByRole('button', { name: 'Terminer' }).waitFor({ state: 'detached' })
+  await p.getByRole('button', { name: 'Terminer' }).waitFor({ state: 'hidden' })
   await attendre(1500)
   await p.reload()
   await attendreTexte(p, 'XÉcrit sur téléphone.')
@@ -121,7 +121,7 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
   const titre = p.getByRole('dialog').getByRole('button', { name: 'Chapitre un' })
   await titre.waitFor()
   await titre.click()
-  await p.getByRole('dialog').waitFor({ state: 'detached' })
+  await p.getByRole('dialog').waitFor({ state: 'hidden' })
   // Menu « … » : ce qui marche seulement (plan du format S, 3.1).
   await p.getByRole('button', { name: 'Autres actions' }).click()
   await p.getByRole('menuitem').first().waitFor()
@@ -129,25 +129,26 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
   assert.deepEqual(
     elements.map((e) => e.trim()),
     [
+      // Le menu de L et M (Sylvain, 17/12/2026, étape 1), plus les favoris (pas d'étoile au bandeau), moins
+      // l'historique (comme Docs sur téléphone) ; « Mes documents » est l'onglet Documents du volet gauche,
+      // « Se déconnecter » est sous l'avatar.
       'Ajouter aux favoris',
-      'Copier le lien',
       'Passer en mode Corriger',
       'Passer en mode Lire',
+      'Copier le lien',
       'Partager',
       'Exporter…',
       'Dupliquer',
-      'Mes documents',
       '100\u202F%',
       '150\u202F%',
       '200\u202F%',
       'Supprimer',
-      'Se déconnecter',
     ],
   )
   await p.getByRole('menuitem', { name: 'Partager' }).click()
   await p.getByRole('dialog', { name: 'Partage' }).getByLabel('Adresse de courriel').waitFor()
   await p.keyboard.press('Escape')
-  await p.getByRole('dialog', { name: 'Partage' }).waitFor({ state: 'detached' })
+  await p.getByRole('dialog', { name: 'Partage' }).waitFor({ state: 'hidden' })
   // Le titre, dans le bandeau, se renomme d'un appui.
   // (fenêtre de saisie, comme en L et M, plutôt que la boîte du navigateur).
   await p.getByRole('button', { name: 'Renommer' }).click()
@@ -247,7 +248,7 @@ test('format S : un serveur qui ne répond pas, au-delà de 10 secondes, est ann
   // Le serveur revient : le fournisseur se reconnecte, le picto repasse à « Synchronisé ».
   muet = false
   await p.getByRole('status', { name: 'Synchronisé' }).waitFor({ timeout: 60000 })
-  await alerte.waitFor({ state: 'detached' })
+  await alerte.waitFor({ state: 'hidden' })
 })
 
 test('format S : pendant qu’on écrit, la barre de mise en forme prend la place du titre dans le bandeau ; « Aa » déplie les styles ; la page tient dans la zone visible (28/11/2026)', async () => {
@@ -282,7 +283,7 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   await panneau.getByRole('button', { name: 'Titre 1', exact: true }).click()
   await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor()
   await panneau.getByRole('button', { name: 'Paragraphe', exact: true }).click()
-  await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor({ state: 'detached' })
+  await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor({ state: 'hidden' })
   // La page tient dans la zone visible : elle ne défile pas, et le cadre suit le clavier (zone visible simulée).
   const cadres = await p.evaluate(() => {
     const zone = window.visualViewport
@@ -319,7 +320,7 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   await bandeau.getByRole('status').waitFor({ state: 'detached', timeout: 30000 })
   // « Terminer » : le bandeau du document revient.
   await bandeau.getByRole('button', { name: 'Terminer' }).click()
-  await barre.waitFor({ state: 'detached' })
+  await barre.waitFor({ state: 'hidden' })
   await bandeau.getByRole('button', { name: 'Plan et documents' }).waitFor()
   await p.context().close()
 })
@@ -359,42 +360,83 @@ test('format S : pas de poignées de bloc, marges de 10 px (Sylvain, 09/11/2026,
   await p.context().close()
 })
 
-test('format S : les onglets des tiroirs sont des pictos seuls, le nom de l’onglet ouvert est le titre (Sylvain, 14/11/2026)', async () => {
-  const p = await ouvrir('Paule', docTest('s-onglets-pictos'))
-  for (const [bouton, ouvert, autre] of [
-    ['Plan et documents', 'Plan', 'Documents'],
-    ['Relecture', 'Corrections', 'Commentaires'],
+test('format S : les tiroirs portent les volets de L, 300 px, sans titre ni croix, et se ferment par le voile (Sylvain, 17/12/2026)', async () => {
+  const p = await ouvrir('Paule', docTest('s-tiroirs-de-l'))
+  for (const [bouton, ouvert, autre, voile] of [
+    ['Plan et documents', 'Plan', 'Documents', 360],
+    ['Relecture', 'Corrections', 'Commentaires', 30],
   ]) {
     await p.getByRole('button', { name: bouton }).click()
-    const tiroir = p.getByRole('dialog')
+    const tiroir = p.getByRole('dialog', { name: bouton })
     await tiroir.getByRole('tab', { name: ouvert }).waitFor()
-    assert.equal(await tiroir.getByRole('heading').innerText(), ouvert, 'titre = onglet ouvert')
-    for (const t of await tiroir.getByRole('tab').all()) {
-      assert.equal((await t.innerText()).trim(), '', 'aucun libellé dans l’onglet')
-      const c = await t.evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        const g = el.querySelector('svg').getBoundingClientRect()
-        return Math.abs(r.left + r.width / 2 - (g.left + g.width / 2))
-      })
-      assert.ok(c < 3, `picto centré dans son onglet (écart ${c})`)
-    }
-    const { haut, sm } = await tiroir.locator('[role=tabpanel]:visible').evaluate((el) => {
-      const sonde = document.createElement('div')
-      sonde.style.paddingTop = 'var(--mantine-spacing-sm)'
-      document.body.appendChild(sonde)
-      const sm = parseFloat(getComputedStyle(sonde).paddingTop)
-      sonde.remove()
-      return { haut: parseFloat(getComputedStyle(el).paddingTop), sm }
-    })
-    assert.ok(
-      sm > 0 && haut === sm,
-      `le contenu est séparé du trait par l’espacement sm de Mantine (${haut} px, attendu ${sm})`,
-    )
+    await attendre(500) // le tiroir finit de glisser
+    const boite = await tiroir.boundingBox()
+    assert.equal(Math.round(boite.width), 300, 'la largeur des volets de L')
+    assert.equal(await tiroir.getByRole('heading').count(), 0, 'pas de titre')
+    assert.equal(await tiroir.getByRole('button', { name: /Fermer/ }).count(), 0, 'pas de croix')
+    // L'onglet ouvert porte son nom, comme en L.
+    assert.equal((await tiroir.getByRole('tab', { name: ouvert }).innerText()).trim(), ouvert)
     await tiroir.getByRole('tab', { name: autre }).click()
-    assert.equal(await tiroir.getByRole('heading').innerText(), autre, 'le titre suit l’onglet')
+    assert.equal((await tiroir.getByRole('tab', { name: autre }).innerText()).trim(), autre)
+    // Le voile, hors du tiroir, le ferme ; l'onglet choisi reste à la réouverture.
+    await p.mouse.click(voile, 400)
+    await tiroir.waitFor({ state: 'hidden' })
+    await p.getByRole('button', { name: bouton }).click()
+    await tiroir.getByRole('tab', { name: autre, selected: true }).waitFor()
     await p.keyboard.press('Escape')
-    await tiroir.waitFor({ state: 'detached' })
+    await tiroir.waitFor({ state: 'hidden' })
   }
+  await p.context().close()
+})
+
+test('format S : la présence des autres, réduite à côté du titre ; le compte sous l’avatar (Sylvain, 17/12/2026)', async () => {
+  const doc = docTest('s-presence')
+  const p = await ouvrir('Paule', doc)
+  const e = await ouvrir('Edith', doc)
+  const o = await ouvrir('Odile', doc)
+  const presence = p.getByRole('banner').getByRole('button', { name: 'Personnes sur ce document' })
+  await presence.waitFor()
+  await p.getByRole('banner').getByText('+1').waitFor()
+  await presence.click()
+  await p.getByRole('menuitem', { name: 'Aller au curseur de Edith' }).waitFor()
+  await p.getByRole('menuitem', { name: 'Aller au curseur de Odile' }).click()
+  await p.getByRole('menuitem').first().waitFor({ state: 'hidden' })
+  await p.getByRole('banner').getByRole('button', { name: 'Mon compte' }).click()
+  await p.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor()
+  for (const x of [p, e, o]) await x.context().close()
+})
+
+test('format S : au doigt, chaque bouton du bandeau se touche sur 44 px et les lignes des menus font 44 px (Sylvain, 17/12/2026)', async () => {
+  const p = await ouvrir('Paule', docTest('s-cibles'))
+  assert.ok(await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'un écran tactile')
+  assert.match(
+    await p.locator('meta[name=viewport]').getAttribute('content'),
+    /viewport-fit=cover/,
+    'la page s’étend sous les zones réservées de l’iPhone',
+  )
+  const ecarts = await p.evaluate(() =>
+    [...document.querySelectorAll('header.amend-bandeau button')].flatMap((b) => {
+      const r = b.getBoundingClientRect()
+      const x = r.left + r.width / 2
+      const y = r.top + r.height / 2
+      // Les quatre points à 21 px du centre, en largeur et en hauteur, dans l'écran.
+      return [
+        [x - 21, y],
+        [x + 21, y],
+        [x, y - 21],
+        [x, y + 21],
+      ]
+        .filter(([u, v]) => u >= 0 && v >= 0 && u < innerWidth)
+        .map(([u, v]) => document.elementFromPoint(u, v))
+        .filter((t) => !t || !(b === t || b.contains(t) || t.closest('button')))
+        .map(() => b.getAttribute('aria-label') || b.textContent)
+    }),
+  )
+  assert.deepEqual(ecarts, [], 'chaque point à 21 px du centre touche un bouton')
+  await p.getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('menuitem').first().waitFor()
+  const hauteurs = await p.getByRole('menuitem').evaluateAll((l) => l.map((m) => m.getBoundingClientRect().height))
+  assert.ok(hauteurs.length && hauteurs.every((h) => h >= 44), `lignes du menu : ${hauteurs}`)
   await p.context().close()
 })
 
@@ -482,7 +524,7 @@ test('format S : la pastille du volet droit s’anime pendant que Margo travaill
   await p.context().close()
 })
 
-test('format S : « Tout accepter » et « Tout refuser » restent sous l’en-tête du tiroir quand la liste défile (Sylvain, 15/11/2026)', async () => {
+test('format S : « Tout accepter » et « Tout refuser » restent sous les onglets du tiroir quand la liste défile (Sylvain, 15/11/2026)', async () => {
   const doc = docTest('s-suggestions-collees')
   const p = await ouvrirSur(nav, pile.url, 'Paule', doc)
   await p.click('.bn-editor')
@@ -507,11 +549,12 @@ test('format S : « Tout accepter » et « Tout refuser » restent sous l’en-t
   await bouton.waitFor()
   await defilerJusquEnBas(bouton)
   await attendre(400)
-  const entete = await e.locator('.mantine-Drawer-header').boundingBox()
+  // Sous les onglets du volet (le tiroir n'a plus d'en-tête depuis le 17/12/2026).
+  const entete = await e.getByRole('dialog').getByRole('tablist').boundingBox()
   const apres = await bouton.boundingBox()
   assert.ok(
     apres.y >= entete.y + entete.height - 1 && apres.y < entete.y + entete.height + 40,
-    `sous l’en-tête (${apres.y} px)`,
+    `sous les onglets (${apres.y} px)`,
   )
   assert.ok(await e.getByRole('button', { name: 'Tout refuser' }).isVisible(), '« Tout refuser » aussi')
   for (const x of [p, c, e]) await x.context().close()
@@ -547,7 +590,7 @@ test('format S : un clic sur une carte (correction ou commentaire), hors boutons
   await attendre(800) // le tiroir finit de glisser
   const b1 = await carte.boundingBox()
   await e.mouse.click(b1.x + 3, b1.y + b1.height - 3)
-  await e.getByRole('dialog').waitFor({ state: 'detached' })
+  await e.getByRole('dialog').waitFor({ state: 'hidden' })
   // La carte de commentaire.
   await e.getByRole('button', { name: 'Relecture' }).click()
   await e.locator('[role=tab][aria-label="Commentaires"]').click()
@@ -556,13 +599,13 @@ test('format S : un clic sur une carte (correction ou commentaire), hors boutons
   await attendre(800)
   const b2 = await fil.boundingBox()
   await e.mouse.click(b2.x + 3, b2.y + 3)
-  await e.getByRole('dialog').waitFor({ state: 'detached' })
+  await e.getByRole('dialog').waitFor({ state: 'hidden' })
   for (const x of [p, c, e]) await x.context().close()
 })
 
-test('format S : « Se déconnecter » du menu « … » ferme la session et revient à la connexion (18/11/2026)', async () => {
+test('format S : « Se déconnecter », sous l’avatar comme en L (17/12/2026), ferme la session et revient à la connexion', async () => {
   const p = await ouvrir('Paule', docTest('s-deconnexion'))
-  await p.getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('button', { name: 'Mon compte' }).click()
   await p.getByRole('menuitem', { name: 'Se déconnecter' }).click()
   await p.getByRole('button', { name: 'Entrer' }).waitFor()
   assert.equal(await p.locator('.bn-editor').count(), 0, 'le document n’est plus affiché')
@@ -653,13 +696,13 @@ test('format S : aucun champ de saisie sous 16 px, pour que Safari sur iPhone n�
   await p.getByRole('textbox', { name: 'Votre demande' }).waitFor()
   await controler(p, 'Margo')
   await p.keyboard.press('Escape')
-  await p.getByRole('dialog').waitFor({ state: 'detached' })
+  await p.getByRole('dialog').waitFor({ state: 'hidden' })
   await p.getByRole('button', { name: 'Plan et documents' }).click()
   await p.getByRole('tab', { name: 'Documents' }).click()
   await p.getByLabel('Rechercher un document').or(p.getByPlaceholder('Rechercher un document')).first().waitFor()
   await controler(p, 'documents')
   await p.keyboard.press('Escape')
-  await p.getByRole('dialog').waitFor({ state: 'detached' })
+  await p.getByRole('dialog').waitFor({ state: 'hidden' })
   await p.getByRole('button', { name: 'Autres actions' }).click()
   await p.getByRole('menuitem', { name: 'Partager' }).click()
   await p.getByRole('textbox', { name: /Adresse de courriel/ }).waitFor()

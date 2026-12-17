@@ -16,15 +16,17 @@ Fixe en haut, une seule ligne, de gauche à droite :
 | -------------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
 | Volet gauche               | `IconListTree` (liste en arbre)       | ouvre « Plan / Documents »                                             |
 | Titre du document          | —                                     | coupé par « … » s'il est trop long ; le titre n'est plus dans le texte |
+| Présence (17/12/2026)      | avatars                               | le premier avatar et « +n » ; un toucher liste les personnes           |
 | « Terminer »               | —                                     | seulement en modification : repasse en lecture                         |
-| Menu « … »                 | `IconDots`                            | Copier le lien, Partager, Exporter, Imprimer, Dupliquer, Supprimer     |
+| Menu « … »                 | `IconDots`                            | le menu de L et M (17/12/2026), plus les favoris, sans l'historique    |
+| Compte (17/12/2026)        | son avatar                            | le menu du compte de L et M (Se déconnecter, etc.)                     |
 | Volet droit, tout à droite | `IconPencilCheck` (crayon avec coche) | ouvre « Modifications / Margo (IA) »                                   |
 
 Docs : barre flottante avec le volet gauche, puis le volet droit et le menu « … » en dernier (`DocFloatingBar.tsx`) ; liste à puces pour le plan (`bulleted-list.svg`) ; sur téléphone, son menu masque « Présenter » et « Historique » (`DocToolBox.tsx`). Écart décidé : le volet droit est tout à droite, et le picto du plan est une liste en arbre.
 
 ## Volets
 
-Tiroirs Mantine (`Drawer`), construits à l'identique (Sylvain, 14/11/2026, piste 1) : onglets en **pictos seuls** sur toute la largeur (nommés pour les lecteurs d'écran, nombre en pastille sur le picto), le **nom de l'onglet ouvert en titre du tiroir** ; actions de « Documents » dans le contenu :
+**Depuis le 17/12/2026 (Sylvain, « Prépares étape 1 »)** : les tiroirs portent **les volets de L et M tels quels** (mêmes onglets, avec le nom de l'onglet ouvert ; « Nouveau » et la recherche en tête du volet gauche), **300 px** de large, par-dessus le texte avec un voile, **sans titre ni croix** : on les ferme d'un toucher sur le voile (ou Échap). Comme Docs sur téléphone (`LeftPanel`, `RightPanel` : les volets du bureau, 300 px, par-dessus le texte). Pas de fermeture d'un glissement du doigt : ni Mantine ni Docs ne l'ont. Avant (14/11/2026, piste 1) : onglets en pictos seuls et nom de l'onglet ouvert en titre du tiroir.
 
 - gauche : **Plan** (`IconListTree`) et **Documents** (`IconFiles`) ;
 - droite : **Corrections** (`IconPencilCheck`, ouvert par défaut), **Commentaires** et **Margo (IA)** (`IconWand`).

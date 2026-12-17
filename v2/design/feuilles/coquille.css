@@ -58,40 +58,35 @@
 /* Fond `gray.3` et liseret (la bordure de Mantine) depuis le 14/12/2026 (Sylvain, « 3 » : ils se détachaient mal
    du volet `gray.1`) ; les sélecteurs de Mantine du bandeau et des volets (Éditer, Corriger, Lire ; Ouverts,
    Résolus) au même dessin. */
-.amend-coquille-onglets > .mantine-Tabs-list,
-.amend-volet-onglets > .mantine-Tabs-list {
+.amend-coquille-onglets > .mantine-Tabs-list {
   gap: 0;
   padding: calc(var(--mantine-spacing-xs) / 2);
   border-radius: var(--mantine-radius-md);
 }
 .amend-coquille-onglets > .mantine-Tabs-list,
-.amend-volet-onglets > .mantine-Tabs-list,
 .amend-coquille-bandeau .mantine-SegmentedControl-root,
 .mantine-AppShell-navbar .mantine-SegmentedControl-root,
 .mantine-AppShell-aside .mantine-SegmentedControl-root,
-.amend-cadre-s .mantine-Drawer-content .mantine-SegmentedControl-root {
+.amend-tiroir .mantine-SegmentedControl-root {
   border: 1px solid var(--mantine-color-default-border);
   background-color: var(--mantine-color-gray-3);
 }
 .amend-coquille-onglets > .mantine-Tabs-list {
   margin: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
 }
-.amend-coquille-onglets .mantine-Tabs-tab[data-active],
-.amend-volet-onglets .mantine-Tabs-tab[data-active] {
+.amend-coquille-onglets .mantine-Tabs-tab[data-active] {
   color: var(--mantine-color-text);
   background-color: var(--mantine-color-white);
   box-shadow: var(--mantine-shadow-xs);
 }
 [data-mantine-color-scheme='dark'] .amend-coquille-onglets > .mantine-Tabs-list,
-[data-mantine-color-scheme='dark'] .amend-volet-onglets > .mantine-Tabs-list,
 [data-mantine-color-scheme='dark'] .amend-coquille-bandeau .mantine-SegmentedControl-root,
 [data-mantine-color-scheme='dark'] .mantine-AppShell-navbar .mantine-SegmentedControl-root,
 [data-mantine-color-scheme='dark'] .mantine-AppShell-aside .mantine-SegmentedControl-root,
-[data-mantine-color-scheme='dark'] .amend-cadre-s .mantine-Drawer-content .mantine-SegmentedControl-root {
+[data-mantine-color-scheme='dark'] .amend-tiroir .mantine-SegmentedControl-root {
   background-color: var(--mantine-color-dark-8);
 }
-[data-mantine-color-scheme='dark'] .amend-coquille-onglets .mantine-Tabs-tab[data-active],
-[data-mantine-color-scheme='dark'] .amend-volet-onglets .mantine-Tabs-tab[data-active] {
+[data-mantine-color-scheme='dark'] .amend-coquille-onglets .mantine-Tabs-tab[data-active] {
   background-color: var(--mantine-color-dark-5);
 }
 
@@ -126,14 +121,12 @@
    de fond ne sont pas assez contrastés ») ; en sombre, `dark.6`, un cran au-dessus du fond. */
 .mantine-AppShell-navbar,
 .mantine-AppShell-aside,
-.amend-cadre-s .mantine-Drawer-content,
-.amend-cadre-s .mantine-Drawer-header {
+.amend-tiroir .mantine-Drawer-content {
   background-color: var(--mantine-color-gray-1);
 }
 [data-mantine-color-scheme='dark'] .mantine-AppShell-navbar,
 [data-mantine-color-scheme='dark'] .mantine-AppShell-aside,
-[data-mantine-color-scheme='dark'] .amend-cadre-s .mantine-Drawer-content,
-[data-mantine-color-scheme='dark'] .amend-cadre-s .mantine-Drawer-header {
+[data-mantine-color-scheme='dark'] .amend-tiroir .mantine-Drawer-content {
   background-color: var(--mantine-color-dark-6);
 }
 
@@ -141,9 +134,6 @@
 /* Le menu « Nouveau » en tête du volet gauche, au-dessus des onglets, aux marges `md` (13/12/2026). */
 .amend-coquille-tete-volet {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
-}
-.amend-volet-tete {
-  padding-bottom: var(--mantine-spacing-md);
 }
 
 /* réglage : css.coquille.recherche */
@@ -192,13 +182,11 @@
 }
 
 /* réglage : css.plan.titres */
-.mantine-NavLink-root[data-niveau],
-.mantine-NavLink-root[class*='amend-plan-niveau-'] {
+.mantine-NavLink-root[data-niveau] {
   padding-block: calc(var(--mantine-spacing-xs) / 2);
   line-height: var(--mantine-h1-line-height);
 }
-.mantine-NavLink-root[data-niveau='1'] .mantine-NavLink-label,
-.amend-plan-niveau-1 .mantine-NavLink-label {
+.mantine-NavLink-root[data-niveau='1'] .mantine-NavLink-label {
   font-weight: var(--mantine-font-weight-bold);
 }
 

@@ -1,0 +1,55 @@
+/* Feuille des écrans tactiles et des zones réservées de l'iPhone et de l'iPad : réglages décidés par Sylvain le
+   17/12/2026 (« Prépares étape 1 », propositions 4 et 5 de la revue du format S). Pour revenir en arrière,
+   supprimer cette feuille, son import dans Cadre.jsx, `viewport-fit=cover` dans application/client/index.html
+   et les lignes de l'ADR. */
+
+/* réglage : css.tactile.cibles */
+/* Au doigt seulement (`pointer: coarse` : téléphone et tablette, jamais la souris du Mac), chaque cible fait au
+   moins 44 px, le minimum d'Apple (Human Interface Guidelines). Les boutons des bandeaux gardent leur dessin :
+   leur zone de toucher s'étend autour d'eux, sans rien déplacer ; le titre, les lignes des menus, des volets et
+   des sélecteurs prennent 44 px de haut. */
+@media (pointer: coarse) {
+  :is(.amend-bandeau, .amend-coquille-bandeau)
+    :is(.mantine-ActionIcon-root, .mantine-Button-root, .amend-bouton-compte, .amend-presence-reduite),
+  .amend-coquille-presence .mantine-Avatar-root {
+    position: relative;
+    overflow: visible;
+  }
+  :is(.amend-bandeau, .amend-coquille-bandeau)
+    :is(.mantine-ActionIcon-root, .mantine-Button-root, .amend-bouton-compte, .amend-presence-reduite)::after,
+  .amend-coquille-presence .mantine-Avatar-root::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+  .amend-bandeau-titre > button,
+  .amend-coquille-titre > button,
+  .mantine-Menu-item,
+  .mantine-NavLink-root,
+  .mantine-Tabs-tab,
+  .mantine-SegmentedControl-label {
+    min-height: 44px;
+    align-content: center;
+  }
+}
+
+/* réglage : css.ecran.zonesReservees */
+/* La page s'étend sous l'encoche, la barre d'état et l'indicateur d'accueil de l'iPhone (`viewport-fit=cover`) :
+   chaque écran laisse libres ces zones réservées (`env(safe-area-inset-*)`, nulles ailleurs) ; le texte défile
+   jusque sous l'indicateur d'accueil mais peut remonter au-dessus. */
+.amend-cadre-s {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+.amend-cadre-s > main {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.amend-coquille-cadre,
+.amend-connexion {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+.amend-tiroir .mantine-Drawer-content,
+.mantine-Modal-content[data-full-screen] {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
