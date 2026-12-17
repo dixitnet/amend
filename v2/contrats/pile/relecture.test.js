@@ -1379,12 +1379,14 @@ async function collerSur(page, rang, mot, texte) {
     [rang, mot],
   )
   await attendre(400)
+  // Un événement de collage qui porte ses données : Firefox ignore celles qu'on donne au constructeur de
+  // `ClipboardEvent` ; ProseMirror ne lit que `clipboardData`.
   await page.evaluate((texte) => {
     const dt = new DataTransfer()
     dt.setData('text/plain', texte)
-    document
-      .querySelector('.bn-editor')
-      .dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }))
+    const e = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(e, 'clipboardData', { value: dt })
+    document.querySelector('.bn-editor [contenteditable=true], .bn-editor[contenteditable=true]').dispatchEvent(e)
   }, texte)
   await attendre(1200)
 }
