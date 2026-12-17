@@ -434,6 +434,7 @@ test('format S : au doigt, chaque bouton du bandeau se touche sur 44 px et les l
   )
   assert.deepEqual(ecarts, [], 'chaque point à 21 px du centre touche un bouton')
   await p.getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('menuitem').first().waitFor()
   const hauteurs = await p.getByRole('menuitem').evaluateAll((l) => l.map((m) => m.getBoundingClientRect().height))
   assert.ok(hauteurs.length && hauteurs.every((h) => h >= 44), `lignes du menu : ${hauteurs}`)
   await p.context().close()
