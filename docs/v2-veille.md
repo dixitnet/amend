@@ -13,6 +13,7 @@ Règle 4.3 de `docs/v2-regles-developpement.md`. Relue à chaque montée de vers
 | ProseMirror      | https://github.com/ProseMirror/prosemirror-view | journal des changements (saisie, composition)                       |
 | Docs             | https://github.com/suitenumerique/docs          | `CHANGELOG.md`, adaptateur `src/yhub-server/`                       |
 | Typst            | https://github.com/typst/typst                  | versions                                                            |
+| mammoth          | https://github.com/mwilliamson/mammoth.js       | versions npm, `NEWS` (import d'un Word, 18/12/2026)                 |
 
 À chaque montée de Yjs ou de y/hub : le contrat « donner à l'afficheur les auteurs reçus après coup » (`v2/contrats/statiques/fondations-suivi.test.js`) épingle l'usage que fait `poserAuteurs` de l'afficheur de Yjs (option `attributions`, tables `inserts` et `deletes`, événement `change`) pour colorer chaque correction à la couleur de son auteur (19/11/2026) : des membres exportés et typés, mais un usage non documenté. Si y/hub vient à envoyer les auteurs en direct, ce code se retire.
 
