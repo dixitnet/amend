@@ -24,6 +24,11 @@ const COMPATIBLES = new Set([
   'CC0-1.0', // versement au domaine public, compatible avec la GPL selon la FSF (mdn-data, données de jsdom)
   'AGPL-3.0 OR PROPRIETARY', // y/hub, utilisé sous AGPL-3.0 (ADR 0004)
   'GPL-3.0 OR PROPRIETARY', // paquets « xl- » de BlockNote (exports Typst, étape 7), utilisés sous GPL-3.0 (ADR 0006, décision 2 de Sylvain)
+  // Les dépendances de mammoth (import d'un Word, 18/12/2026) :
+  'PSF-2.0', // argparse (sa ligne de commande) : permissive, compatible avec la GPL selon la FSF
+  'BSD', // duck (par lop) : son fichier LICENSE est la BSD à deux clauses
+  '(MIT OR GPL-3.0-or-later)', // jszip, utilisé sous MIT
+  '(MIT AND Zlib)', // pako (par jszip) : deux licences permissives
 ])
 
 function paquets(dossier) {

@@ -490,7 +490,15 @@ test('volet « Documents » : recherche, création, arbre imbriqué, menu « …
       recherche: { libelle: t('documents.rechercher'), valeur: '', surChange: rien },
       nouveau: {
         libelle: t('documents.nouveauMenu'),
-        elements: [{ cle: 'n', libelle: t('documents.nouveau'), picto: 'nouveau', surClic: rien }],
+        elements: [
+          { cle: 'n', libelle: t('documents.nouveau'), picto: 'nouveau', surClic: rien },
+          {
+            cle: 'i',
+            libelle: t('documents.importer'),
+            picto: 'importer',
+            fichier: { accept: '.docx,.md,.txt', surFichier: rien },
+          },
+        ],
       },
       entrees: [
         {
