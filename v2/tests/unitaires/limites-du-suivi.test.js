@@ -83,3 +83,16 @@ test('mise en forme (18/12/2026) : poser ou retirer un lien ou un gras est une m
   const distant = etat.tr.addMark(1, 3, s.marks.bold.create()).setMeta('y-sync$', {})
   assert.equal(changeUneForme(distant, formes), false, 'ce qui vient de la collaboration')
 })
+
+test('suite d’une frappe reçue (18/12/2026) : une transaction qui ne fait que poser une mise en forme ; pas une frappe', async () => {
+  const { suiteDistante } = await import('../../extensions/limites-du-suivi/index.js')
+  const s = new Schema({ nodes: schema.spec.nodes, marks: { link: { attrs: { href: {} } }, comment: {} } })
+  const d = s.node('doc', null, [s.node('paragraph', null, [s.text('Voir https://x.fr suite')])])
+  const etat = EditorState.create({ doc: d })
+  const formes = new Set(['link'])
+  const lien = () => s.marks.link.create({ href: 'https://x.fr' })
+  assert.equal(suiteDistante(etat.tr.addMark(6, 18, lien()), formes), true, 'le lien automatique')
+  assert.equal(suiteDistante(etat.tr.addMark(6, 18, lien()).insertText('x', 2), formes), false, 'avec une frappe')
+  assert.equal(suiteDistante(etat.tr.addMark(1, 3, s.marks.comment.create()), formes), false, 'un commentaire')
+  assert.equal(suiteDistante(etat.tr, formes), false, 'rien')
+})
