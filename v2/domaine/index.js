@@ -123,9 +123,19 @@ export {
   refusImage,
   refusEntree,
   nomImageValide,
+  imageDuDocument,
   dimensionsReduites,
   garderOriginal,
 } from './images.js'
+export {
+  EXTENSIONS_IMPORT,
+  IMPORT_FICHIER_MAX_OCTETS,
+  IMPORT_CONTENU_MAX_OCTETS,
+  formatImport,
+  titreImporte,
+  texteDuFichier,
+  paragraphesDuTexte,
+} from './importation.js'
 export {
   ancienModele,
   versModeleParStyle,
