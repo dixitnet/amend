@@ -5,8 +5,18 @@
 //    Retour arrière en début de paragraphe, Suppr en fin) : `@y/prosemirror`
 //    l'enregistre comme une fusion sans noter le texte supprimé, et l'accepter
 //    donne un texte faux ;
-//  - la mise en forme (gras, italique, souligné, barré) : une suggestion de
-//    mise en forme n'est ni appliquée ni listée, donc pas arbitrable.
+//  - la mise en forme (gras, italique, souligné, barré, lien) : une suggestion de
+//    mise en forme n'était ni appliquée ni listée, donc pas arbitrable (listée
+//    depuis le 17/12/2026, mais le mode Corriger ne la propose toujours pas).
+//    Depuis le 18/12/2026, les voies sans raccourci le sont aussi, au niveau de
+//    la transaction : coller une adresse sur une sélection (BlockNote en fait un
+//    lien) et le lien automatique posé sur une adresse déjà dans le texte, qui
+//    créaient une mise en forme proposée.
+// Dans tous les modes (18/12/2026), le lien automatique de BlockNote ne réagit
+// plus à la frappe des autres : il se déclenchait sur une modification reçue de
+// la collaboration (une correction tapée après une adresse) et posait, chez qui
+// la recevait, un lien dans le texte et une mise en forme proposée à son nom.
+// Chacun garde le lien automatique de sa propre frappe.
 // Les touches et la frappe sont refusées avant d'atteindre la page ; depuis le
 // 03/12/2026, toute autre voie l'est aussi, au niveau de la transaction : une
 // saisie composée (touche morte, accent, dictée, clavier d'un téléphone) sur une
@@ -72,7 +82,28 @@ export function supprimeACheval(tr) {
   return tr.steps.some((etape, i) => franchitUnParagraphe(etape, tr.docs[i]))
 }
 
-export const extensionLimitesDuSuivi = createExtension(({ options }) => {
+/**
+ * La transaction locale `tr` pose-t-elle ou retire-t-elle une mise en forme (une marque de `formes` :
+ * gras, italique, lien…) sans rien écrire ? Les autres marques (commentaires, suggestions) passent.
+ * @param {any} tr
+ * @param {Set<string>} formes  les noms des marques de mise en forme
+ */
+export function changeUneForme(tr, formes) {
+  if (!tr.docChanged || collaboration(tr) || tr.getMeta('history$') != null) return false
+  return tr.steps.some((etape) => etape.mark && formes.has(etape.mark.type.name))
+}
+
+/**
+ * La transaction `tr`, ajoutée juste après une modification reçue de la collaboration, ne fait-elle que
+ * poser une mise en forme (le lien automatique de BlockNote, qui réagit à tout changement du texte) ?
+ * @param {any} tr
+ * @param {Set<string>} formes
+ */
+export function suiteDistante(tr, formes) {
+  return tr.steps.length > 0 && tr.steps.every((etape) => etape.mark && formes.has(etape.mark.type.name))
+}
+
+export const extensionLimitesDuSuivi = createExtension(({ editor, options }) => {
   const actif = options.actif ?? (() => false)
   const refuser = options.refuser ?? (() => {})
   // Un refus se dit une fois par seconde au plus, pour chaque raison : une touche maintenue (Retour
@@ -91,6 +122,13 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
     ({ editor }) =>
       actif() && editor.transact((tr) => fusionnerait(tr.selection, sens)) ? non(A_CHEVAL) : false
   const forme = () => (actif() ? non(MISE_EN_FORME) : false)
+  // Le document que vient de produire une modification reçue de la collaboration : une transaction
+  // ajoutée juste après elle (lien automatique), dans le même cycle, part de ce document-là. Le cycle
+  // finit quand la page est mise à jour : un geste qui suit (un collage) n'est plus une suite.
+  let apresDistant = null
+  // Les marques de mise en forme : les styles du schéma de l'éditeur, et le lien.
+  let formes = null
+  const formesDuSchema = () => (formes ??= new Set([...Object.keys(editor?.schema?.styleSchema ?? {}), 'link']))
   return {
     key: 'limitesDuSuivi',
     keyboardShortcuts: {
@@ -108,6 +146,7 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
     },
     prosemirrorPlugins: [
       new Plugin({
+        view: () => ({ update: () => (apresDistant = null) }),
         props: {
           // Taper ou couper sur une sélection à cheval la supprime aussi.
           handleTextInput: (vue) => (actif() && aCheval(vue.state.selection) ? non(A_CHEVAL) : false),
@@ -120,8 +159,21 @@ export const extensionLimitesDuSuivi = createExtension(({ options }) => {
             },
           },
         },
-        // Toute autre voie (saisie composée, dictée, dépôt, commande).
-        filterTransaction: (tr) => !(actif() && supprimeACheval(tr) && non(A_CHEVAL)),
+        // Toute autre voie (saisie composée, dictée, dépôt, commande). Une mise en forme posée sur une
+        // sélection (adresse collée dessus) se dit ; le lien automatique, ajouté par BlockNote après la
+        // frappe, curseur sans sélection, est écarté sans message : la frappe, elle, passe.
+        filterTransaction: (tr) => {
+          if (collaboration(tr)) {
+            apresDistant = tr.doc
+            return true
+          }
+          if (tr.before === apresDistant && suiteDistante(tr, formesDuSchema())) return false
+          if (!actif()) return true
+          if (supprimeACheval(tr)) return !non(A_CHEVAL)
+          if (!changeUneForme(tr, formesDuSchema())) return true
+          if (!tr.selection.empty) non(MISE_EN_FORME)
+          return false
+        },
       }),
     ],
   }
