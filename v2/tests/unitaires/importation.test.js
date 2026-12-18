@@ -48,6 +48,8 @@ test('texte d’un fichier : UTF-8 sans BOM, sinon Windows-1252 ; une ligne non 
   const utf8 = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('Été\r\n\r\nSuite  \n')])
   assert.equal(texteDuFichier(utf8), 'Été\n\nSuite  \n')
   assert.equal(texteDuFichier(new Uint8Array([0x45, 0x74, 0xe9, 0x20, 0x93, 0x6f, 0x6b, 0x94])), 'Eté “ok”')
+  const utf16 = new Uint8Array([0xff, 0xfe, 0xc9, 0, 0x74, 0, 0xe9, 0])
+  assert.equal(texteDuFichier(utf16), 'Été', 'UTF-16 avec sa marque')
   assert.deepEqual(paragraphesDuTexte('Un\n\n  \nDeux  \nTrois'), ['Un', 'Deux', 'Trois'])
 })
 
@@ -150,4 +152,17 @@ test('nettoyage du serveur : schéma, couleurs, NFC, typographie, liens, images'
   assert.equal(p.content[3].props.texte, `Note${ESPACE_INSECABLE}: ici`)
   assert.equal(p.content.length, 4, 'un contenu en ligne inconnu est retiré')
   assert.ok(ecrireBlocs(propres).length > 0, 'le résultat s’écrit dans un document')
+})
+
+test('nettoyage du serveur : un tableau garde ses cellules, sans leurs couleurs', async () => {
+  const { blocsImportes } = await import('../../adaptateurs/blocknote/import.js')
+  const { nettoyerImport, ecrireBlocs } = await import('../../adaptateurs/blocknote/serveur.js')
+  const [tableau] = blocsImportes('html', '<table><tr><td>a : b</td><td>c</td></tr></table>')
+  tableau.content.rows[0].cells[0].props.backgroundColor = 'red'
+  const [propre] = nettoyerImport([tableau], { langue: 'fr', imageAdmise: () => false })
+  const [cellule] = propre.content.rows[0].cells
+  assert.equal(cellule.type, 'tableCell')
+  assert.equal(cellule.props.backgroundColor, undefined)
+  assert.equal(cellule.content[0].text, 'a\u00A0: b')
+  assert.ok(ecrireBlocs([propre]).length > 0)
 })
