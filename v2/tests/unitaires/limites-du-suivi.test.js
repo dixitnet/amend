@@ -66,3 +66,20 @@ test('étape : une mise en forme à cheval n’est pas une suppression', () => {
   assert.equal(franchitUnParagraphe({ from: 2, to: 6, mark: {} }, doc), false)
   assert.equal(franchitUnParagraphe({ from: 2, to: 6 }, doc), true)
 })
+
+test('mise en forme (18/12/2026) : poser ou retirer un lien ou un gras est une mise en forme ; écrire, ou une autre marque, non', async () => {
+  const { changeUneForme } = await import('../../extensions/limites-du-suivi/index.js')
+  const s = new Schema({
+    nodes: schema.spec.nodes,
+    marks: { bold: {}, link: { attrs: { href: {} } }, comment: {} },
+  })
+  const d = s.node('doc', null, [s.node('paragraph', null, [s.text('Un mot')])])
+  const etat = EditorState.create({ doc: d })
+  const formes = new Set(['bold', 'link'])
+  assert.equal(changeUneForme(etat.tr.addMark(4, 7, s.marks.link.create({ href: 'https://x.fr/' })), formes), true)
+  assert.equal(changeUneForme(etat.tr.addMark(1, 3, s.marks.bold.create()), formes), true)
+  assert.equal(changeUneForme(etat.tr.addMark(1, 3, s.marks.comment.create()), formes), false, 'un commentaire')
+  assert.equal(changeUneForme(etat.tr.insertText('x', 2), formes), false, 'écrire')
+  const distant = etat.tr.addMark(1, 3, s.marks.bold.create()).setMeta('y-sync$', {})
+  assert.equal(changeUneForme(distant, formes), false, 'ce qui vient de la collaboration')
+})
