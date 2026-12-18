@@ -30,6 +30,8 @@ const FONDATIONS = {
   serveur: 'uws|postgres|redis',
   // Le SDK d'Anthropic : réservé à l'adaptateur IA (étape 8).
   ia: '@anthropic-ai/.*',
+  // La conversion d'un Word (import, 18/12/2026) : réservée à l'adaptateur Word.
+  word: 'mammoth(/.*)?',
 }
 const COUCHES = ['domaine', 'adaptateurs', 'extensions', 'application', 'design', 'i18n']
 
@@ -72,7 +74,7 @@ const imports = (options) => ['error', { patterns: motifsImports(options) }]
 
 /** Les adaptateurs : aucun n'importe un autre (règle 2), y compris un adaptateur
  * à venir ajouté à cette liste (audit du 10/11/2026). */
-const ADAPTATEURS = ['yjs', 'blocknote', 'yhub', 'courrier', 'postgres', 'ia']
+const ADAPTATEURS = ['yjs', 'blocknote', 'yhub', 'courrier', 'postgres', 'ia', 'word']
 const autresAdaptateurs = (soi) => ADAPTATEURS.filter((a) => a !== soi)
 /** Le même interdit pour les imports dynamiques (la fonction import), que
  * no-restricted-imports ne voit pas : mêmes options, mêmes motifs, donc une
@@ -211,6 +213,11 @@ const OPTIONS_IA = {
   couches: ['application', 'design', 'i18n', 'extensions', ...autresAdaptateurs('ia')],
   css: true,
 }
+const OPTIONS_WORD = {
+  permises: ['word'],
+  couches: ['application', 'design', 'i18n', 'extensions', ...autresAdaptateurs('word')],
+  css: true,
+}
 const OPTIONS_EXTENSIONS = {
   permises: ['blocknote', 'pointsExtension'],
   couches: ['application', 'design', 'i18n', 'adaptateurs', 'extensions'],
@@ -335,6 +342,14 @@ export default [
     rules: {
       'no-restricted-imports': imports(OPTIONS_IA),
       'no-restricted-syntax': ['error', ...DESIGN_HORS_DESIGN, ...sansImportDynamique(OPTIONS_IA)],
+    },
+  },
+  {
+    files: ['adaptateurs/word/**'],
+    languageOptions: { globals: navigateur },
+    rules: {
+      'no-restricted-imports': imports(OPTIONS_WORD),
+      'no-restricted-syntax': ['error', ...DESIGN_HORS_DESIGN, ...sansImportDynamique(OPTIONS_WORD)],
     },
   },
   // Couche 3 : les extensions se branchent sur BlockNote, et sur rien d'autre.

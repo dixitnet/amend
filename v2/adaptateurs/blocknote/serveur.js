@@ -8,7 +8,7 @@ import { ynodeToPmnode, pmnodeToDelta } from '@y/prosemirror'
 import { Transform } from 'prosemirror-transform'
 import * as delta from 'lib0/delta'
 import { schemaLivre } from './schema.js'
-import { ATOME } from '../../domaine/index.js'
+import { ATOME, nfc, typographier } from '../../domaine/index.js'
 import { TYPE_NOTE } from '../../extensions/note/index.js'
 
 let editeur = null
@@ -59,6 +59,18 @@ export function ecrireBlocs(blocs, racine = 'doc') {
   }
 }
 
+/** Le texte n'a-t-il encore rien (ni structure, ni frappe) ? */
+export function texteVide(etatTexte, racine = 'doc') {
+  if (!etatTexte?.length) return true
+  const doc = new Y.Doc()
+  try {
+    Y.applyUpdate(doc, etatTexte)
+    return doc.get(racine).length === 0
+  } finally {
+    doc.destroy()
+  }
+}
+
 /**
  * Un document jamais rempli n'a pas encore de structure : l'éditeur affiche un paragraphe vide, mais ne
  * l'écrit qu'à la première frappe. Pour y proposer des blocs, le serveur écrit d'abord cette structure (un
@@ -67,13 +79,7 @@ export function ecrireBlocs(blocs, racine = 'doc') {
  * @returns {{ mise: Uint8Array, texte: Uint8Array } | null}
  */
 export function amorcerTexte(etatTexte, racine = 'doc') {
-  const doc = new Y.Doc()
-  try {
-    if (etatTexte?.length) Y.applyUpdate(doc, etatTexte)
-    if (doc.get(racine).length > 0) return null
-  } finally {
-    doc.destroy()
-  }
+  if (!texteVide(etatTexte, racine)) return null
   const mise = ecrireBlocs([{ type: 'paragraph' }], racine)
   return { mise, texte: etatTexte?.length ? Y.mergeUpdates([etatTexte, mise]) : mise }
 }
@@ -95,6 +101,70 @@ export function texteDesBlocs(blocs) {
   }
   parcourir(blocs)
   return lignes.join('\n')
+}
+
+/**
+ * Les blocs d'un fichier importé (18/12/2026), nettoyés avant d'entrer dans le
+ * texte : le filet du serveur, quoi qu'envoie le navigateur. Seul ce que le
+ * schéma du livre connaît reste (types de blocs, contenus en ligne, styles) ;
+ * ni couleur de texte ni fond ; tout le texte en NFC et typographié dans la
+ * langue du document (comme au collage : le texte d'un lien n'est pas touché),
+ * le texte des notes aussi ; une image n'entre que si `imageAdmise(url)`.
+ * @param {Array} blocs
+ * @param {{ langue: string, imageAdmise: (url: string) => boolean }} o
+ * @returns {Array}
+ */
+export function nettoyerImport(blocs, { langue, imageAdmise }) {
+  const { blockSchema, styleSchema } = schemaLivre
+  const propre = (texte, avant) => typographier(nfc(texte), { langue, avant })
+  const styles = (s) => Object.fromEntries(Object.entries(s ?? {}).filter(([k, v]) => k in styleSchema && v))
+  const enLigne = (contenu) => {
+    if (typeof contenu === 'string') contenu = [{ type: 'text', text: contenu, styles: {} }]
+    if (!Array.isArray(contenu)) return []
+    let avant = ''
+    const sortie = []
+    for (const c of contenu) {
+      if (c?.type === 'text' && typeof c.text === 'string') {
+        const text = propre(c.text, avant)
+        avant = text.slice(-1) || avant
+        sortie.push({ type: 'text', text, styles: styles(c.styles) })
+      } else if (c?.type === 'link' && typeof c.href === 'string') {
+        const dedans = (Array.isArray(c.content) ? c.content : [])
+          .filter((x) => x?.type === 'text' && typeof x.text === 'string')
+          .map((x) => ({ type: 'text', text: nfc(x.text), styles: styles(x.styles) }))
+        avant = dedans.at(-1)?.text.slice(-1) || avant
+        // Une adresse web ou de courriel ; un autre lien (`javascript:`, ancre interne du Word) perd son lien.
+        if (/^(https?:|mailto:)/i.test(c.href)) sortie.push({ type: 'link', href: c.href, content: dedans })
+        else sortie.push(...dedans)
+      } else if (c?.type === TYPE_NOTE) {
+        sortie.push({ type: TYPE_NOTE, props: { texte: propre(String(c.props?.texte ?? ''), '') } })
+        avant = ATOME
+      }
+    }
+    return sortie
+  }
+  const tableau = (t) => ({
+    type: 'tableContent',
+    rows: (t.rows ?? []).map((r) => ({
+      cells: (r.cells ?? []).map((c) =>
+        Array.isArray(c) ? enLigne(c) : { type: 'tableCell', props: c?.props ?? {}, content: enLigne(c?.content) },
+      ),
+    })),
+  })
+  const bloc = (b) => {
+    if (!b || !(b.type in blockSchema)) return null
+    if (b.type === 'image' && !imageAdmise(b.props?.url)) return null
+    const props = Object.fromEntries(
+      Object.entries(b.props ?? {}).filter(([k]) => k !== 'textColor' && k !== 'backgroundColor'),
+    )
+    const sortie = { type: b.type, props }
+    if (b.content?.type === 'tableContent') sortie.content = tableau(b.content)
+    else if (b.content !== undefined) sortie.content = enLigne(b.content)
+    const enfants = (b.children ?? []).map(bloc).filter(Boolean)
+    if (enfants.length) sortie.children = enfants
+    return sortie
+  }
+  return (Array.isArray(blocs) ? blocs : []).map(bloc).filter(Boolean)
 }
 
 /**
