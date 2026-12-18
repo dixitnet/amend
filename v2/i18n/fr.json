@@ -146,7 +146,7 @@
   },
   "suivi": {
     "aCheval": "En mode Corriger, une suppression ne peut pas franchir la fin d’un paragraphe (elle serait mal enregistrée). Supprimez paragraphe par paragraphe.",
-    "miseEnForme": "En mode Corriger, la mise en forme n’est pas proposée (elle ne pourrait pas être acceptée).",
+    "miseEnForme": "En mode Corriger, la mise en forme n’est pas proposée.",
     "contreSuggestion": "Ce geste toucherait une correction en attente\u00A0: acceptez-la ou refusez-la d’abord.",
     "panne": "Ce document ne peut pas s’afficher avec ses corrections. Rechargez la page\u202F; si cela se reproduit, signalez-le.",
     "panneRepli": "L’affichage des corrections a échoué sur ce document\u00A0: retour en mode Lire."

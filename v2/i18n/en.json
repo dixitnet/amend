@@ -146,7 +146,7 @@
   },
   "suivi": {
     "aCheval": "In Correct mode, a deletion cannot cross the end of a paragraph (it would be recorded wrongly). Delete paragraph by paragraph.",
-    "miseEnForme": "In Correct mode, formatting is not proposed (it could not be accepted).",
+    "miseEnForme": "In Correct mode, formatting is not proposed.",
     "contreSuggestion": "This would alter a pending correction: accept or reject it first.",
     "panne": "This document cannot be shown with its corrections. Reload the page; if it happens again, report it.",
     "panneRepli": "Showing corrections failed on this document: back to Read mode."
