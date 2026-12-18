@@ -2,7 +2,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Fenetre, FenetreChoix, VoletDocuments, montrerMessage } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
-import { capacites, peutGererModeles, trierDocuments, dateDuJour } from '../../domaine/index.js'
+import {
+  capacites,
+  peutGererModeles,
+  trierDocuments,
+  dateDuJour,
+  IMPORT_FICHIER_MAX_OCTETS,
+} from '../../domaine/index.js'
 import { t, envoyerJson } from './commun.js'
 import { useSaisie, useConfirmation } from './fenetres.jsx'
 import { Membres } from './Membres.jsx'
@@ -171,9 +177,15 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     if (!fichier) return
     montrerMessage(t('documents.importEnCours', { nom: fichier.name }))
     agir(async () => {
-      const { id, imagesEcartees } = await importerFichier(fichier)
-      if (imagesEcartees) montrerMessage(t('documents.importImagesEcartees', { n: imagesEcartees }), { erreur: true })
-      location.hash = id
+      try {
+        const { id, imagesEcartees } = await importerFichier(fichier)
+        if (imagesEcartees) montrerMessage(t('documents.importImagesEcartees', { n: imagesEcartees }), { erreur: true })
+        location.hash = id
+      } catch (e) {
+        if (e.code !== 'import-trop-lourd') throw e
+        const max = IMPORT_FICHIER_MAX_OCTETS / (1024 * 1024)
+        montrerMessage(messageErreur(t, e.code, { max }), { erreur: true })
+      }
     })()
   }
   const creerEquipe = () =>

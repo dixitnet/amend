@@ -61,8 +61,8 @@ export async function importerFichier(fichier) {
   let blocs
   try {
     blocs = await blocsDuFichier(fichier, format)
-  } catch (e) {
-    throw erreur(e.code === 'import-illisible' ? e.code : 'import-illisible')
+  } catch {
+    throw erreur('import-illisible')
   }
   const { imagesDesBlocs, sansBlocs } = await import('../../adaptateurs/blocknote/import.js')
   const { id } = await envoyerJson('POST', '/api/documents', {
@@ -89,7 +89,9 @@ export async function importerFichier(fichier) {
       await envoyerJson('POST', `/api/documents/${encodeURIComponent(id)}/contenu`, { blocs: restants })
     return { id, imagesEcartees: ecartees.size }
   } catch (e) {
-    // À la corbeille, puis effacé : le document créé ne reste pas vide.
+    // À la corbeille, puis effacé : le document créé ne reste pas vide. Sauf s'il a déjà un texte
+    // (`document-non-vide`) : on n'efface jamais ce qu'on n'a pas écrit (audit du 18/12/2026, A3).
+    if (e.code === 'document-non-vide') throw e
     await envoyerJson('DELETE', `/api/documents/${encodeURIComponent(id)}`)
       .then(() => envoyerJson('DELETE', `/api/corbeille/${encodeURIComponent(id)}`))
       .catch(() => {})

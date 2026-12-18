@@ -23,6 +23,9 @@ import {
 
 // La partie serveur de l'adaptateur BlockNote, chargée au premier import (comme Margo).
 let adaptateur = null
+// Les documents dont un contenu importé est en cours d'écriture : un second envoi simultané est refusé
+// comme si le texte était déjà là (un seul processus ; audit du 18/12/2026, A2).
+const importsEnCours = new Set()
 const blocknote = async () => (adaptateur ??= await import('../../adaptateurs/blocknote/serveur.js'))
 
 /** @param {any} ctx  les aides et dépendances de `creerComptes` */
@@ -174,22 +177,28 @@ export function creerDocuments(ctx) {
       if (!collaboration) return err(res, 503, 'collaboration-indisponible')
       const { blocs } = await lireCorps(req, IMPORT_CONTENU_MAX_OCTETS)
       if (!Array.isArray(blocs)) return err(res, 400, 'requete-invalide')
-      const bn = await blocknote()
-      if (!bn.texteVide(await collaboration.lireTexte(docId))) return err(res, 409, 'document-non-vide')
-      const propres = bn.nettoyerImport(blocs, {
-        langue: LANGUE_DOCUMENT_PAR_DEFAUT,
-        imageAdmise: (url) => imageDuDocument(url, docId),
-      })
-      if (!propres.length) return ok(res)
-      let mise
+      if (importsEnCours.has(docId)) return err(res, 409, 'document-non-vide')
+      importsEnCours.add(docId)
       try {
-        mise = bn.ecrireBlocs(propres)
-      } catch (e) {
-        if (e.code === 'blocs-invalides') return err(res, 400, e.code)
-        throw e
+        const bn = await blocknote()
+        if (!bn.texteVide(await collaboration.lireTexte(docId))) return err(res, 409, 'document-non-vide')
+        const propres = bn.nettoyerImport(blocs, {
+          langue: LANGUE_DOCUMENT_PAR_DEFAUT,
+          imageAdmise: (url) => imageDuDocument(url, docId),
+        })
+        if (!propres.length) return ok(res)
+        let mise
+        try {
+          mise = bn.ecrireBlocs(propres)
+        } catch (e) {
+          if (e.code === 'blocs-invalides') return err(res, 400, e.code)
+          throw e
+        }
+        await collaboration.ecrireTexte(docId, mise, p.id)
+        return ok(res)
+      } finally {
+        importsEnCours.delete(docId)
       }
-      await collaboration.ecrireTexte(docId, mise, p.id)
-      return ok(res)
     }
     // PUT /api/documents/:doc/titre { titre } : qui écrit le texte renomme le document.
     if (sous === 'titre' && !cible && methode === 'PUT') {
