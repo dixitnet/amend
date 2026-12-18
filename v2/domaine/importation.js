@@ -5,15 +5,17 @@
 // accepte aussi le texte brut. Écart à Docs, décidé par Sylvain : le titre
 // est le nom du fichier sans son extension (Docs garde l'extension).
 
+import { IMAGE_ENTREE_MAX_OCTETS } from './images.js'
+
 /** Les formats reconnus, par extension (en minuscules). */
 const FORMATS = { '.docx': 'word', '.md': 'markdown', '.markdown': 'markdown', '.txt': 'texte' }
 
 /** Les extensions proposées par le sélecteur de fichiers. */
 export const EXTENSIONS_IMPORT = Object.keys(FORMATS)
 
-/** Poids d'un fichier importé, au plus : celui d'une image choisie avant réduction
- * (`IMAGE_ENTREE_MAX_OCTETS`) ; les images d'un Word sont ensuite réduites une à une. */
-export const IMPORT_FICHIER_MAX_OCTETS = 25 * 1024 * 1024
+/** Poids d'un fichier importé, au plus : celui d'une image choisie avant réduction ; les images d'un
+ * Word sont ensuite réduites une à une. */
+export const IMPORT_FICHIER_MAX_OCTETS = IMAGE_ENTREE_MAX_OCTETS
 
 /** Poids du contenu converti envoyé au serveur (les blocs, en JSON), au plus. Les
  * images n'y sont plus : elles sont envoyées à part, comme une image ajoutée à la main. */
@@ -40,13 +42,17 @@ export function titreImporte(nom) {
 }
 
 /**
- * Le texte d'un fichier Markdown ou texte : UTF-8 (sans sa marque d'ordre
- * d'octets), sinon Windows-1252 (les fichiers enregistrés par le Bloc-notes
+ * Le texte d'un fichier Markdown ou texte : UTF-16 s'il porte sa marque, UTF-8
+ * (sans sa marque d'ordre d'octets), sinon Windows-1252 (les fichiers enregistrés par le Bloc-notes
  * d'un ancien Windows) ; fins de ligne unifiées, en NFC.
  * @param {Uint8Array} octets
  */
 export function texteDuFichier(octets) {
   let texte
+  // UTF-16 avec sa marque (le « Unicode » du Bloc-notes de Windows ; audit du 18/12/2026, A9).
+  const utf16 =
+    octets[0] === 0xff && octets[1] === 0xfe ? 'utf-16le' : octets[0] === 0xfe && octets[1] === 0xff ? 'utf-16be' : null
+  if (utf16) return new TextDecoder(utf16).decode(octets).replace(/\r\n?/g, '\n').normalize('NFC')
   try {
     texte = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(octets)
   } catch {
