@@ -143,21 +143,22 @@ export function nettoyerImport(blocs, { langue, imageAdmise }) {
     }
     return sortie
   }
+  const sansCouleurs = (props) =>
+    Object.fromEntries(Object.entries(props ?? {}).filter(([k]) => k !== 'textColor' && k !== 'backgroundColor'))
   const tableau = (t) => ({
     type: 'tableContent',
     rows: (t.rows ?? []).map((r) => ({
       cells: (r.cells ?? []).map((c) =>
-        Array.isArray(c) ? enLigne(c) : { type: 'tableCell', props: c?.props ?? {}, content: enLigne(c?.content) },
+        Array.isArray(c)
+          ? enLigne(c)
+          : { type: 'tableCell', props: sansCouleurs(c?.props), content: enLigne(c?.content) },
       ),
     })),
   })
   const bloc = (b) => {
     if (!b || !(b.type in blockSchema)) return null
     if (b.type === 'image' && !imageAdmise(b.props?.url)) return null
-    const props = Object.fromEntries(
-      Object.entries(b.props ?? {}).filter(([k]) => k !== 'textColor' && k !== 'backgroundColor'),
-    )
-    const sortie = { type: b.type, props }
+    const sortie = { type: b.type, props: sansCouleurs(b.props) }
     if (b.content?.type === 'tableContent') sortie.content = tableau(b.content)
     else if (b.content !== undefined) sortie.content = enLigne(b.content)
     const enfants = (b.children ?? []).map(bloc).filter(Boolean)
