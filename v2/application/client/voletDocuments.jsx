@@ -8,6 +8,7 @@ import { useSaisie, useConfirmation } from './fenetres.jsx'
 import { Membres } from './Membres.jsx'
 import { ModelesEquipe, equipeDesModelesOuverts, retenirOrigineModeles, oublierOrigineModeles } from './Modeles.jsx'
 import { Partage } from './Partage.jsx'
+import { importerFichier, FICHIERS_IMPORTABLES } from './importer.js'
 
 /** Valeurs spéciales des listes de déplacement (jamais un identifiant). */
 const RACINE = 'racine'
@@ -165,6 +166,16 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     const dossier = existant?.id ?? (await envoyerJson('POST', '/api/dossiers', { nom, parent: null, equipe: null })).id
     location.hash = (await envoyerJson('POST', '/api/documents', { equipe: null, dossier, titre: dateDuJour() })).id
   })
+  // « Importer » (Sylvain, 18/12/2026) : le document importé s'ouvre, comme un nouveau document.
+  const importer = (fichier) => {
+    if (!fichier) return
+    montrerMessage(t('documents.importEnCours', { nom: fichier.name }))
+    agir(async () => {
+      const { id, imagesEcartees } = await importerFichier(fichier)
+      if (imagesEcartees) montrerMessage(t('documents.importImagesEcartees', { n: imagesEcartees }), { erreur: true })
+      location.hash = id
+    })()
+  }
   const creerEquipe = () =>
     demanderNom({
       titre: t('documents.nouvelleEquipe'),
@@ -590,13 +601,20 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
   // liste à l'accueil.
   const nouveau = {
     libelle: t('documents.nouveauMenu'),
-    // Dans cet ordre : document, note, dossier, équipe (Sylvain, 12/11/2026).
+    // Dans cet ordre : document, import (18/12/2026), note, dossier, équipe (Sylvain, 12/11/2026).
     elements: [
       {
         cle: 'nouveau',
         libelle: t('documents.nouveau'),
         picto: 'nouveau',
         surClic: () => creerDocument(MES_DOCUMENTS),
+      },
+      // Juste après « Nouveau document », comme « Importer un document » dans le bouton « Nouveau » de Docs.
+      {
+        cle: 'importer',
+        libelle: t('documents.importer'),
+        picto: 'importer',
+        fichier: { accept: FICHIERS_IMPORTABLES, surFichier: importer },
       },
       { cle: 'note', libelle: t('documents.nouvelleNote'), picto: 'note', surClic: creerNote },
       {

@@ -136,6 +136,12 @@
     "police-en-double": "This style of the family “{famille}” is already uploaded.",
     "police-utilisee": "The family “{famille}” is used by {modeles}: its last file cannot be deleted.",
     "image-entree-trop-lourde": "This image is over {max, number} MB.",
+    "import-format": "Only Word (.docx), Markdown (.md) and text (.txt) files can be imported.",
+    "import-trop-lourd": "This file is too large to import (25\u00A0MB at most).",
+    "import-illisible": "This file could not be read.",
+    "document-non-vide": "This document already has content: importing does not overwrite it.",
+    "blocs-invalides": "This content could not be written to the document.",
+    "requete-trop-grosse": "This content is too large.",
     "image-illisible": "This image could not be read."
   },
   "commentaires": {
@@ -266,6 +272,9 @@
     "joursRestants": "{n, plural, one {deleted in # day} other {deleted in # days}}",
     "nouveauMenu": "New",
     "nouvelleNote": "New note",
+    "importer": "Import",
+    "importEnCours": "Importing “{nom}”…",
+    "importImagesEcartees": "{n, plural, one {# image could not be imported} other {# images could not be imported}}: add {n, plural, one {it} other {them}} by hand if needed.",
     "dossierNotes": "Notes"
   },
   "partage": {

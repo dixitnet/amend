@@ -1,5 +1,5 @@
 // Les routes des documents : la corbeille, Mes documents et Partagé avec moi,
-// puis un document (corbeille douce, copie, titre, rangement, favori, retrait).
+// puis un document (corbeille douce, copie, contenu importé, titre, rangement, favori, retrait).
 // Découpé de `comptes.js` sans changement de logique ; `ctx` porte les aides
 // construites par `creerComptes`.
 import { randomUUID } from 'node:crypto'
@@ -16,7 +16,14 @@ import {
   joursRestants,
   titreDeCopie,
   lieuDeLaCopie,
+  imageDuDocument,
+  IMPORT_CONTENU_MAX_OCTETS,
+  LANGUE_DOCUMENT_PAR_DEFAUT,
 } from '../../domaine/index.js'
+
+// La partie serveur de l'adaptateur BlockNote, chargée au premier import (comme Margo).
+let adaptateur = null
+const blocknote = async () => (adaptateur ??= await import('../../adaptateurs/blocknote/serveur.js'))
 
 /** @param {any} ctx  les aides et dépendances de `creerComptes` */
 export function creerDocuments(ctx) {
@@ -156,6 +163,33 @@ export function creerDocuments(ctx) {
         return err(res, 502, 'collaboration-indisponible')
       }
       return ok(res, { id }, 201)
+    }
+    // POST /api/documents/:doc/contenu { blocs } : le contenu d'un fichier importé (Sylvain, 18/12/2026 ;
+    // comme l'import de Docs, qui crée le document et son contenu côté serveur). Le navigateur a converti
+    // le fichier et envoyé ses images ; le serveur nettoie les blocs (schéma, NFC, typographie, images du
+    // document seulement) et les écrit, dans un document qui n'a encore rien : jamais par-dessus un texte.
+    if (sous === 'contenu' && !cible) {
+      if (methode !== 'POST') return err(res, 405, 'methode-refusee')
+      if (!caps.includes('ecrire')) return err(res, 403, 'droit-insuffisant')
+      if (!collaboration) return err(res, 503, 'collaboration-indisponible')
+      const { blocs } = await lireCorps(req, IMPORT_CONTENU_MAX_OCTETS)
+      if (!Array.isArray(blocs)) return err(res, 400, 'requete-invalide')
+      const bn = await blocknote()
+      if (!bn.texteVide(await collaboration.lireTexte(docId))) return err(res, 409, 'document-non-vide')
+      const propres = bn.nettoyerImport(blocs, {
+        langue: LANGUE_DOCUMENT_PAR_DEFAUT,
+        imageAdmise: (url) => imageDuDocument(url, docId),
+      })
+      if (!propres.length) return ok(res)
+      let mise
+      try {
+        mise = bn.ecrireBlocs(propres)
+      } catch (e) {
+        if (e.code === 'blocs-invalides') return err(res, 400, e.code)
+        throw e
+      }
+      await collaboration.ecrireTexte(docId, mise, p.id)
+      return ok(res)
     }
     // PUT /api/documents/:doc/titre { titre } : qui écrit le texte renomme le document.
     if (sous === 'titre' && !cible && methode === 'PUT') {
