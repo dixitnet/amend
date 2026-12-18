@@ -3,6 +3,7 @@
 // présence, historique.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { preparerServices, construireClient, demarrerPile } from '../../exploitation/dev/pile.mjs'
 import {
   lancerNavigateur,
@@ -21,8 +22,11 @@ import {
 
 let pile, nav
 const ouvrir = (nom, docId, o) => ouvrirSur(nav, pile.url, nom, docId, o)
+// Le jeton interne de cette pile, pour poser une mise en forme proposée comme le ferait le serveur (18/12/2026).
+const JETON = randomBytes(16).toString('hex')
 
 before(async () => {
+  process.env.V2_JETON_INTERNE = JETON
   preparerServices()
   construireClient()
   pile = await demarrerPile({ port: 4370, portCollab: 4470 })
@@ -1396,18 +1400,52 @@ const lienDe = (page, rang) =>
     rang,
   )
 
-test('mise en forme proposée (17/12/2026) : un lien collé en Corriger sur un mot a sa carte ; accepté, il reste ; refusé, il part', async () => {
+/**
+ * Pose dans les suggestions du document un lien sur chaque passage `mot`, comme une mise en forme proposée
+ * (attribuée à Margo) : depuis le 18/12/2026, le mode Corriger n'en crée plus, mais des documents en ont.
+ */
+async function poserLiensProposes(doc, mot, adresse) {
+  const Y = await import('@y/y')
+  const { ynodeToPmnode, pmnodeToDelta } = await import('@y/prosemirror')
+  const { blockNoteTransformer } = await import('@blocknote/core/y')
+  const { Transform } = await import('prosemirror-transform')
+  const delta = await import('lib0/delta')
+  const { clientCollaboration } = await import('../../adaptateurs/yhub/client.js')
+  const { editeurSansVue } = await import('../../adaptateurs/blocknote/serveur.js')
+  const interne = clientCollaboration({ url: `${pile.collab}/collaboration`, jeton: JETON })
+  const schema = editeurSansVue().pmSchema
+  const etatSuggestions = await interne.lireSuggestions(doc)
+  const d = new Y.Doc({ isSuggestionDoc: true })
+  if (etatSuggestions?.length) Y.applyUpdate(d, etatSuggestions)
+  Y.applyUpdate(d, await interne.lireTexte(doc))
+  const avant = Y.encodeStateVector(d)
+  const fragment = d.get('doc')
+  const ancien = ynodeToPmnode(fragment, schema, { transformer: blockNoteTransformer })
+  const tr = new Transform(ancien)
+  ancien.descendants((n, pos) => {
+    const i = n.isText ? n.text.indexOf(mot) : -1
+    if (i >= 0) tr.addMark(pos + i, pos + i + mot.length, schema.marks.link.create({ href: adresse }))
+  })
+  const diff = delta.diff(
+    pmnodeToDelta(ancien, { transformer: blockNoteTransformer }),
+    pmnodeToDelta(tr.doc, { transformer: blockNoteTransformer }),
+  )
+  d.transact(() => fragment.applyDelta(diff))
+  await interne.ecrireSuggestions(doc, Y.encodeStateAsUpdate(d, avant))
+  d.destroy()
+}
+
+test('mise en forme proposée (17/12/2026) : un lien proposé sur un mot a sa carte ; accepté, il reste ; refusé, il part', async () => {
   const adresse = 'https://exemple.fr/'
-  const { p, c, fermer } = await relecture('forme', 'Premier mot ici.')
+  const { doc, p, c, fermer } = await relecture('forme', 'Premier mot ici.')
   await p.keyboard.press('Enter')
   await p.keyboard.type('Second mot ici.')
   await attendreTexte(c, 'Premier mot ici.\nSecond mot ici.')
-  // Le correcteur colle une adresse sur un mot : le texte ne change pas, le mot devient un lien proposé.
-  await collerSur(c, 0, 'mot', adresse)
-  await collerSur(c, 1, 'mot', adresse)
+  await attendre(2000)
+  // Un lien proposé sur « mot » dans chaque paragraphe : le texte ne change pas.
+  await poserLiensProposes(doc, 'mot', adresse)
   await attendrePanneau(p, /Mise en forme modifiée \(lien\)\s?:\s?«\s?mot\s?».*Mise en forme modifiée/s)
   assert.equal(await p.locator('section[aria-label] li').count(), 2, 'une carte par lien proposé')
-  assert.match(await panneau(p), /Carla/, 'avec son auteur')
   assert.equal(await texte(p), 'Premier mot ici.\nSecond mot ici.', 'le texte ne change pas')
   // La première acceptée, la seconde refusée.
   await p
@@ -1431,4 +1469,37 @@ test('mise en forme proposée (17/12/2026) : un lien collé en Corriger sur un m
   }
   await attendrePanneau(p, /Aucune correction/)
   await fermer()
+})
+
+test('Corriger (18/12/2026) : une adresse collée sur un mot ne devient pas un lien proposé ; le refus est dit', async () => {
+  const { p, c, fermer } = await relecture('forme-collee', 'Premier mot ici.')
+  await collerSur(c, 0, 'mot', 'https://exemple.fr/')
+  await c.getByText('La mise en forme n’est pas proposée', { exact: false }).first().waitFor()
+  assert.equal(await lienDe(c, 0), null, 'pas de lien chez le correcteur')
+  await attendre(1500)
+  assert.equal(await lienDe(p, 0), null, 'pas de lien chez l’éditrice')
+  assert.doesNotMatch(await panneau(p), /Mise en forme modifiée/)
+  await fermer()
+})
+
+test('lien automatique (18/12/2026) : ni en Corriger sur une adresse déjà dans le texte, ni chez l’éditrice qui reçoit la frappe ; la frappe passe', async () => {
+  const { p, c, fermer } = await relecture('forme-auto', 'Voir https://exemple.fr/page')
+  await c.locator('.bn-editor .bn-inline-content').first().click()
+  await c.keyboard.press('End')
+  await c.keyboard.type(' suite')
+  await attendrePanneau(p, /Carla ajoute «\s?suite\s?»/)
+  assert.doesNotMatch(await panneau(p), /Mise en forme modifiée/)
+  assert.equal(await lienDe(p, 0), null, 'l’adresse reste du texte')
+  await fermer()
+})
+
+test('lien automatique (18/12/2026) : en Éditer, sa propre frappe garde son lien automatique', async () => {
+  const doc = docTest('lien-auto-editer')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('Voir https://exemple.fr/page ')
+  for (const t0 = Date.now(); Date.now() - t0 < 5000 && !(await lienDe(p, 0));) await attendre(200)
+  assert.equal(await lienDe(p, 0), 'https://exemple.fr/page')
+  assert.doesNotMatch(await panneau(p), /Mise en forme modifiée/)
+  await p.context().close()
 })
