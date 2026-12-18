@@ -22,6 +22,7 @@ import {
   IconUsers,
   IconUsersGroup,
   IconPlus,
+  IconUpload,
   IconLogout,
   IconWifiOff,
   IconInfoCircle,
@@ -75,6 +76,8 @@ const PICTOS = {
   partages: IconUsers,
   equipe: IconUsersGroup,
   nouveau: IconPlus,
+  // « Importer » (18/12/2026) : la flèche d'envoi, comme le picto d'import de Docs (`upload-arrow`) ; dessin proposé, à confirmer.
+  importer: IconUpload,
   deconnexion: IconLogout,
   horsLigne: IconWifiOff,
   // La ligne des alertes (14/12/2026) : un picto par niveau, et la mise à jour de l'application.
