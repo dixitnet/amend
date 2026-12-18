@@ -161,7 +161,8 @@ export const extensionLimitesDuSuivi = createExtension(({ editor, options }) => 
         },
         // Toute autre voie (saisie composée, dictée, dépôt, commande). Une mise en forme posée sur une
         // sélection (adresse collée dessus) se dit ; le lien automatique, ajouté par BlockNote après la
-        // frappe, curseur sans sélection, est écarté sans message : la frappe, elle, passe.
+        // frappe, curseur sans sélection, est écarté sans message : la frappe, elle, passe. (Choix voulu :
+        // une autre voie sans sélection serait aussi écartée sans message ; aucune n'est connue.)
         filterTransaction: (tr) => {
           if (collaboration(tr)) {
             apresDistant = tr.doc
