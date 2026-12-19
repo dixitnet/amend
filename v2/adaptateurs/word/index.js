@@ -9,8 +9,23 @@
 // Ses notes de bas de page (un appel `<sup><a href="#footnote-1">`, et le texte
 // dans une liste en fin de document) deviennent ici des appels de note
 // d'amend.ink (`<sup data-amend-note data-texte="…">`, la forme que relit
-// l'extension des notes) ; les notes de fin aussi.
+// l'extension des notes) ; les notes de fin aussi. Les styles Titre,
+// Sous-titre et Légende deviennent les blocs du même nom.
 import mammoth from 'mammoth'
+
+// Les styles de paragraphe du Word qui ont leur bloc dans amend.ink (Sylvain, 19/12/2026) : Titre,
+// Sous-titre, Légende. Un Word enregistre ses styles intégrés sous leur nom anglais ; les noms français
+// sont là pour un style créé à la main. mammoth pose une classe, changée ensuite en `data-amend-bloc`, la
+// forme que relit l'extension des titres.
+const BLOCS_DU_WORD = {
+  titre: ['Title', 'Titre'],
+  sousTitre: ['Subtitle', 'Sous-titre'],
+  legende: ['Caption', 'Image Caption', 'Table Caption', 'Légende'],
+}
+const PREFIXE = 'amend-bloc-'
+const CORRESPONDANCES = Object.entries(BLOCS_DU_WORD).flatMap(([bloc, styles]) =>
+  styles.map((style) => `p[style-name='${style}'] => p.${PREFIXE}${bloc}:fresh`),
+)
 
 /**
  * Le HTML d'un fichier Word.
@@ -23,14 +38,14 @@ export async function htmlDuWord(octets, { DOMParser: Analyseur = globalThis.DOM
   try {
     // `arrayBuffer` pour le navigateur ; `buffer` pour Node (les tests), où mammoth lit autrement.
     const source = { arrayBuffer: octets, ...(globalThis.Buffer ? { buffer: globalThis.Buffer.from(octets) } : {}) }
-    ;({ value: html } = await mammoth.convertToHtml(source))
+    ;({ value: html } = await mammoth.convertToHtml(source, { styleMap: CORRESPONDANCES }))
   } catch (cause) {
     throw Object.assign(new Error('fichier Word illisible', { cause }), { code: 'import-illisible' })
   }
   return notesEnLigne(html, Analyseur)
 }
 
-/** Les notes de mammoth en appels de note ; ses ancres vides retirées. */
+/** Les notes de mammoth en appels de note ; les blocs à nous marqués ; ses ancres vides retirées. */
 function notesEnLigne(html, Analyseur) {
   const doc = new Analyseur().parseFromString(`<!doctype html><body>${html}</body>`, 'text/html')
   for (const lien of doc.querySelectorAll('sup > a[href^="#"]')) {
@@ -45,6 +60,11 @@ function notesEnLigne(html, Analyseur) {
     const liste = cible.parentElement
     cible.remove()
     if (liste && !liste.children.length) liste.remove()
+  }
+  for (const p of doc.querySelectorAll(`p[class^="${PREFIXE}"]`)) {
+    const bloc = p.className.slice(PREFIXE.length)
+    p.removeAttribute('class')
+    if (bloc in BLOCS_DU_WORD) p.setAttribute('data-amend-bloc', bloc)
   }
   // Les ancres des titres (`<a id="…"></a>`) : rien à garder.
   for (const ancre of doc.querySelectorAll('a[id]:not([href])')) if (!ancre.textContent) ancre.remove()
