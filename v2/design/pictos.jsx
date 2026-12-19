@@ -76,7 +76,7 @@ const PICTOS = {
   partages: IconUsers,
   equipe: IconUsersGroup,
   nouveau: IconPlus,
-  // « Importer » (18/12/2026) : la flèche d'envoi, comme le picto d'import de Docs (`upload-arrow`) ; dessin proposé, à confirmer.
+  // « Importer » (18/12/2026) : la flèche d'envoi, comme le picto d'import de Docs (`upload-arrow`) ; confirmé par Sylvain le 19/12/2026.
   importer: IconUpload,
   deconnexion: IconLogout,
   horsLigne: IconWifiOff,
