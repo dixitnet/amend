@@ -318,3 +318,26 @@ mêmes archives que celles du NAS.
 - La session Proton qui expire (changement de mot de passe, révocation) :
   l'envoi échoue, le back-office passe en alerte au bout de 36 h, il faut
   refaire `proton-drive auth login` (§8.2).
+
+## 9. Exporter tous les documents en Markdown, depuis une sauvegarde
+
+*19/12/2026, pour la bascule vers la v2.* Sans le VPS : sur le Mac, à partir
+d'une archive des données (NAS, Proton Drive `Sauvegardes/amend/quotidiennes/`,
+ou « Télécharger la sauvegarde » du back-office). L'archive n'est jamais
+modifiée ; elle est dépliée dans un dossier jetable, effacé à la fin.
+
+```bash
+cd ~/Documents/collabtext-test/collabtext
+npm ci && (cd client && npm ci)        # dépendances de la v1, une fois
+node tools/exporter-sauvegarde.mjs ~/Downloads/amend-AAAAMMJJ-HHMMSS.tar.gz ~/Desktop/export-v1
+```
+
+Résultat (choix de Sylvain) : tous les documents, en « document final »
+(corrections acceptées, comme le bouton « Exporter (.md) ») ; un dossier par
+propriétaire, puis ses dossiers à lui, la corbeille dans `Corbeille/` ; les
+images dans `<titre> - images/` à côté de chaque fichier ; les notes en `[^n]`
+en fin de fichier (l'import Markdown de la v2 ne les relit pas : elles y
+arrivent en texte) ; `index.csv` (chemin, titre, propriétaire, accès, dates,
+signes, corbeille, images, problème) ; le tout aussi en `export-v1.zip`. Code
+de sortie 1 si un document n'a pas pu être exporté (voir la colonne
+« probleme »). Les commentaires ne suivent pas : le Markdown n'en a pas.
