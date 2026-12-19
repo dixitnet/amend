@@ -61,10 +61,10 @@ function notesEnLigne(html, Analyseur) {
     cible.remove()
     if (liste && !liste.children.length) liste.remove()
   }
-  for (const p of doc.querySelectorAll(`p[class^="${PREFIXE}"]`)) {
-    const bloc = p.className.slice(PREFIXE.length)
+  for (const p of doc.querySelectorAll(`p[class*="${PREFIXE}"]`)) {
+    const classe = [...p.classList].find((c) => c.startsWith(PREFIXE))
     p.removeAttribute('class')
-    if (bloc in BLOCS_DU_WORD) p.setAttribute('data-amend-bloc', bloc)
+    p.setAttribute('data-amend-bloc', classe.slice(PREFIXE.length))
   }
   // Les ancres des titres (`<a id="…"></a>`) : rien à garder.
   for (const ancre of doc.querySelectorAll('a[id]:not([href])')) if (!ancre.textContent) ancre.remove()
