@@ -71,6 +71,20 @@ test('un Word : titre sans extension, titres, notes de bas de page, image repris
   await p.context().close()
 })
 
+test('un Word : ses styles Titre, Sous-titre et Légende deviennent les blocs du même nom', async () => {
+  const p = await ouvrirSur(nav, pile.url, 'Iris', `t5-import-titres-${Date.now().toString(36)}`)
+  await importer(p, {
+    name: 'Le grand livre.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: readFileSync(new URL('../../tests/donnees/import/titres.docx', import.meta.url)),
+  })
+  const editeur = p.locator('.bn-editor')
+  await editeur.getByText('Le grand livre').waitFor()
+  for (const type of ['titre', 'sousTitre', 'legende'])
+    assert.equal(await editeur.locator(`[data-content-type="${type}"]`).count(), 1, type)
+  await p.context().close()
+})
+
 test('un Markdown et un texte : en blocs, typographiés ; une image d’ailleurs n’entre pas', async () => {
   const p = await ouvrirSur(nav, pile.url, 'Iris', `t5-import-md-${Date.now().toString(36)}`)
   const md = '# Titre\n\nUn **mot** : voilà.\n\n![loin](https://exemple.invalid/x.png)\n'

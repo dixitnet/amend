@@ -166,3 +166,17 @@ test('nettoyage du serveur : un tableau garde ses cellules, sans leurs couleurs'
   assert.equal(cellule.content[0].text, 'a\u00A0: b')
   assert.ok(ecrireBlocs([propre]).length > 0)
 })
+
+test('Word : les styles Titre, Sous-titre et Légende deviennent les blocs du même nom (19/12/2026)', async () => {
+  const { htmlDuWord } = await import('../../adaptateurs/word/index.js')
+  const { blocsImportes } = await import('../../adaptateurs/blocknote/import.js')
+  const octets = readFileSync(new URL('../donnees/import/titres.docx', import.meta.url))
+  const html = await htmlDuWord(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.length))
+  assert.doesNotMatch(html, /class=/, 'aucune classe ne reste')
+  const blocs = blocsImportes('html', html)
+  assert.deepEqual(
+    blocs.map((b) => b.type),
+    ['titre', 'sousTitre', 'paragraph', 'image', 'legende'],
+  )
+  assert.equal(blocs[0].content[0].text, 'Le grand livre')
+})
