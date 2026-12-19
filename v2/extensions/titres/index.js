@@ -8,7 +8,10 @@
 // a pas.
 //
 // À l'écran : un paragraphe sémantique marqué `data-amend-bloc`, sans classe
-// ni style (règle 19) ; l'apparence est décidée dans le design.
+// ni style (règle 19) ; l'apparence est décidée dans le design. Ce même
+// paragraphe se relit en bloc (collage, import d'un Word : les styles Titre,
+// Sous-titre et Légende du Word y arrivent ainsi ; Sylvain, 19/12/2026), avant
+// le paragraphe ordinaire.
 import { createBlockSpec } from '@blocknote/core'
 
 export const TYPE_TITRE = 'titre'
@@ -25,6 +28,8 @@ const bloc = (type) =>
         p.setAttribute('data-amend-bloc', type)
         return { dom: p, contentDOM: p }
       },
+      parse: (el) => (el.getAttribute('data-amend-bloc') === type ? {} : undefined),
+      runsBefore: ['paragraph'],
     },
   )
 

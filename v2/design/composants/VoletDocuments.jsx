@@ -8,27 +8,52 @@
 // l'application (sans sélecteur, 12/11/2026). Mantine tel quel ; textes traduits ; les gestes remontent par les
 // fonctions de rappel. Le même composant sert aux formats L, M et S.
 import { useEffect, useState } from 'react'
-import { Stack, Group, TextInput, Button, NavLink, Menu, ActionIcon, Text, Select, Modal } from '@mantine/core'
+import {
+  Stack,
+  Group,
+  TextInput,
+  Button,
+  NavLink,
+  Menu,
+  ActionIcon,
+  Text,
+  Select,
+  Modal,
+  FileButton,
+} from '@mantine/core'
 import { PictoDe } from '../pictos.jsx'
 import { REGLAGES } from '../reglages.js'
 
-/** Le menu « Nouveau » (document, note, dossier, équipe) : un bouton plein, sur toute la largeur, l'action
+/** Le menu « Nouveau » (document, import, note, dossier, équipe) : un bouton plein, sur toute la largeur, l'action
  * principale de l'écran (Sylvain, 13/12/2026, mise à jour graphique, comme le bouton « Nouveau » de Docs en
  * tête de son volet). En tête du volet gauche d'un document, en tête de la liste à l'accueil. */
 export function MenuNouveau({ nouveau }) {
+  // `keepMounted` : le champ de fichier d'« Importer » reste dans la page quand le menu se ferme, sans quoi
+  // le choix du fichier ne remonterait pas (18/12/2026).
   return (
-    <Menu>
+    <Menu keepMounted>
       <Menu.Target>
         <Button {...REGLAGES.boutonNouveau} leftSection={<PictoDe role="nouveau" />}>
           {nouveau.libelle}
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        {nouveau.elements.map((b) => (
-          <Menu.Item key={b.cle} leftSection={<PictoDe role={b.picto} />} onClick={b.surClic}>
-            {b.libelle}
-          </Menu.Item>
-        ))}
+        {nouveau.elements.map((b) =>
+          b.fichier ? (
+            // Un élément qui choisit un fichier (« Importer », 18/12/2026) : le FileButton de Mantine.
+            <FileButton key={b.cle} accept={b.fichier.accept} onChange={b.fichier.surFichier}>
+              {(props) => (
+                <Menu.Item {...props} leftSection={<PictoDe role={b.picto} />}>
+                  {b.libelle}
+                </Menu.Item>
+              )}
+            </FileButton>
+          ) : (
+            <Menu.Item key={b.cle} leftSection={<PictoDe role={b.picto} />} onClick={b.surClic}>
+              {b.libelle}
+            </Menu.Item>
+          ),
+        )}
       </Menu.Dropdown>
     </Menu>
   )

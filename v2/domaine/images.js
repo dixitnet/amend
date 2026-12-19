@@ -68,6 +68,13 @@ export function refusImage(octets, dejaLa = 0) {
 const NOM = /^[0-9a-f]{32}\.(png|jpg|gif)$/
 export const nomImageValide = (nom) => typeof nom === 'string' && NOM.test(nom)
 
+/** L'adresse est-elle celle d'une image gardée pour ce document (`/api/documents/<id>/images/<nom>`) ?
+ * Seules celles-là entrent dans un document importé (18/12/2026) : ni image d'ailleurs, ni donnée en ligne. */
+export function imageDuDocument(url, docId) {
+  const prefixe = `/api/documents/${encodeURIComponent(docId)}/images/`
+  return typeof url === 'string' && url.startsWith(prefixe) && nomImageValide(url.slice(prefixe.length))
+}
+
 /**
  * Les dimensions d'une image après réduction : la même image, à 2 000 px de
  * large au plus (jamais agrandie), proportions gardées.

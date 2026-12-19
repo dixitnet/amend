@@ -28,6 +28,7 @@
     "intl-messageformat": "12.1.4",
     "jsdom": "29.1.1",
     "lib0": "1.0.0-rc.36",
+    "mammoth": "1.13.1",
     "patch-package": "8.0.1",
     "postgres": "3.4.9",
     "prosemirror-model": "1.25.12",

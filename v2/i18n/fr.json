@@ -136,6 +136,12 @@
     "police-en-double": "Ce style de la famille «\u00A0{famille}\u00A0» est déjà envoyé.",
     "police-utilisee": "La famille «\u00A0{famille}\u00A0» est utilisée par {modeles}\u00A0: son dernier fichier ne peut pas être supprimé.",
     "image-entree-trop-lourde": "Cette image dépasse {max, number}\u00A0Mo.",
+    "import-format": "Seuls les fichiers Word (.docx), Markdown (.md) et texte (.txt) s’importent.",
+    "import-trop-lourd": "Ce fichier est trop lourd pour être importé ({max, number}\u00A0Mo au plus).",
+    "import-illisible": "Ce fichier n’a pas pu être lu.",
+    "document-non-vide": "Ce document a déjà un contenu\u00A0: l’import ne l’écrase pas.",
+    "blocs-invalides": "Ce contenu n’a pas pu être écrit dans le document.",
+    "requete-trop-grosse": "Ce contenu est trop volumineux.",
     "image-illisible": "Cette image n’a pas pu être lue."
   },
   "commentaires": {
@@ -266,6 +272,9 @@
     "joursRestants": "{n, plural, one {effacé dans #\u00A0jour} other {effacé dans #\u00A0jours}}",
     "nouveauMenu": "Nouveau",
     "nouvelleNote": "Nouvelle note",
+    "importer": "Importer",
+    "importEnCours": "Import de «\u00A0{nom}\u00A0» en cours…",
+    "importImagesEcartees": "{n, plural, one {# image n’a pas pu être reprise} other {# images n’ont pas pu être reprises}}\u00A0: ajoutez-{n, plural, one {la} other {les}} à la main si besoin.",
     "dossierNotes": "Notes"
   },
   "partage": {

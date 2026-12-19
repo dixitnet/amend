@@ -375,10 +375,11 @@ test('« Nouvelle note » : un document daté du jour dans le dossier « Notes �
   for (let i = 0; i < 2; i++) {
     const avant = p.url()
     await boutonNouveau(p).click()
-    // L'ordre du menu : document, note, dossier, équipe.
+    // L'ordre du menu : document, import (18/12/2026), note, dossier, équipe.
     await p.getByRole('menuitem', { name: 'Nouvelle note' }).waitFor()
     assert.deepEqual(await p.getByRole('menuitem').allInnerTexts(), [
       'Nouveau document',
+      'Importer',
       'Nouvelle note',
       'Nouveau dossier',
       'Nouvelle équipe',
