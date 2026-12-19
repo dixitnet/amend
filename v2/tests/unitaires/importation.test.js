@@ -172,7 +172,8 @@ test('Word : les styles Titre, Sous-titre et Légende deviennent les blocs du m�
   const { blocsImportes } = await import('../../adaptateurs/blocknote/import.js')
   const octets = readFileSync(new URL('../donnees/import/titres.docx', import.meta.url))
   const html = await htmlDuWord(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.length))
-  assert.doesNotMatch(html, /class=/, 'aucune classe ne reste')
+  assert.doesNotMatch(html, /amend-bloc-/, 'la classe posée par mammoth ne reste pas')
+  assert.equal(html.match(/data-amend-bloc=/g).length, 3)
   const blocs = blocsImportes('html', html)
   assert.deepEqual(
     blocs.map((b) => b.type),
