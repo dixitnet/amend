@@ -57,7 +57,7 @@ Le propriétaire du projet est Sylvain Grisot (sylvain.grisot@dixit.net). On tra
 
 ## Tester la v2 en ligne (comptes d'essai de Claude)
 
-- Depuis le 21/11/2026, la v2 est à `https://app.amend.ink` (avant : `v2.amend.ink`, qui renvoie vers la nouvelle adresse jusqu'au 31/12/2026 ; `v2/exploitation/prod/adresse.sh --retirer-ancienne` ensuite). La v1 reste sur `www.amend.ink`.
+- Depuis le 21/11/2026, la v2 est à `https://app.amend.ink` (avant : `v2.amend.ink`, dont le renvoi a été retiré le 20/12/2026, avant la date prévue du 31/12, sur décision de Sylvain). La v1 reste sur `www.amend.ink`.
 - `https://app.amend.ink` n'a plus de mot de passe Caddy depuis le 09/11/2026 : service fermé, entrée par lien envoyé par courriel. Un seul secret par site dans l'environnement de Claude : celui de app.amend.ink est la clé d'essai.
 - Depuis le 09/11/2026, il n'y a plus d'entrée par un simple nom (`V2_DEV` retiré). Claude entre par `POST /api/essai/session { nom }` : la clé d'essai (`X-Amend-Essai-Token`) est ajoutée par le proxy, et Claude ne la voit jamais. Cette route n'ouvre que des comptes en `@essai.amend.invalid` (« TEST Claude A », « TEST Claude B »…), qui ne reçoivent jamais de courrier.
 - Pour mettre un compte d'essai dans une équipe ou partager avec lui, on utilise son adresse en `@essai.amend.invalid`. Jamais d'invitation vers une vraie adresse.
