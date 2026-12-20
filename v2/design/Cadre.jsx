@@ -14,20 +14,10 @@ import './feuilles/telephone.css'
 import './feuilles/tactile.css'
 import './feuilles/texte.css'
 import './feuilles/apercu-modele.css'
-import { MantineProvider, createTheme, mergeThemeOverrides } from '@mantine/core'
+import { MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { REGLAGES } from './reglages.js'
-
-// Le thème de Mantine : le thème commun, avec le vermillon pour couleur principale (fixe depuis le
-// 13/12/2026 : plus de choix de couleur au back-office).
-const C = REGLAGES.couleur
-const THEME = createTheme(
-  mergeThemeOverrides(REGLAGES.theme, {
-    colors: { [C.nom]: C.palette },
-    primaryColor: C.nom,
-    primaryShade: C.nuance,
-  }),
-)
+import { THEME } from './theme.js'
 
 /** Le cadre de design de toute l'application. Un seul modèle d'interface et une seule couleur (13/12/2026). */
 export function CadreDesign({ children }) {
