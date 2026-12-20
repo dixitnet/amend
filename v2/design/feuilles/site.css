@@ -44,7 +44,7 @@ a:focus-visible {
 h1,
 h2 {
   font-family: var(--mantine-font-family-headings);
-  text-wrap: balance;
+  text-wrap: var(--mantine-heading-text-wrap);
 }
 h1 {
   font-size: var(--mantine-h1-font-size);

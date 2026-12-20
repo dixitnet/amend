@@ -16,13 +16,11 @@ export function variablesDuSite() {
   const { variables, light, dark } = defaultCssVariablesResolver(mergeMantineTheme(DEFAULT_THEME, THEME))
   return `:root {
   color-scheme: light dark;
-  --mantine-color-scheme: light;
 ${declarations(variables)}
 ${declarations(light)}
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --mantine-color-scheme: dark;
 ${declarations(dark).replace(/^/gm, '  ')}
   }
 }
