@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { accueil, aide } from '../../exploitation/site/construire.mjs'
+import { accueil, aide, feuille } from '../../exploitation/site/construire.mjs'
 
 /** Sans la mise en page de prettier : les blancs ne comptent pas. */
 const net = (html) =>
@@ -23,9 +23,15 @@ test('site : l’aide commitée est celle du catalogue', () => {
   assert.equal(net(commis('aide/index.html')), net(aide('fr')))
 })
 
+test('site : la feuille commitée est celle du design (20/12/2026)', () => {
+  assert.equal(commis('site.css'), feuille())
+})
+
 test('site : ni script ni ressource externe, un texte piégé est échappé', () => {
   for (const html of [accueil('fr'), aide('fr')]) {
-    assert.doesNotMatch(html, /<script|<link|<img|style=/i)
+    // Une seule ressource : la feuille du site, servie par le même site (politique `style-src 'self'`).
+    assert.deepEqual(html.match(/<link[^>]*>/gi), ['<link rel="stylesheet" href="/site.css" />'])
+    assert.doesNotMatch(html, /<script|<img|style=/i)
     assert.doesNotMatch(html, /[\u00A0\u202F]/, 'les espaces insécables sont en entités')
   }
   // Un catalogue piégé : l'adresse de contact, celle de l'application et l'ancre d'une section sont

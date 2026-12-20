@@ -49,15 +49,25 @@ function reglagesDeLaFeuille(f) {
   return morceaux.filter((m, i) => i % 2 === 1)
 }
 
+// Une seule exception : la feuille des pages publiques, produite à partir du design (variables de
+// Mantine, design/feuilles/site.css) par exploitation/site/construire.mjs, et vérifiée identique à ce que
+// le design donne par le contrat du site (site.test.js) ; elle n'a pas de règle à elle.
+const PRODUITES = ['exploitation/site/site.css']
+
 test('aucune feuille de style hors de design/feuilles/', () => {
   assert.deepEqual(
-    feuilles().filter((f) => !/^design\/feuilles\/[\w-]+\.css$/.test(f)),
+    feuilles().filter((f) => !/^design\/feuilles\/[\w-]+\.css$/.test(f) && !PRODUITES.includes(f)),
     [],
   )
 })
 
 test('chaque réglage de design est une décision notée dans l’ADR 0008, et inversement', () => {
-  const dansLeCode = [...chemins(REGLAGES), ...feuilles().flatMap(reglagesDeLaFeuille)].sort()
+  const dansLeCode = [
+    ...chemins(REGLAGES),
+    ...feuilles()
+      .filter((f) => !PRODUITES.includes(f))
+      .flatMap(reglagesDeLaFeuille),
+  ].sort()
   const dansLAdr = reglagesDeLAdr().sort()
   assert.deepEqual(dansLeCode, dansLAdr)
 })
