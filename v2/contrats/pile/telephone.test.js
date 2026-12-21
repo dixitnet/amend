@@ -151,7 +151,7 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
   await p.getByRole('dialog', { name: 'Partage' }).waitFor({ state: 'hidden' })
   // Le titre, dans le bandeau, se renomme d'un appui.
   // (fenêtre de saisie, comme en L et M, plutôt que la boîte du navigateur).
-  await p.getByRole('button', { name: 'Renommer' }).click()
+  await p.getByTitle('Renommer').click()
   await p.getByRole('textbox', { name: 'Titre du document' }).fill('Mon livre')
   await p.getByRole('button', { name: 'Valider' }).click()
   await p.getByRole('banner').getByText('Mon livre').waitFor()
@@ -165,7 +165,7 @@ test('format S : un lecteur ne passe pas en modification ; l’accueil ouvre le 
   await l.click('.bn-editor')
   assert.equal(await modifiable(l), false)
   assert.equal(await l.getByRole('button', { name: 'Terminer' }).count(), 0)
-  assert.equal(await l.getByRole('button', { name: 'Renommer' }).count(), 0, 'un lecteur ne renomme pas')
+  assert.equal(await l.getByTitle('Renommer').count(), 0, 'un lecteur ne renomme pas')
   // Plus de page « Mes documents » : l'accueil rouvre le dernier document.
   await p.goto(`${pile.url}/#`)
   await p.waitForFunction((d) => decodeURIComponent(location.hash.slice(1)) === d, doc)
@@ -687,7 +687,7 @@ test('format S : aucun champ de saisie sous 16 px, pour que Safari sur iPhone n�
   await p.keyboard.type('Un texte.')
   await controler(p, 'texte du document')
   await p.getByRole('button', { name: 'Terminer' }).click()
-  await p.getByRole('button', { name: 'Renommer' }).click()
+  await p.getByTitle('Renommer').click()
   await p.getByRole('textbox', { name: /Titre du document/ }).waitFor()
   await controler(p, 'titre')
   await p.keyboard.press('Escape')
