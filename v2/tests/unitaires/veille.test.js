@@ -44,6 +44,11 @@ esac`,
   writeFileSync(join(d, 'sauvegardes', 'courante', 'derniere-sauvegarde.txt'), new Date().toISOString() + '\n')
   writeFileSync(join(d, 'sauvegardes', 'courante', 'essai-restauration.txt'), new Date().toISOString() + ' ok\n')
   writeFileSync(join(d, 'sauvegardes', 'proton', 'dernier-succes-proton'), '')
+  mkdirSync(join(d, 'sauvegardes', 'courante', 'documents'))
+  writeFileSync(
+    join(d, 'sauvegardes', 'courante', 'documents', 'index.json'),
+    JSON.stringify({ exporteLe: new Date().toISOString(), documents: [] }, null, 1),
+  )
   const passer = (env = {}) => {
     const r = spawnSync('bash', [join(PROD, 'veiller.sh')], {
       env: {
@@ -195,4 +200,30 @@ test('veille : un envoi sur Proton absent ou trop vieux est signalé ; le NAS se
   v.poser('sauvegardes/copie-distante.txt', 'pas une date\n')
   v.passer()
   assert.deepEqual(v.alertes(), ['la copie de la sauvegarde par le NAS est trop vieille'])
+})
+
+test('veille : une copie des documents en Markdown absente, trop vieille ou sans date est signalée, puis rétablie (audit du 21/12/2026)', (t) => {
+  const v = fauxVps(t)
+  v.passer()
+  assert.deepEqual(v.alertes(), ['la veille est en place'], 'une nuit ordinaire : rien d’autre')
+  const OBJET = 'la copie des documents en Markdown manque ou est trop vieille'
+  const index = (date) =>
+    v.poser('sauvegardes/courante/documents/index.json', JSON.stringify({ exporteLe: date, documents: [] }, null, 1))
+  index(new Date(Date.now() - 30 * 3600_000).toISOString())
+  v.passer()
+  assert.deepEqual(v.alertes(), [OBJET])
+  v.passer()
+  assert.deepEqual(v.alertes(), [], 'un seul courriel par incident')
+  index(new Date().toISOString())
+  v.passer()
+  assert.deepEqual(v.alertes(), ['rétabli : la copie des documents en Markdown est à jour'])
+  v.poser('sauvegardes/courante/documents/index.json', '{"documents": []}')
+  v.passer()
+  assert.deepEqual(v.alertes(), [OBJET], 'sans date lisible')
+  index(new Date().toISOString())
+  v.passer()
+  v.alertes()
+  v.oter('sauvegardes/courante/documents/index.json')
+  v.passer()
+  assert.deepEqual(v.alertes(), [OBJET], 'absente')
 })
