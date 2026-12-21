@@ -9,8 +9,9 @@
 // arrivent traduits, les gestes remontent par les fonctions de rappel (le rang
 // de la note).
 import { Stack, Group, Text, Paper, UnstyledButton, Textarea, Badge } from '@mantine/core'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { REGLAGES } from '../reglages.js'
+import { useCarteActive } from '../carteActive.js'
 
 /**
  * @param {object} p
@@ -32,19 +33,9 @@ export function PanneauNotes({
   surEnregistrer,
 }) {
   const { carte, liste, pile, entete } = REGLAGES.suggestions
-  // La note choisie depuis le texte vient à l'écran ; le volet peut s'ouvrir à l'instant : on l'attend un court moment.
+  // La note choisie depuis le texte vient à l'écran.
   const racine = useRef(null)
-  useEffect(() => {
-    if (active === null || active === undefined) return undefined
-    let attente = null
-    const montrer = (essais) => {
-      const choisie = racine.current?.querySelector('[data-active]')
-      if (choisie?.offsetParent) return choisie.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-      if (essais > 0) attente = setTimeout(() => montrer(essais - 1), 100)
-    }
-    montrer(20)
-    return () => clearTimeout(attente)
-  }, [active])
+  useCarteActive(racine, active)
   return (
     <Stack component="section" aria-label={titre} ref={racine} {...liste}>
       <Stack component="ol" className="amend-notes-liste" {...liste}>
