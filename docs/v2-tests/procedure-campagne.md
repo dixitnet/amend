@@ -20,6 +20,8 @@ Docs joue une seule suite Playwright dans Chromium, WebKit et Firefox, les même
 - **Trois formats d'écran** : L (Mac, 1 440 × 900), M (iPad en portrait, 820 × 1 180, tactile), S (iPhone, 390 × 844, tactile).
 - **Huit familles** de scénarios (`v2/exploitation/campagne/scenarios-<famille>.mjs`) : `editeur` (A), `suivi` (B), `correcteurs` (C), `commentaires` (D), `roles` (E), `robustesse` (F), `historique` (G), `complements` (H). Chaque scénario est joué **trois fois**, sur un document neuf (les défauts de synchronisation ne se montrent pas à chaque fois).
 - **En ligne** : les mêmes familles contre `app.amend.ink` (`v2.amend.ink` jusqu’au 21/11/2026), avec les comptes d’essai, sous Chromium et en format L seulement, une famille à la fois (pour ne pas charger le VPS).
+- **En français seulement** : le navigateur est réglé en `fr-FR` (`contexteDuFormat`, `gestes.mjs`) et les gestes visent les libellés français de l'interface (« Mode », « Passer en mode … », « Relecture », « Tout accepter »). La campagne ne joue pas l'interface en anglais : le jour où on voudra la tester, les gestes devront lire les libellés dans le catalogue (`v2/i18n/`) plutôt qu'en dur (audit du 21/12/2026).
+- **Passage filtré** (`--filtre=…`) : le relevé le note, et le bilan ne compte pas parmi les « non joués » les scénarios écartés par le filtre, ni ceux des familles non lancées.
 
 ## Les statuts d'un scénario
 
