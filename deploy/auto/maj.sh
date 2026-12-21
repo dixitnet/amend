@@ -1,6 +1,6 @@
 #!/bin/bash
 # Déploiement automatique (Sylvain, 09/11/2026 : se passer du Mac) : lancé
-# toutes les 3 minutes par amend-maj.timer, en tant qu'amend. Si `main` a
+# toutes les 5 minutes par amend-maj.timer, en tant qu'amend. Si `main` a
 # changé depuis le dernier déploiement, ou si un fichier d'environnement a
 # changé, déploie la v1 (deploy/deploy.sh) puis la v2. Un même commit n'est
 # tenté qu'une fois : en cas d'échec, le journal le dit
@@ -17,6 +17,12 @@ exec 9>/opt/amend/deploiement-auto.verrou
 flock -n 9 || exit 0
 
 cd "$APP"
+# Ménage de git au premier plan (21/12/2026) : lancé en arrière-plan, comme
+# git le fait par défaut, il était tué à la fin du service avant d'avoir fini
+# (11 635 objets en vrac, aucun ménage terminé depuis le 19/11), et une fois
+# en tenant .git/HEAD.lock, ce qui a bloqué le déploiement de 70e6f6b. Vaut
+# pour tous les git de ce passage, y compris ceux de deploy.sh et de la v2.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=gc.autoDetach GIT_CONFIG_VALUE_0=false
 # Veille de la v2 (11/11/2026) : à chaque passage qui a le verrou, y compris
 # quand il n'y a rien à déployer (toutes les sorties tôt ci-dessous) et après
 # un déploiement en échec, vérifie les services, la sauvegarde et la page
@@ -81,7 +87,7 @@ if (( V1 || V2 )); then
     read -r A_CIBLE A_DEPUIS < "$ATTENTE" 2>/dev/null || { A_CIBLE=""; A_DEPUIS=0; }
     if [[ "$A_CIBLE" != "$CIBLE" ]]; then
       echo "$CIBLE $(date +%s)" > "$ATTENTE"
-      echo "→ $(git log --oneline -1 "$CIBLE") : livraison pas encore construite (GitHub Actions), nouvel essai dans 3 minutes"
+      echo "→ $(git log --oneline -1 "$CIBLE") : livraison pas encore construite (GitHub Actions), nouvel essai dans 5 minutes"
       exit 0
     fi
     if (( $(date +%s) - A_DEPUIS < 1800 )); then exit 0; fi
@@ -147,7 +153,9 @@ if [[ $V1 -eq 1 ]]; then
   lancer v1 "$APP/deploy/deploy.sh" $OPTION
 else
   echo "→ v1 : rien à reconstruire (documentation, v2 ou tests seulement)"
-  git pull -q --ff-only
+  # Un échec ici (verrou de git resté en place, 21/12/2026) prévient avec le
+  # message de git, au lieu d'un « interrompu » au passage suivant.
+  lancer "mise à jour du dépôt" git pull -q --ff-only
 fi
 if [[ $V2 -eq 1 ]]; then
   lancer v2 bash "$APP/v2/exploitation/prod/deployer.sh"
