@@ -42,7 +42,9 @@ function contenuDuParagraphe(element, dans) {
  * Prépare le correctif sur le document du texte. À appeler AVANT de créer
  * l'afficheur : l'écoute doit passer avant la sienne.
  * @param {any} texte  le document du texte
- * @returns {(afficheur: any) => void}  à appeler avec l'afficheur créé
+ * @returns {{ brancher: (afficheur: any) => void, arreter: () => void }}  `brancher`, à appeler avec
+ *   l'afficheur créé (son `destroy` retire alors l'écoute) ; `arreter`, si l'afficheur n'a pas pu
+ *   être créé, pour ne pas laisser l'écoute sur le document (audit complet du 21/12/2026)
  */
 export function preparerCorrectifForme(texte) {
   /** Les marqueurs supprimés par la transaction en cours, et le texte à redessiner. */
@@ -64,7 +66,8 @@ export function preparerCorrectifForme(texte) {
     })
   }
   texte.on('beforeObserverCalls', avant)
-  return (afficheur) => {
+  const arreter = () => texte.off('beforeObserverCalls', avant)
+  const brancher = (afficheur) => {
     const emettre = afficheur.emit
     afficheur.emit = function (nom, args) {
       if (nom !== 'change' || !marqueurs) return emettre.call(this, nom, args)
@@ -77,8 +80,9 @@ export function preparerCorrectifForme(texte) {
     // L'écoute part avec l'afficheur.
     const detruire = afficheur.destroy
     afficheur.destroy = function () {
-      texte.off('beforeObserverCalls', avant)
+      arreter()
       return detruire.call(this)
     }
   }
+  return { brancher, arreter }
 }

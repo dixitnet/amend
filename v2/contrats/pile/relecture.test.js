@@ -538,6 +538,17 @@ test('notes et relecture : le correcteur lit une note sans la modifier, en ajout
   assert.deepEqual(await p.getByRole('tablist', { name: 'Relecture' }).getByRole('tab').allInnerTexts(), ['Notes'])
   assert.equal(await notesDe(p).getByRole('textbox').count(), 0, 'lecture seule en Lire')
   await notesDe(p).getByText('Note du correcteur.').waitFor()
+  // Le correcteur propose de retirer la dernière note : dans l'onglet « Notes »,
+  // elle est marquée (balisage `del` de BlockNote, `notes.js` ; audit complet du 21/12/2026).
+  for (const t0 = Date.now(); Date.now() - t0 < 10000; await attendre(200))
+    if ((await c.locator('.bn-editor [data-amend-note]').count()) === 2) break
+  await c.click('.bn-inline-content')
+  await c.keyboard.press('End')
+  await attendre(300)
+  await c.keyboard.press('Backspace')
+  await choisirMode(p, 'Éditer')
+  await p.getByRole('tab', { name: 'Notes' }).click()
+  await notesDe(p).getByText('Suppression proposée').waitFor()
   await fermer()
 })
 

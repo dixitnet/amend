@@ -940,7 +940,9 @@ export function EditeurCollaboratif({
   const ecrit = mode !== 'lire'
   const appui = lectureAuDepart && ecrit && !historique
   const [enModification, setEnModification] = useState(false)
-  useEffect(() => surModification?.(enModification), [enModification, surModification])
+  useEffect(() => {
+    surModification?.(enModification)
+  }, [enModification, surModification])
   const terminer = () => {
     if (!editeur.isEditable) return
     editeur.isEditable = false
