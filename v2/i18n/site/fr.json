@@ -8,7 +8,8 @@
     "aRelire": "[À relire]",
     "mentions": "Mentions légales",
     "confidentialite": "Confidentialité",
-    "legal": "Informations légales"
+    "legal": "Informations légales",
+    "pied": "amend.ink est publié par dixit.net, Nantes. Contact\u00A0: {contact}"
   },
   "accueil": {
     "titrePage": "amend.ink",
@@ -32,8 +33,7 @@
         "texte": "amend.ink et Margo, son IA, sont hébergés à Paris. Vos textes ne servent pas à entraîner l’IA, et son hébergeur ne les lit pas."
       }
     ],
-    "acces": "L’accès est libre\u202F: votre adresse électronique suffit.",
-    "pied": "amend.ink est publié par dixit.net, Nantes. Contact\u00A0: {contact}"
+    "acces": "L’accès est libre\u202F: votre adresse électronique suffit."
   },
   "aide": {
     "titrePage": "Aide — amend.ink",
