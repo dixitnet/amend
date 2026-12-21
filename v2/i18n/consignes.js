@@ -4,6 +4,7 @@
 // (renoncement n° 14) : le catalogue anglais viendra avec un texte qui le demande.
 import { IntlMessageFormat } from 'intl-messageformat'
 import fr from './consignes/fr.json' with { type: 'json' }
+import { chercher } from './index.js'
 
 const CONSIGNES = { fr }
 
@@ -12,7 +13,7 @@ const CONSIGNES = { fr }
  * Margo ne part jamais sans sa consigne. */
 export function consigne(cle, parametres = {}, langue = 'fr') {
   const catalogue = CONSIGNES[langue] ?? CONSIGNES.fr
-  const texte = cle.split('.').reduce((v, k) => (v && typeof v === 'object' ? v[k] : undefined), catalogue)
+  const texte = chercher(catalogue, cle)
   if (typeof texte !== 'string') throw new Error(`consigne absente : ${cle}`)
   return String(new IntlMessageFormat(texte, langue).format(parametres))
 }
