@@ -31,7 +31,8 @@ export function identifiantDansAdresse(brut) {
  * de l'interface. */
 export const LANGUE_DOCUMENT_PAR_DEFAUT = 'fr'
 
-const LONGUEUR_MAX_TITRE = 200
+/** La longueur maximale d'un titre, en points de code (source unique, audit du 21/12/2026). */
+export const LONGUEUR_MAX_TITRE = 200
 
 /** Le titre d'un document (format S : modifiable, dans le bandeau ; Sylvain,
  * 09/11/2026) : NFC, sans espaces en trop ; vide ou absent → `null` (« Sans

@@ -3,6 +3,8 @@
 // de Docs : suppression douce gardée 30 jours (`TRASHBIN_CUTOFF_DAYS`),
 // restaurée par le propriétaire ; copie titrée « … (copie) ».
 
+import { LONGUEUR_MAX_TITRE } from './document.js'
+
 /** Durée pendant laquelle un document supprimé reste dans la corbeille (Docs : 30 jours). */
 export const DUREE_CORBEILLE_MS = 30 * 24 * 3600 * 1000
 
@@ -14,8 +16,6 @@ export const dansLaCorbeille = (supprimeLe, maintenant = Date.now()) =>
 /** Les jours restants avant l'effacement définitif (au moins 0, arrondi au-dessus). */
 export const joursRestants = (supprimeLe, maintenant = Date.now()) =>
   Math.max(0, Math.ceil((supprimeLe + DUREE_CORBEILLE_MS - maintenant) / (24 * 3600 * 1000)))
-
-const LONGUEUR_MAX_TITRE = 200
 
 /**
  * Le titre d'une copie : `gabarit(titre)` (la phrase vient du catalogue de la

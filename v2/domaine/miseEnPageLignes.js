@@ -104,7 +104,8 @@ export function retraitsDuStyle(nom, alinea) {
   return { retrait: nom === 'citation' ? a : 0, suspendu: nom === 'bibliographie' ? a : 0 }
 }
 
-const impossible = (raison) =>
+/** L'erreur d'un modèle impossible (code `modele-impossible`), commune aux deux modules de mise en page. */
+export const impossible = (raison) =>
   Object.assign(new Error(`modèle impossible : ${raison}`), { code: 'modele-impossible', raison })
 
 /** Un style d'un modèle en lignes, complété : au corps du texte, sans allure ni blanc, tant qu'il ne dit pas autre chose. */

@@ -7,7 +7,13 @@
 // les points que valait une ligne blanche. Le gabarit en points, lui, a été retiré.
 
 import { PT_PAR_MM, chaineTypst } from './ecritureTypst.js'
-import { estEnLignes, grilleEnLignes, gabaritEnLignes, margeBasPourLignesEnBriques } from './miseEnPageLignes.js'
+import {
+  estEnLignes,
+  grilleEnLignes,
+  gabaritEnLignes,
+  margeBasPourLignesEnBriques,
+  impossible,
+} from './miseEnPageLignes.js'
 
 export { chaineTypst }
 
@@ -49,9 +55,6 @@ export function grille(modele) {
   if (!estEnLignes(modele)) throw impossible('valeur')
   return grilleEnLignes(modele)
 }
-
-const impossible = (raison) =>
-  Object.assign(new Error(`modèle impossible : ${raison}`), { code: 'modele-impossible', raison })
 
 // --- Les styles d'un modèle (13/11/2026) ------------------------------------
 //
