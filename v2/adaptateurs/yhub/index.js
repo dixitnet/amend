@@ -40,6 +40,10 @@ function permissions(a) {
 
 const ORGANISATION = 'amend'
 
+/** Un refus de nos routes et de notre greffon : un code, pas une phrase (règle 25 ; audit complet du 21/12/2026),
+ * dans le message et dans le corps, comme y/hub le fait (`{ code: 'doc-deleted' }`). */
+const refus = (statut, code) => apiError(statut, code, { code })
+
 /** La route qui sort un document de la corbeille : y/hub sait le faire
  * (\`restoreDoc\`) mais ne l'expose pas ; Docs ajoute la même route
  * (\`src/yhub-server/src/api.ts\`, \`restore-ydoc\`), réservée à son serveur. */
@@ -47,12 +51,12 @@ const RESTAURER = 'restore-ydoc'
 const restaurer = createApiEndpoint(RESTAURER, {
   post: {
     handler: async (req) => {
-      if (req.org !== ORGANISATION || !OUVERTES.has(req.branch)) throw apiError(400, 'document inconnu')
+      if (req.org !== ORGANISATION || !OUVERTES.has(req.branch)) throw refus(400, 'document-inconnu')
       // Lire la pierre tombale d'abord (comme Docs) : un document jamais
       // supprimé n'a rien à restaurer, un document effacé ne revient pas.
       const tombe = await req.yhub.persistence.retrieveTombstone(req.docRef)
       if (tombe == null) return { restaure: false }
-      if (tombe.hard || tombe.purgedAt != null) throw apiError(409, 'contenu effacé')
+      if (tombe.hard || tombe.purgedAt != null) throw refus(409, 'contenu-efface')
       await req.yhub.restoreDoc(req.docRef)
       return { restaure: true }
     },
@@ -152,11 +156,11 @@ export async function demarrerCollaboration({
         )
       return identifier(cookie).then(
         (personne) => {
-          if (typeof personne?.id !== 'string' || !personne.id) throw apiError(401, 'session absente')
+          if (typeof personne?.id !== 'string' || !personne.id) throw refus(401, 'session-absente')
           return { userid: personne.id }
         },
         () => {
-          throw apiError(503, 'identité indisponible')
+          throw refus(503, 'identite-indisponible')
         },
       )
     },
@@ -170,7 +174,7 @@ export async function demarrerCollaboration({
         // Un refus vaut `null` ; une demande qui échoue (serveur lent ou absent) n'accorde rien, mais se
         // dit « indisponible » (503) : le navigateur réessaie, au lieu de croire l'accès retiré.
         const accorde = await droits(docRef.docid, personne.userid, docRef.branch).catch(() => {
-          throw apiError(503, 'droits indisponibles')
+          throw refus(503, 'droits-indisponibles')
         })
         return accorde ? permissions(accorde) : null
       },

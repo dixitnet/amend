@@ -126,18 +126,25 @@ export async function ouvrirCommentaires(url) {
       })
       return (await fils(document, id))[0]
     },
+    /** Ajoute un commentaire à un fil ; le fil prend la date du commentaire, dans la même transaction
+     * (audit complet du 21/12/2026, A5 : un échec de la seconde requête laissait le fil en retard). */
     async ajouterCommentaire(fil, auteur, corps, metadonnees = null) {
-      const [c] =
-        await sql`insert into amend.commentaires (fil, auteur, corps, metadonnees) values (${fil}, ${auteur}, ${sql.json(corps)}, ${metadonnees === null ? null : sql.json(metadonnees)}) returning id`
-      await sql`update amend.fils set modifie_le = now() where id = ${fil}`
-      return c.id
+      return sql.begin(async (t) => {
+        const [c] =
+          await t`insert into amend.commentaires (fil, auteur, corps, metadonnees) values (${fil}, ${auteur}, ${t.json(corps)}, ${metadonnees === null ? null : t.json(metadonnees)}) returning id`
+        await t`update amend.fils set modifie_le = now() where id = ${fil}`
+        return c.id
+      })
     },
     async modifierCommentaire(id, corps, metadonnees = null) {
       await sql`update amend.commentaires set corps = ${sql.json(corps)}, metadonnees = ${metadonnees === null ? null : sql.json(metadonnees)}, modifie_le = now() where id = ${id}`
     },
-    /** Supprime un commentaire ; le fil part avec son dernier commentaire (comme BlockNote). */
+    /** Supprime un commentaire ; le fil part avec son dernier commentaire (comme BlockNote). Le fil est
+     * verrouillé d'abord : deux suppressions simultanées des deux derniers commentaires passent l'une
+     * après l'autre, et la seconde, comptant zéro, emporte le fil (audit complet du 21/12/2026, A2). */
     async supprimerCommentaire(fil, id) {
       await sql.begin(async (t) => {
+        await t`select 1 from amend.fils where id = ${fil} for update`
         await t`delete from amend.commentaires where id = ${id}`
         const [{ n }] = await t`select count(*)::int as n from amend.commentaires where fil = ${fil}`
         if (n === 0) await t`delete from amend.fils where id = ${fil}`

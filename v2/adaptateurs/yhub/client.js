@@ -38,15 +38,20 @@ export function clientCollaboration({ url, jeton }) {
       throw indisponible('y/hub : réponse illisible')
     }
   }
-  /** Une requête sur les deux branches ; 404 : document déjà supprimé, rien à faire. Les deux sont tentées
-   * même si la première échoue (comme `revoirAcces`) : un document ne reste pas à moitié supprimé
-   * ou à moitié restauré par un échec passager de la première (audit du 16/11/2026). */
-  async function surLesBranches(url, methode) {
+  /** Une requête sur les deux branches, `adresseDe(branche)` : les deux sont tentées même si la première
+   * échoue, sinon un document resterait à moitié supprimé ou restauré, ou une branche garderait ses anciens
+   * droits (audit du 16/11/2026) ; la première erreur est gardée, avec son statut. `tolere404` : document
+   * déjà supprimé, rien à faire. Une seule boucle pour toutes ces requêtes (audit complet du 21/12/2026). */
+  async function surLesBranches(adresseDe, methode, { tolere404 = false } = {}) {
     let echec = null
     for (const branche of ['main', 'suggestions']) {
       try {
-        const r = await fetch(url(branche), { method: methode, headers: entetes, signal: AbortSignal.timeout(5000) })
-        if (!r.ok && r.status !== 404) echec ??= indisponible(`y/hub : ${r.status}`, r.status)
+        const r = await fetch(adresseDe(branche), {
+          method: methode,
+          headers: entetes,
+          signal: AbortSignal.timeout(5000),
+        })
+        if (!r.ok && !(tolere404 && r.status === 404)) echec ??= indisponible(`y/hub : ${r.status}`, r.status)
       } catch (e) {
         echec ??= indisponible(`y/hub : ${e?.message ?? e}`)
       }
@@ -56,33 +61,22 @@ export function clientCollaboration({ url, jeton }) {
   return {
     /** Les droits sur le document ont changé (pour `personne`, ou pour tous) :
      * ses connexions ouvertes les redemandent, texte et suggestions. */
-    async revoirAcces(docId, personne = null) {
-      // Les deux branches sont tentées, même si la première échoue : sinon la
-      // seconde garderait ses anciens droits.
-      let echec = null
-      for (const branche of ['main', 'suggestions']) {
+    revoirAcces: (docId, personne = null) =>
+      surLesBranches((branche) => {
         const q = new URLSearchParams({ branch: branche, ...(personne ? { personne } : {}) })
-        try {
-          const r = await fetch(`${url}/reset-connections/v1/${ORGANISATION}/${encodeURIComponent(docId)}?${q}`, {
-            method: 'POST',
-            headers: entetes,
-            signal: AbortSignal.timeout(5000),
-          })
-          if (!r.ok) echec ??= indisponible(`y/hub : ${r.status}`)
-        } catch (e) {
-          echec ??= e?.code === 'collaboration-indisponible' ? e : indisponible(`y/hub : ${e?.message ?? e}`)
-        }
-      }
-      if (echec) throw indisponible(echec.message)
-    },
+        return `${url}/reset-connections/v1/${ORGANISATION}/${encodeURIComponent(docId)}?${q}`
+      }, 'POST'),
     /** Efface un document dans y/hub, texte et suggestions, définitivement. */
-    supprimerDocument: (docId) => surLesBranches((b) => `${adresse(docId, b)}&hard=true`, 'DELETE'),
+    supprimerDocument: (docId) =>
+      surLesBranches((b) => `${adresse(docId, b)}&hard=true`, 'DELETE', { tolere404: true }),
     /** Met un document à la corbeille : y/hub déconnecte ceux qui l'ont ouvert et
      * le refuse ensuite ; le contenu est gardé (comme Docs, \`delete_ydoc\`). */
-    mettreALaCorbeille: (docId) => surLesBranches((b) => adresse(docId, b), 'DELETE'),
+    mettreALaCorbeille: (docId) => surLesBranches((b) => adresse(docId, b), 'DELETE', { tolere404: true }),
     /** Sort un document de la corbeille (route \`restore-ydoc\`, comme Docs). */
     restaurer: (docId) =>
-      surLesBranches((b) => `${url}/restore-ydoc/v1/${ORGANISATION}/${encodeURIComponent(docId)}?branch=${b}`, 'POST'),
+      surLesBranches((b) => `${url}/restore-ydoc/v1/${ORGANISATION}/${encodeURIComponent(docId)}?branch=${b}`, 'POST', {
+        tolere404: true,
+      }),
     /** L'état encodé du texte principal. */
     lireTexte: async (docId) => etatDe(await appel(docId)),
     /** Écrit dans \`cible\` le texte principal de \`source\`, attribué à \`pour\`
