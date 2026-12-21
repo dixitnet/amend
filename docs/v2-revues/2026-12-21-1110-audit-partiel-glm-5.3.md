@@ -2,7 +2,7 @@
 
 - Auditeur : Scaleway, modèle `glm-5.3` ; consommation : 723073 signes envoyés, 3137 reçus (et 7859 de réflexion) ; réflexion `low` ; 28 s ; arrêt : stop
 - Diff audité : `v2/` de `f8e4ff1` à `e1740d1` (17 fichiers)
-- Statut : avis reçu ; réponse de Claude écrite ; arbitrage de Sylvain à venir.
+- Statut : avis reçu ; réponse de Claude écrite ; arbitré par Sylvain le 21/12/2026.
 
 ## Avis de l'auditeur
 
@@ -41,4 +41,4 @@ Ce diff corrige une vraie faille de droits (renvoi d'invitation « propriétaire
 
 ## Arbitrage de Sylvain
 
-(À compléter.)
+21/12/2026 : « on passe » (rien de plus à faire).

@@ -190,7 +190,7 @@
             "p": "Le service est hébergé sur un serveur privé virtuel de la société Gandi SAS (gandi.net), à Paris."
           },
           {
-            "aRelire": "Margo, l’IA d’amend.ink, est hébergée par la société Scaleway SAS (scaleway.com), à Paris."
+            "p": "Margo, l’IA d’amend.ink, est hébergée par la société Scaleway SAS (scaleway.com), à Paris."
           }
         ]
       },
@@ -206,7 +206,7 @@
         "titre": "Propriété des contenus",
         "blocs": [
           {
-            "aRelire": "Les documents écrits dans amend.ink appartiennent à leurs auteurs. Le service n’acquiert aucun droit sur ces textes, et ne les rend jamais publics."
+            "p": "Les documents écrits dans amend.ink appartiennent à leurs auteurs. Le service n’acquiert aucun droit sur ces textes, et ne les rend jamais publics."
           }
         ]
       },
@@ -273,7 +273,7 @@
             ]
           },
           {
-            "aRelire": "**Scaleway**, à Paris, ou **Anthropic**, selon le modèle choisi pour Margo — uniquement quand une personne utilise Margo, l’IA intégrée à amend.ink\u00A0: le passage concerné est envoyé à ce service pour être traité. Scaleway ne s’en sert pas pour entraîner ses modèles et ne lit pas ces textes."
+            "p": "**Scaleway**, à Paris — uniquement quand une personne utilise Margo, l’IA intégrée à amend.ink\u00A0: le passage concerné est envoyé à ce service pour être traité. Scaleway ne s’en sert pas pour entraîner ses modèles et ne lit pas ces textes."
           },
           {
             "p": "Quand un éditeur invite Claude sur un document, le contenu de ce document est lu par ce service dans la conversation de la personne qui l’utilise, avec ses propres conditions."
@@ -290,7 +290,7 @@
             "p": "Les documents et les accès sont conservés tant que le document existe et que l’accès n’est pas retiré. Son propriétaire peut supprimer le document. Le détail de votre activité est effacé au bout de 30 jours\u00A0; seul reste le jour de votre dernière visite."
           },
           {
-            "aRelire": "Un document supprimé reste 30 jours dans la corbeille, puis il est effacé. Vous pouvez supprimer votre compte vous-même, depuis la page de votre compte."
+            "p": "Un document supprimé reste 30 jours dans la corbeille, puis il est effacé. Vous pouvez supprimer votre compte vous-même, depuis la page de votre compte."
           }
         ]
       },
