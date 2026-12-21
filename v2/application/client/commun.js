@@ -47,8 +47,21 @@ export const nomsPourLEditeur = (ids) =>
 
 export const envoyerJson = appel
 
+/**
+ * « Copier le lien » : l'adresse du document dans le presse-papiers. Rend
+ * toujours une promesse de `{ copie, lien }` (jamais rejetée) : chaque appelant
+ * garde sa façon de répondre, et redonne le lien à recopier si le
+ * presse-papiers refuse (audit complet du 21/12/2026).
+ */
+export function copierLienDuDocument(docId) {
+  const lien = `${location.origin}/#${encodeURIComponent(docId)}`
+  return Promise.resolve(navigator.clipboard?.writeText(lien) ?? Promise.reject(new Error('presse-papiers absent')))
+    .then(() => ({ copie: true, lien }))
+    .catch(() => ({ copie: false, lien }))
+}
+
 /** Se déconnecter : la session est fermée côté serveur, la page repart de zéro. */
-export async function seDeconnecter() {
+async function seDeconnecter() {
   await envoyerJson('POST', '/api/deconnexion').catch(() => {})
   location.reload()
 }

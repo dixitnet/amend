@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { EcranMessage, PanneauPartage } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
-import { t, envoyerJson, nomDuRole } from './commun.js'
+import { t, envoyerJson, nomDuRole, copierLienDuDocument } from './commun.js'
 
 /** Le partage d'un document : accès, invitations, lien (pour qui invite). */
 export function Partage({ docId, surFermer }) {
@@ -81,13 +81,13 @@ export function Partage({ docId, surFermer }) {
       )}
       surChangerLien={agir((role) => envoyerJson('PUT', `${base}/lien`, { role: role === 'aucun' ? null : role }))}
       // Comme « Copier le lien » de Docs : l'adresse du document, que seules les personnes qui y ont accès ouvrent.
-      surCopierLien={() => {
-        // Le même lien et les mêmes retours que « Copier le lien » du menu du document.
-        const lien = `${location.origin}/#${encodeURIComponent(docId)}`
-        Promise.resolve(navigator.clipboard?.writeText(lien) ?? Promise.reject(new Error('presse-papiers absent')))
-          .then(() => setMessage(t('telephone.lienCopie')))
-          .catch(() => setMessage(t('telephone.lienNonCopie', { lien })))
-      }}
+      // Le même lien et les mêmes textes que « Copier le lien » du menu du document,
+      // dits dans la fenêtre.
+      surCopierLien={() =>
+        copierLienDuDocument(docId).then(({ copie, lien }) =>
+          setMessage(copie ? t('telephone.lienCopie') : t('telephone.lienNonCopie', { lien })),
+        )
+      }
       surFermer={surFermer}
     />
   )
