@@ -2,8 +2,9 @@
 // rc.30 le 24/11/2026). À débrancher quand l'amont l'aura corrigé : retirer
 // l'appel de `brancherCorrectifForme` dans `suggestions.js`, ce fichier et son
 // test (`tests/unitaires/correctif-forme.test.js`). Rien d'autre n'en dépend.
-// Réexamen : à chaque montée de `@y/y`, et au plus tard le 13/12/2026 (veille,
-// docs/v2-veille.md). Ticket amont : à ouvrir (texte prêt dans la veille).
+// Réexamen : à chaque montée de `@y/y`, et au plus tard le 31/01/2027 (veille,
+// docs/v2-veille.md ; dernier fait le 21/12/2026 : rc.29, le défaut existe encore).
+// Ticket amont : prêt (docs/v2-tickets-amont.md, n° 10), envoi suspendu (Sylvain, 04/12/2026).
 //
 // Le défaut : quand on retire une mise en forme (gras, italique, lien…) en
 // voyant les suggestions, des marqueurs de mise en forme sont supprimés dans
