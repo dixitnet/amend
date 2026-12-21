@@ -15,6 +15,11 @@ APP=/opt/amend/app
 ETAT=/opt/amend/deploiement-auto.etat
 exec 9>/opt/amend/deploiement-auto.verrou
 flock -n 9 || exit 0
+# La sortie d'un déploiement (fichier de `lancer`) reste dans /tmp si le service
+# est tué en plein déploiement (délai de 30 minutes) : celles d'un passage
+# précédent sont retirées ici, sous le verrou, donc jamais celle d'un passage
+# en cours (audit complet du 21/12/2026).
+find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'amend-maj-sortie.*' -user "$(id -u)" -delete 2>/dev/null || true
 
 cd "$APP"
 # Ménage de git au premier plan (21/12/2026) : lancé en arrière-plan, comme
@@ -127,7 +132,7 @@ fi
 lancer() { # nom commande...
   local nom=$1 rc=0 sortie
   shift
-  sortie=$(mktemp)
+  sortie=$(mktemp -t amend-maj-sortie.XXXXXX)
   "$@" 2>&1 | tee "$sortie" || rc=$?
   if (( rc != 0 )); then
     [[ -f "$ALERTER" ]] && bash "$ALERTER" "le déploiement de la $nom a échoué ($(git log --format=%h -1 "$CIBLE"))" \
