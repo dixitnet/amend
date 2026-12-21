@@ -26,6 +26,7 @@ import {
 } from '@mantine/core'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
+import { familleCss } from '../familleCss.js'
 
 /** Pose des variables sur un élément : les mesures du modèle, lues par la feuille. */
 const poser = (variables) => (el) => {
@@ -42,7 +43,7 @@ function metriques(police) {
   const toile = document.createElement('canvas').getContext('2d')
   if (!toile) return defaut
   // Mesurée à cent pixels, puis ramenée à l'unité : une mesure, non un réglage.
-  toile.font = `${CENT}px "${police}", Georgia, serif`
+  toile.font = `${CENT}px ${familleCss(police)}, Georgia, serif`
   const m = toile.measureText('Hxg')
   return { haut: (m.fontBoundingBoxAscent ?? 95) / CENT, bas: (m.fontBoundingBoxDescent ?? 30) / CENT }
 }
@@ -130,7 +131,7 @@ function PageApercu({ plan, grille, ouvert, police }) {
         data-justifie={b.justifie ? '' : undefined}
         data-suspendu={b.suspendu ? '' : undefined}
         ref={poser({
-          'police-bloc': `"${b.police}"`,
+          'police-bloc': familleCss(b.police),
           'corps-bloc': c,
           interligne,
           decalage,
@@ -159,7 +160,7 @@ function PageApercu({ plan, grille, ouvert, police }) {
               utile: largeur - (plan.marges.gauche + plan.marges.droite) * mm,
               lignes: plan.lignes,
               base: baseDuTexte,
-              police: `"${plan.police}"`,
+              police: familleCss(plan.police),
             })(el)
           }}
           className="amend-apercu"

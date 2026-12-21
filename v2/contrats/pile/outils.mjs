@@ -208,7 +208,7 @@ export const defilerJusquEnBas = (cible) =>
 
 /** Le menu « … » du bandeau (« Autres actions »), où sont « Partager » et le nombre de signes et de mots depuis
  * l'allègement de la barre (Sylvain, 14/12/2026). */
-export const menuDuBandeau = (page) => page.locator('header').getByRole('button', { name: 'Autres actions' })
+const menuDuBandeau = (page) => page.locator('header').getByRole('button', { name: 'Autres actions' })
 
 /** Ouvre la fenêtre de partage par le menu « … ». */
 export async function partager(page) {

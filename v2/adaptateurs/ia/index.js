@@ -176,7 +176,12 @@ function conversationScaleway(appeler, url, cle, modele, m, consigne, outils, si
       }
       let corps
       try {
-        if (!r.ok) throw new Error(`Scaleway : ${r.status}`)
+        if (!r.ok) {
+          // Le corps d'une réponse en erreur n'est pas lu : il est annulé, pour rendre la connexion tout de
+          // suite au lieu d'attendre le ramasse-miettes (audit complet du 21/12/2026, A9).
+          await r.body?.cancel().catch(() => {})
+          throw new Error(`Scaleway : ${r.status}`)
+        }
         corps = await r.json()
       } catch (cause) {
         // Réponse en erreur ou illisible : le tour n'a pas eu lieu (audit du 10/11/2026, A4).

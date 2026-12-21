@@ -143,7 +143,9 @@ export function PageEditionS({
           <EtatConnexion libelle={etat} connexion={connexion} />
           <div className="amend-bandeau-titre">
             {surTitre ? (
-              <UnstyledButton onClick={surTitre} aria-label={libelles.titre}>
+              // Le nom du bouton reste le titre affiché, comme en L (axe : label-content-name-mismatch,
+              // audit complet du 21/12/2026) ; « Renommer » en info-bulle.
+              <UnstyledButton onClick={surTitre} title={libelles.titre}>
                 <Text {...REGLAGES.titreTelephone}>{titre}</Text>
               </UnstyledButton>
             ) : (

@@ -213,3 +213,17 @@ test('Scaleway : une réponse 200 illisible vaut ia-indisponible, sans trace dan
     ['c', 'b'],
   )
 })
+
+test('Scaleway : le corps d’une réponse en erreur est annulé, pas laissé ouvert (audit complet du 21/12/2026, A9)', async () => {
+  let annule = 0
+  const corps = new ReadableStream({ cancel: () => void (annule += 1) })
+  const f = async () => new Response(corps, { status: 500 })
+  const c = creerIA({ cleScaleway: 'k', fetch: f }).conversation({ modele: MODELE_PAR_DEFAUT, consigne: 'c' })
+  await assert.rejects(c.tour({ texte: 'a' }), { code: 'ia-indisponible' })
+  assert.equal(annule, 1)
+  // Une réponse simulée sans corps (fetch d'essai) ne fait pas tomber l'erreur attendue.
+  const sansCorps = creerIA({ cleScaleway: 'k', fetch: async () => ({ ok: false, status: 502 }) })
+  await assert.rejects(sansCorps.conversation({ modele: MODELE_PAR_DEFAUT, consigne: 'c' }).tour({ texte: 'a' }), {
+    code: 'ia-indisponible',
+  })
+})

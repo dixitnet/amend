@@ -252,6 +252,7 @@
     "confirmerDepart": "You will lose access to the documents of the team “{nom}”. Continue?",
     "membres": "Members",
     "equipeDestination": "Team “{nom}”",
+    "equipeIllisible": "The team “{nom}” could not be loaded: its documents are not shown for now.",
     "confirmerEntree": "“{titre}” will belong to the team “{equipe}”: its members will have access, and its owners will become editors. Continue?",
     "confirmerSortie": "“{titre}” will go to My documents and you will own it; team members without their own access will lose it. Continue?",
     "rechercher": "Search documents",

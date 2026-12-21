@@ -122,19 +122,29 @@ export function creerConnexion(ctx) {
       // Un nouveau compte reçoit le document de bienvenue de l'instance (comme Docs, à la création du compte) ; la
       // création est connue par la même écriture, si bien que deux liens consommés ensemble n'en donnent qu'un.
       if (p.nouvelle) await offrirBienvenue(p.id).catch((e) => console.error('[serveur] bienvenue :', e.message))
-      // Les invitations valables deviennent des accès (comme Docs, à la connexion).
-      for (const i of await comptes.invitationsDe(j.courriel)) {
-        // Le dépôt refuse de retirer son rôle au dernier propriétaire : une invitation
-        // plus ancienne ne peut pas abaisser le rôle de qui tient seul le document.
-        if (invitationValable(i.creeLe)) await comptes.donnerAcces(i.document, p.id, i.role, i.auteur)
-        await comptes.retirerInvitation(i.document, j.courriel)
-      }
+      // Les invitations valables deviennent des accès (comme Docs, à la connexion). Le jeton est
+      // déjà consommé : une invitation qui échoue est notée au journal et reste en place (elle
+      // n'est retirée qu'une fois traitée), reprise à la connexion suivante, et la session
+      // s'ouvre quand même (audit complet du 21/12/2026).
+      const sansBloquer = (f) => f().catch((e) => console.error('[serveur] invitation à la connexion :', e.message))
+      await sansBloquer(async () => {
+        for (const i of await comptes.invitationsDe(j.courriel))
+          await sansBloquer(async () => {
+            // Le dépôt refuse de retirer son rôle au dernier propriétaire : une invitation
+            // plus ancienne ne peut pas abaisser le rôle de qui tient seul le document.
+            if (invitationValable(i.creeLe)) await comptes.donnerAcces(i.document, p.id, i.role, i.auteur)
+            await comptes.retirerInvitation(i.document, j.courriel)
+          })
+      })
       // De même pour les invitations dans une équipe (étape 6d), sans baisser un rôle déjà donné.
-      for (const i of await comptes.invitationsEquipeDe(j.courriel)) {
-        if (invitationValable(i.creeLe) && !(await comptes.roleMembre(i.equipe, p.id)))
-          await comptes.modifierMembre(i.equipe, p.id, i.role, i.auteur)
-        await comptes.retirerInvitationEquipe(i.equipe, j.courriel)
-      }
+      await sansBloquer(async () => {
+        for (const i of await comptes.invitationsEquipeDe(j.courriel))
+          await sansBloquer(async () => {
+            if (invitationValable(i.creeLe) && !(await comptes.roleMembre(i.equipe, p.id)))
+              await comptes.modifierMembre(i.equipe, p.id, i.role, i.auteur)
+            await comptes.retirerInvitationEquipe(i.equipe, j.courriel)
+          })
+      })
       if (j.document && (await comptes.document(j.document))?.roleLien)
         await comptes.noterPassageParLien(j.document, p.id)
       return (

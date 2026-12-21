@@ -81,8 +81,15 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     try {
       const d = await envoyerJson('GET', '/api/documents')
       setErreur(null)
+      // Une équipe illisible est écartée de l'arbre, mais un message le dit,
+      // comme pour la corbeille (audit complet du 21/12/2026).
       const vues = await Promise.all(
-        d.equipes.map((e) => envoyerJson('GET', `/api/equipes/${encodeURIComponent(e.id)}`).catch(() => null)),
+        d.equipes.map((e) =>
+          envoyerJson('GET', `/api/equipes/${encodeURIComponent(e.id)}`).catch(() => {
+            montrerMessage(t('documents.equipeIllisible', { nom: e.nom }), { erreur: true })
+            return null
+          }),
+        ),
       )
       setDonnees(d)
       setEquipes(Object.fromEntries(vues.filter(Boolean).map((v) => [v.equipe.id, v])))

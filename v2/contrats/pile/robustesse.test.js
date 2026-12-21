@@ -218,6 +218,23 @@ test('accessibilité (axe-core) : aucun défaut sérieux sur l’écran de conne
   await ctx.close()
 })
 
+test('accessibilité (axe-core) au format S : la page d’un document, puis le volet de relecture sur Margo (audit du 21/12/2026)', async () => {
+  const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, hasTouch: true })
+  const p = await ctx.newPage()
+  await p.goto(`${pile.url}/#${docTest('axe-s')}`)
+  await p.waitForSelector('input[name=nom]')
+  await p.fill('input[name=nom]', 'Alice')
+  await p.click('button[type=submit]')
+  await p.waitForSelector('.bn-editor')
+  await attendreEtat(p, 'connecte')
+  assert.deepEqual(await violations(p), [], 'page d’un document, format S')
+  await p.getByRole('button', { name: 'Relecture' }).click()
+  await p.getByRole('tab', { name: 'Margo (IA)' }).click()
+  await p.getByRole('textbox', { name: 'Votre demande' }).waitFor()
+  assert.deepEqual(await violations(p), [], 'volet de relecture sur Margo, format S')
+  await ctx.close()
+})
+
 test('les secrets n’apparaissent jamais dans les journaux', () => {
   const j = pile.journaux()
   assert.ok(!j.includes(pile.secrets.jetonInterne), 'jeton interne')

@@ -166,6 +166,44 @@ test('invitation d’une adresse nouvelle : courrier, un clic, accès au bon rô
   assert.ok(dernierLien(a))
 })
 
+test('connexion : une invitation dont l’écriture échoue n’empêche pas la session ; elle reste, reprise à la connexion suivante (audit complet du 21/12/2026)', async () => {
+  const paule = await personne('Paule')
+  const a = adresse('ines')
+  const docs = []
+  for (const titre of ['Le port', 'La digue']) {
+    const { json: doc } = await appel('POST', '/api/documents', { cookie: paule.cookie, corps: { titre } })
+    await appel('POST', `/api/documents/${doc.id}/acces`, {
+      cookie: paule.cookie,
+      corps: { courriel: a, role: 'editeur' },
+    })
+    docs.push(doc.id)
+  }
+  // La première écriture d'un accès échoue (une base qui hoquette).
+  const donnerAcces = comptes.donnerAcces
+  let echecs = 0
+  comptes.donnerAcces = async (...args) => {
+    if (echecs++ === 0) throw new Error('écriture refusée (essai)')
+    return donnerAcces.apply(comptes, args)
+  }
+  let s
+  try {
+    s = await suivre(dernierLien(a))
+  } finally {
+    comptes.donnerAcces = donnerAcces
+  }
+  assert.equal(s.statut, 200)
+  assert.ok(s.cookie, 'la session s’ouvre')
+  const { id } = await comptes.personneOuNouvelle(a)
+  const roles = async () => Promise.all(docs.map(async (d) => (await comptes.rolesDe(d, id)).length))
+  assert.deepEqual((await roles()).sort(), [0, 1], 'l’autre invitation est devenue un accès')
+  assert.equal((await comptes.invitationsDe(a)).length, 1, 'l’invitation en échec reste')
+  // À la connexion suivante, elle devient un accès.
+  await appel('POST', '/api/connexion', { corps: { courriel: a } })
+  assert.equal((await suivre(dernierLien(a))).statut, 200)
+  assert.deepEqual(await roles(), [1, 1])
+  assert.deepEqual(await comptes.invitationsDe(a), [])
+})
+
 test('invitation d’une adresse connue : accès tout de suite, et un courrier qui le dit', async () => {
   const paule = await personne('Paule')
   const a = adresse('edith')
@@ -277,6 +315,29 @@ test('renvoyer une invitation en attente : un nouveau courrier et un nouveau lie
     cookie: lecteur.cookie,
   })
   assert.equal(refus.statut, 403, 'sans droit d’inviter, pas de renvoi')
+})
+
+test('renvoyer une invitation « propriétaire » demande le droit de la donner (audit complet du 21/12/2026)', async () => {
+  const paule = await personne('Paule renvoi propriétaire')
+  const { json: doc } = await appel('POST', '/api/documents', { cookie: paule.cookie, corps: {} })
+  const a = adresse('future-proprietaire')
+  const r = await appel('POST', `/api/documents/${doc.id}/acces`, {
+    cookie: paule.cookie,
+    corps: { courriel: a, role: 'proprietaire' },
+  })
+  assert.equal(r.statut, 200)
+  const edith = await personne('Édith renvoi')
+  await comptes.donnerAcces(doc.id, edith.id, 'editeur', paule.id)
+  const avant = courrier.envoyes.length
+  const refus = await appel('POST', `/api/documents/${doc.id}/invitations/${encodeURIComponent(a)}`, {
+    cookie: edith.cookie,
+  })
+  assert.deepEqual([refus.statut, refus.json.code], [403, 'droit-insuffisant'])
+  assert.equal(courrier.envoyes.length, avant, 'aucun courrier')
+  const ok = await appel('POST', `/api/documents/${doc.id}/invitations/${encodeURIComponent(a)}`, {
+    cookie: paule.cookie,
+  })
+  assert.equal(ok.statut, 200, 'la propriétaire peut la renvoyer')
 })
 
 test('plafond : au-delà de 30 courriers de partage dans l’heure, 429 (18/11/2026)', async () => {

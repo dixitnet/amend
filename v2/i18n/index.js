@@ -20,7 +20,9 @@ export function cles(catalogue, prefixe = '') {
   )
 }
 
-function chercher(catalogue, cle) {
+/** La valeur d'une clé à points (`document.titre`) dans un catalogue, ou `undefined`
+ * (servie aussi aux consignes de Margo : une seule recherche, audit du 21/12/2026). */
+export function chercher(catalogue, cle) {
   return cle.split('.').reduce((v, k) => (v && typeof v === 'object' ? v[k] : undefined), catalogue)
 }
 

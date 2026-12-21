@@ -20,8 +20,10 @@ install -m 440 -o root -g root "$REGLE" /etc/sudoers.d/amend-deploiement
 rm -f "$REGLE"
 
 echo "→ fichiers d'état"
+# Lisibles par amend seul : l'état porte des empreintes des fichiers d'environnement
+# (audit complet du 21/12/2026).
 for f in /opt/amend/deploiement-auto.etat /opt/amend/deploiement-auto.verrou /opt/amend/deploiement-auto.attente; do
-  touch "$f" && chown amend:amend "$f"
+  touch "$f" && chown amend:amend "$f" && chmod 600 "$f"
 done
 
 echo "→ service et minuteur"

@@ -215,13 +215,16 @@ async function plafondMargo(comptes) {
   return plafondMargoValable(n) ? n : PLAFOND_MARGO_JOUR
 }
 
-const creerRoutes = (CONF, comptes, { personneDe, cookieDeSession }, courrier, ia, collaboration, activite) => {
-  const administrateurs = listeAdministrateurs(CONF.administrateurs)
-  /** Une personne connectée est-elle administratrice de l'instance ? (son adresse, en base) */
-  const administrateur = async (p) =>
-    administrateurs.size > 0 && estAdministrateur((await comptes.personne(p.id))?.courriel, administrateurs)
-  /** Le rôle effectif d'une personne sur un document : décidé par le domaine. */
-  const roleSur = async (docId, idPersonne) => roleEffectif(await comptes.rolesDe(docId, idPersonne))
+const creerRoutes = (
+  CONF,
+  comptes,
+  { personneDe, cookieDeSession },
+  courrier,
+  ia,
+  collaboration,
+  activite,
+  { administrateur, roleSur },
+) => {
   const droitsDe = (role) => ({ role, capacites: capacites(role) })
 
   /** Pour les routes qui visent un document : session, puis identifiant
@@ -549,10 +552,20 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
   const identite = creerIdentite(CONF, comptes)
   const ia = services.ia ?? creerIA({ cleAnthropic: CONF.cleAnthropic, cleScaleway: CONF.cleScaleway })
   const activite = creerActivite(comptes)
-  const routes = creerRoutes(CONF, comptes, identite, courrier, ia, collaboration, activite)
+  // Une seule définition, passée à chaque service (audit complet du 21/12/2026).
+  const administrateurs = listeAdministrateurs(CONF.administrateurs)
+  /** Une personne connectée est-elle administratrice de l'instance ? (son adresse, en base) */
+  const administrateur = async (p) =>
+    administrateurs.size > 0 && estAdministrateur((await comptes.personne(p.id))?.courriel, administrateurs)
+  /** Le rôle effectif d'une personne sur un document : décidé par le domaine. */
+  const roleSur = async (docId, idPersonne) => roleEffectif(await comptes.rolesDe(docId, idPersonne))
+  const routes = creerRoutes(CONF, comptes, identite, courrier, ia, collaboration, activite, {
+    administrateur,
+    roleSur,
+  })
   const commentaires = creerCommentaires({
     personneDe: identite.personneDe,
-    roleSur: async (docId, idPersonne) => roleEffectif(await comptes.rolesDe(docId, idPersonne)),
+    roleSur,
     depot: depotCommentaires,
     json,
     lireCorps,
@@ -572,7 +585,7 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
   }
   const margo = creerMargo({
     personneDe: identite.personneDe,
-    roleSur: async (docId, idPersonne) => roleEffectif(await comptes.rolesDe(docId, idPersonne)),
+    roleSur,
     documentDe: (docId) => comptes.document(docId),
     ia,
     modele: modeleMargo,
@@ -596,14 +609,10 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
   })
   const images = creerImages({
     personneDe: identite.personneDe,
-    roleSur: async (docId, idPersonne) => roleEffectif(await comptes.rolesDe(docId, idPersonne)),
+    roleSur,
     depot: comptes,
     json,
   })
-  // Les administrateurs de l'instance, pour les modèles de l'instance (12/11/2026).
-  const administrateurs = listeAdministrateurs(CONF.administrateurs)
-  const administrateur = async (p) =>
-    administrateurs.size > 0 && estAdministrateur((await comptes.personne(p.id))?.courriel, administrateurs)
   // Les polices de l'instance (13/11/2026) : envoyées par les administrateurs.
   // Le service des comptes (créé plus bas) cherche les modèles qui en usent.
   const polices = creerPolices({

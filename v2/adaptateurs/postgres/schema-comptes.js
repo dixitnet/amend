@@ -158,9 +158,17 @@ create table if not exists amend.images (
 -- d'une image nomme le document où elle a été envoyée (\`origine\`, qui ne change
 -- jamais) ; \`document\` est celui qui la garde aujourd'hui. Une copie hérite des
 -- images de sa source : qui lit la copie les lit, et elles passent à une copie
--- quand le document qui les gardait est effacé.
-alter table amend.images add column if not exists origine text;
-update amend.images set origine = document where origine is null;
+-- quand le document qui les gardait est effacé. La reprise (\`origine\` = \`document\`) ne se fait
+-- qu'avec l'ajout de la colonne, sur une base de l'ancienne façon : toute image écrite depuis a son
+-- origine (\`garderImage\`), et le schéma, joué d'une traite, a toujours ajouté la colonne et repris
+-- les images ensemble (audit complet du 21/12/2026, A10 : plus de balayage à chaque ouverture).
+do $$ begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'amend' and table_name = 'images' and column_name = 'origine') then
+    alter table amend.images add column origine text;
+    update amend.images set origine = document;
+  end if;
+end $$;
 create index if not exists images_origine on amend.images (origine, nom);
 create table if not exists amend.images_heritees (
   document text not null references amend.documents (id) on delete cascade,

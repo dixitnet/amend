@@ -30,8 +30,15 @@ export function creerAfficheur(contexte, suggerer) {
   const attributions = Y.createContentMap()
   // Correctif temporaire (mise en forme retirée en voyant les suggestions) : son écoute se pose avant
   // celle de l'afficheur. À retirer avec `correctif-forme.js` quand l'amont sera corrigé.
-  const brancherCorrectifForme = preparerCorrectifForme(contexte.doc)
-  const r = Y.createDiffRenderer(contexte.doc, contexte.suggestions.doc, { attributions })
+  const { brancher: brancherCorrectifForme, arreter: arreterCorrectifForme } = preparerCorrectifForme(contexte.doc)
+  let r
+  try {
+    r = Y.createDiffRenderer(contexte.doc, contexte.suggestions.doc, { attributions })
+  } catch (e) {
+    // Sans afficheur, personne ne retirerait l'écoute du correctif.
+    arreterCorrectifForme()
+    throw e
+  }
   brancherCorrectifForme(r)
   attributionsDe.set(r, { attributions, signes: { inserts: Y.createIdSet(), deletes: Y.createIdSet() } })
   r.suggestionMode = suggerer

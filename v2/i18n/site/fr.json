@@ -5,7 +5,11 @@
     "acces": "Accès rapide",
     "aide": "Aide",
     "connexion": "Se connecter",
-    "aRelire": "[À relire]"
+    "aRelire": "[À relire]",
+    "mentions": "Mentions légales",
+    "confidentialite": "Confidentialité",
+    "legal": "Informations légales",
+    "pied": "amend.ink est publié par dixit.net, Nantes. Contact\u00A0: {contact}"
   },
   "accueil": {
     "titrePage": "amend.ink",
@@ -29,8 +33,7 @@
         "texte": "amend.ink et Margo, son IA, sont hébergés à Paris. Vos textes ne servent pas à entraîner l’IA, et son hébergeur ne les lit pas."
       }
     ],
-    "acces": "L’accès est libre\u202F: votre adresse électronique suffit.",
-    "pied": "amend.ink est publié par dixit.net, Nantes. Contact\u00A0: {contact}"
+    "acces": "L’accès est libre\u202F: votre adresse électronique suffit."
   },
   "aide": {
     "titrePage": "Aide — amend.ink",
@@ -160,5 +163,145 @@
       "titre": "Une question\u202F?",
       "texte": "Écrivez à {contact}."
     }
+  },
+  "mentions": {
+    "titrePage": "Mentions légales — amend.ink",
+    "titre": "Mentions légales",
+    "maj": "Dernière mise à jour\u00A0: 21 décembre 2026",
+    "sections": [
+      {
+        "titre": "Éditeur du service",
+        "blocs": [
+          {
+            "liste": [
+              "Le service amend.ink est édité par la société dixit.net, société par actions simplifiée (SAS).",
+              "SIREN\u00A0: 812\u00A0063\u00A0188",
+              "Siège social\u00A0: 209 boulevard Auguste Péneau, 44300 Nantes",
+              "Président et directeur de la publication\u00A0: Sylvain Grisot",
+              "Contact\u00A0: {contact}"
+            ]
+          }
+        ]
+      },
+      {
+        "titre": "Hébergement",
+        "blocs": [
+          {
+            "p": "Le service est hébergé sur un serveur privé virtuel de la société Gandi SAS (gandi.net), à Paris."
+          },
+          {
+            "aRelire": "Margo, l’IA d’amend.ink, est hébergée par la société Scaleway SAS (scaleway.com), à Paris."
+          }
+        ]
+      },
+      {
+        "titre": "Le service",
+        "blocs": [
+          {
+            "p": "amend.ink est un éditeur de texte collaboratif\u00A0: on y écrit et on y relit à plusieurs, avec un suivi des modifications, des commentaires et des exports (PDF, Markdown)."
+          }
+        ]
+      },
+      {
+        "titre": "Propriété des contenus",
+        "blocs": [
+          {
+            "aRelire": "Les documents écrits dans amend.ink appartiennent à leurs auteurs. Le service n’acquiert aucun droit sur ces textes, et ne les rend jamais publics."
+          }
+        ]
+      },
+      {
+        "titre": "Signaler un contenu ou un problème",
+        "blocs": [
+          {
+            "p": "Pour signaler un abus ou une faille de sécurité, écrivez à {contact}."
+          }
+        ]
+      },
+      {
+        "titre": "Données personnelles",
+        "blocs": [
+          {
+            "p": "Voir la politique de confidentialité."
+          }
+        ]
+      }
+    ]
+  },
+  "confidentialite": {
+    "titrePage": "Politique de confidentialité — amend.ink",
+    "titre": "Politique de confidentialité",
+    "maj": "Dernière mise à jour\u00A0: 21 décembre 2026",
+    "sections": [
+      {
+        "titre": "Qui est responsable de vos données",
+        "blocs": [
+          {
+            "p": "La société dixit.net (SAS, SIREN 812\u00A0063\u00A0188, 209 boulevard Auguste Péneau, 44300 Nantes), éditrice du service amend.ink ({contact})."
+          }
+        ]
+      },
+      {
+        "titre": "Les données conservées, et pourquoi",
+        "blocs": [
+          {
+            "liste": [
+              "**Votre adresse électronique** — pour vous inviter sur un document, vous envoyer votre lien de connexion et reconnaître vos accès. Il n’y a pas de mot de passe.",
+              "**Votre nom d’affichage et votre couleur** — pour montrer qui a écrit, modifié ou commenté quoi, aux autres personnes d’un même document.",
+              "**Le contenu des documents** — textes, commentaires, historique des versions et modifications proposées. Un document n’est lisible que par les personnes qui y ont accès.",
+              "**Votre activité** — pour suivre l’usage du service et prévenir les abus\u00A0: le jour de votre dernière visite, les documents ouverts, le nombre de demandes à Margo et le nombre de signes qu’elle a lus. Jamais le contenu de vos documents.",
+              "**Des journaux techniques** — pour faire fonctionner et protéger le service. Ils ne contiennent pas le texte de vos documents."
+            ]
+          }
+        ]
+      },
+      {
+        "titre": "Cookies",
+        "blocs": [
+          {
+            "p": "Un seul cookie, de session, indispensable pour rester connecté. Il n’y a ni publicité, ni suivi, ni mesure d’audience, et donc rien à accepter ou refuser."
+          }
+        ]
+      },
+      {
+        "titre": "Avec qui ces données sont partagées",
+        "blocs": [
+          {
+            "liste": [
+              "**Gandi** — hébergement du service et de ses données, à Paris.",
+              "**Mailgun** — envoi des courriers (invitations, liens de connexion), depuis sa zone européenne."
+            ]
+          },
+          {
+            "aRelire": "**Scaleway**, à Paris, ou **Anthropic**, selon le modèle choisi pour Margo — uniquement quand une personne utilise Margo, l’IA intégrée à amend.ink\u00A0: le passage concerné est envoyé à ce service pour être traité. Scaleway ne s’en sert pas pour entraîner ses modèles et ne lit pas ces textes."
+          },
+          {
+            "p": "Quand un éditeur invite Claude sur un document, le contenu de ce document est lu par ce service dans la conversation de la personne qui l’utilise, avec ses propres conditions."
+          },
+          {
+            "p": "Vos données ne sont ni vendues ni cédées à d’autres fins."
+          }
+        ]
+      },
+      {
+        "titre": "Combien de temps",
+        "blocs": [
+          {
+            "p": "Les documents et les accès sont conservés tant que le document existe et que l’accès n’est pas retiré. Son propriétaire peut supprimer le document. Le détail de votre activité est effacé au bout de 30 jours\u00A0; seul reste le jour de votre dernière visite."
+          },
+          {
+            "aRelire": "Un document supprimé reste 30 jours dans la corbeille, puis il est effacé. Vous pouvez supprimer votre compte vous-même, depuis la page de votre compte."
+          }
+        ]
+      },
+      {
+        "titre": "Vos droits",
+        "blocs": [
+          {
+            "p": "Vous pouvez demander l’accès à vos données, leur correction, leur effacement, leur export, ou vous opposer à leur traitement, en écrivant à {contact}. Vous pouvez aussi saisir la CNIL."
+          }
+        ]
+      }
+    ]
   }
 }

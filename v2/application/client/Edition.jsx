@@ -34,7 +34,16 @@ import { serviceCommentaires, envoyerImage } from './commentaires.js'
 import { nomsAdemander } from './nomsAuteurs.js'
 import { useVolets } from './volets.js'
 import { useMargo } from './margo.js'
-import { t, nomsAvecMargo, nomsPourLEditeur, couleurDe, envoyerJson, compteDe, boutonGauche } from './commun.js'
+import {
+  t,
+  nomsAvecMargo,
+  nomsPourLEditeur,
+  couleurDe,
+  envoyerJson,
+  compteDe,
+  boutonGauche,
+  copierLienDuDocument,
+} from './commun.js'
 import { MARGO_EN_COURS, MARGO_ARRET, morceauxDeMargo } from './textesMargo.js'
 import { useSaisie, useConfirmation } from './fenetres.jsx'
 import { useExport } from './useExport.jsx'
@@ -332,11 +341,12 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       : []
   // « Copier le lien », le même dans tous les formats (audit du 10/11/2026) :
   // le lien du document, un retour, et le lien à recopier si le presse-papiers refuse.
-  const lien = `${location.origin}/#${encodeURIComponent(docId)}`
   const copierLien = () =>
-    Promise.resolve(navigator.clipboard?.writeText(lien) ?? Promise.reject(new Error('presse-papiers absent')))
-      .then(() => montrerMessage(t('telephone.lienCopie')))
-      .catch(() => montrerMessage(t('telephone.lienNonCopie', { lien }), { erreur: true }))
+    copierLienDuDocument(docId).then(({ copie, lien }) =>
+      copie
+        ? montrerMessage(t('telephone.lienCopie'))
+        : montrerMessage(t('telephone.lienNonCopie', { lien }), { erreur: true }),
+    )
   // Le zoom du texte, dans le menu « … » des trois formats : un choix parmi les paliers
   // (100, 150, 200 % au format S ; un zoom mémorisé hors de ces paliers est ramené au plus proche).
   const paliersDuZoom = formatS ? REGLAGES.zoom.paliersS : REGLAGES.zoom.paliers

@@ -145,6 +145,10 @@ export function creerAcces(ctx) {
         (x) => x.courriel === courriel && invitationValable(x.creeLe),
       )
       if (!i) return err(res, 404, 'introuvable')
+      // Renvoyer, c'est redonner le rôle de l'invitation : mêmes règles qu'à la création (audit
+      // complet du 21/12/2026 : un éditeur prolongeait une invitation « propriétaire »).
+      const refus = refusAcces(caps, null, i.role, await comptes.proprietaires(docId)) ?? refusDansEquipe(i.role)
+      if (refus) return err(res, refus === 'droit-insuffisant' ? 403 : 400, refus)
       const libre = await horsPlafond(p, courriel)
       if (!libre && !envoiAutorise(p.id)) return err(res, 429, 'trop-d-invitations')
       if (!(await envoyerInvitation(docId, courriel, await varsDuCourrier(p, doc, i.role)))) {

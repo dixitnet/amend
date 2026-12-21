@@ -77,7 +77,7 @@ test('corbeille : suppression douce des deux branches (sans hard), restauration 
 test('revoir les accès : les deux branches sont tentées même si la première échoue, puis l’erreur remonte', async () => {
   recues.length = 0
   reponses = [500, 200]
-  await assert.rejects(client.revoirAcces('doc-g', 'p1'), { code: 'collaboration-indisponible' })
+  await assert.rejects(client.revoirAcces('doc-g', 'p1'), { code: 'collaboration-indisponible', statut: 500 })
   assert.deepEqual(
     recues.map((r) => [r.methode, /branch=(\w+)/.exec(r.url)[1]]),
     [
@@ -86,9 +86,25 @@ test('revoir les accès : les deux branches sont tentées même si la première 
     ],
   )
   reponses = [200, 503]
-  await assert.rejects(client.revoirAcces('doc-g'), { code: 'collaboration-indisponible' })
+  await assert.rejects(client.revoirAcces('doc-g'), { code: 'collaboration-indisponible', statut: 503 })
+  // Revoir les accès ne tolère pas le 404 (seules la suppression et la corbeille le lisent « déjà fait »).
+  reponses = [404, 200]
+  await assert.rejects(client.revoirAcces('doc-g'), { code: 'collaboration-indisponible', statut: 404 })
   reponses = [200, 200]
   await client.revoirAcces('doc-g')
+})
+
+test('revoir les accès : la personne visée est dans l’adresse, avec la branche (audit complet du 21/12/2026)', async () => {
+  recues.length = 0
+  reponses = [200, 200]
+  await client.revoirAcces('doc-h', 'p2')
+  assert.deepEqual(
+    recues.map((r) => r.url),
+    [
+      '/collaboration/reset-connections/v1/amend/doc-h?branch=main&personne=p2',
+      '/collaboration/reset-connections/v1/amend/doc-h?branch=suggestions&personne=p2',
+    ],
+  )
 })
 
 test('lire : une réponse illisible, ou sans état, lève collaboration-indisponible ; un état vide se lit', async () => {

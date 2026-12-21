@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import * as Y from '@y/y'
 import * as delta from 'lib0/delta'
 import { preparerCorrectifForme } from '../../adaptateurs/blocknote/correctif-forme.js'
+import { creerAfficheur } from '../../adaptateurs/blocknote/suggestions.js'
 
 const ORIGINE = { liaison: true }
 
@@ -12,7 +13,7 @@ const ORIGINE = { liaison: true }
 function monter({ correctif = true } = {}) {
   const texte = new Y.Doc()
   const cote = new Y.Doc({ isSuggestionDoc: true })
-  const brancher = correctif ? preparerCorrectifForme(texte) : () => {}
+  const brancher = correctif ? preparerCorrectifForme(texte).brancher : () => {}
   const afficheur = Y.createDiffRenderer(texte, cote)
   brancher(afficheur)
   afficheur.suggestionMode = false
@@ -109,10 +110,27 @@ test('l’écoute du correctif part avec l’afficheur', () => {
     if (nom === 'beforeObserverCalls') nombre--
     return off.call(this, nom, f)
   }
-  const brancher = preparerCorrectifForme(texte)
+  const { brancher } = preparerCorrectifForme(texte)
   const afficheur = Y.createDiffRenderer(texte, cote)
   brancher(afficheur)
   assert.equal(nombre, 2)
   afficheur.destroy()
+  assert.equal(nombre, 0)
+})
+
+test('l’afficheur ne peut pas être créé : l’écoute du correctif ne reste pas sur le document (audit complet du 21/12/2026)', () => {
+  const texte = new Y.Doc()
+  let nombre = 0
+  const { on, off } = texte
+  texte.on = function (nom, f) {
+    if (nom === 'beforeObserverCalls') nombre++
+    return on.call(this, nom, f)
+  }
+  texte.off = function (nom, f) {
+    if (nom === 'beforeObserverCalls') nombre--
+    return off.call(this, nom, f)
+  }
+  // Sans document de suggestions, Yjs lève à la création de l'afficheur.
+  assert.throws(() => creerAfficheur({ doc: texte, suggestions: { doc: null } }, false))
   assert.equal(nombre, 0)
 })

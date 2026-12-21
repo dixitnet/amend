@@ -93,3 +93,24 @@ test('déploiement : chaque service posé par l’installeur est surveillé par 
     'un courriel, pas une seule ligne au journal',
   )
 })
+
+// Audit complet du 21/12/2026 : la sortie d'un déploiement tué en route restait dans /tmp,
+// et les fichiers d'état étaient créés lisibles par tous.
+test('déploiement : la sortie de `lancer` d’un passage tué est retirée au passage suivant, sous le verrou', () => {
+  const modele = /sortie=\$\(mktemp -t (amend-maj-sortie)\.XXXXXX\)/.exec(script)?.[1]
+  assert.ok(modele, 'mktemp nommé introuvable dans lancer')
+  const menage = script.indexOf(`-name '${modele}.*' -user "$(id -u)" -delete`)
+  assert.ok(menage > 0, 'ménage des sorties restées introuvable')
+  assert.ok(
+    script.indexOf('flock -n 9 || exit 0') < menage,
+    'après la prise du verrou : jamais la sortie d’un passage en cours',
+  )
+  assert.ok(menage < script.indexOf('lancer() {'), 'avant tout déploiement')
+})
+
+test('déploiement : l’installeur réserve les fichiers d’état à amend (mode 600)', () => {
+  assert.match(
+    installeur,
+    /for f in \/opt\/amend\/deploiement-auto\.etat [^;]+; do\n\s+touch "\$f" && chown amend:amend "\$f" && chmod 600 "\$f"\n/,
+  )
+})

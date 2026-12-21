@@ -2,11 +2,19 @@
 // comparaison avec l'état de référence, rapport.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { verdict, comparer, rapport, statutPour, referenceDepuis, cle } from '../../exploitation/campagne/verdicts.mjs'
+import {
+  verdict,
+  comparer,
+  rapport,
+  statutPour,
+  referenceDepuis,
+  cle,
+  versionsEnLigne,
+} from '../../exploitation/campagne/verdicts.mjs'
 
 const joue = (nom, reussis, exceptions = 0, fois = 3) => ({ nom, fois, reussis, exceptions, notes: [] })
 const releve = (navigateur, format, scenarios, famille = 'suivi') => ({ famille, navigateur, format, scenarios })
@@ -200,4 +208,81 @@ test('un défaut connu dont le résultat a changé est signalé (P13), pas un co
   const texte = rapport(b, { date: '2026-11-14', commit: 'abc' })
   assert.match(texte, /## Défauts connus dont le résultat a changé \(1\)/)
   assert.match(texte, /noté « passe », maintenant « echoue »/)
+})
+
+test('non joués : seulement les familles lancées ; un passage filtré est noté, pas compté', () => {
+  const ref = {
+    qualifiees: ['chromium/L'],
+    scenarios: {
+      [cle('suivi', 'A')]: { statut: 'attendu' },
+      [cle('suivi', 'Z')]: { statut: 'attendu' },
+      [cle('commentaires', 'D1')]: { statut: 'attendu' },
+      [cle('roles', 'R1')]: { statut: 'attendu' },
+      [cle('roles', 'R2')]: { statut: 'attendu' },
+    },
+  }
+  const b = comparer(
+    [releve('chromium', 'L', [joue('A', 3)]), { ...releve('chromium', 'L', [joue('R1', 3)], 'roles'), filtre: 'R1' }],
+    ref,
+  )
+  assert.deepEqual(b.nonJoues, [cle('suivi', 'Z')], 'ni la famille non lancée, ni les scénarios écartés par le filtre')
+  assert.deepEqual(b.filtrees, ['roles (« R1 »)'])
+  assert.match(rapport(b, { date: 'x' }), /Passages filtrés \(roles \(« R1 »\)\)/)
+  // La même famille passée aussi sans filtre (un autre navigateur) : ses manquants comptent.
+  const complete = comparer(
+    [
+      { ...releve('chromium', 'L', [joue('R1', 3)], 'roles'), filtre: 'R1' },
+      releve('webkit', 'L', [joue('R1', 3)], 'roles'),
+    ],
+    ref,
+  )
+  assert.deepEqual(complete.nonJoues, [cle('roles', 'R2')])
+  assert.deepEqual(complete.filtrees, [])
+})
+
+test('version en ligne : changée seulement si les deux sont connues et diffèrent', () => {
+  assert.deepEqual(versionsEnLigne('abc', 'abc'), { version: 'abc', versionChangee: false, versionInconnue: false })
+  assert.deepEqual(versionsEnLigne('abc', 'def'), { version: 'def', versionChangee: true, versionInconnue: false })
+  assert.deepEqual(versionsEnLigne(null, 'def'), { version: 'def', versionChangee: false, versionInconnue: true })
+  assert.deepEqual(versionsEnLigne('abc', null), { version: null, versionChangee: false, versionInconnue: true })
+  const enLigne = (v) => ({ famille: 'suivi', navigateur: 'chromium', format: 'L', enLigne: true, scenarios: [], ...v })
+  const b = comparer([enLigne(versionsEnLigne(null, 'def'))], reference)
+  assert.deepEqual(b.versionsChangees, [])
+  assert.deepEqual(b.versionsInconnues, ['suivi'])
+  const texte = rapport(b, { date: 'x' })
+  assert.doesNotMatch(texte, /a changé pendant la campagne/)
+  assert.match(texte, /Version servie en ligne inconnue au début ou à la fin \(suivi\)/)
+  assert.match(
+    rapport(comparer([enLigne(versionsEnLigne('abc', 'def'))], reference), { date: 'x' }),
+    /La version servie en ligne a changé pendant la campagne/,
+  )
+})
+
+test('bilan : une référence illisible est dite en une ligne ; le dossier du rapport est créé', () => {
+  // Copie du script et de ses verdicts à côté d'une référence tronquée : la vraie n'est pas touchée.
+  const dossier = mkdtempSync(join(tmpdir(), 'campagne-ref-'))
+  try {
+    for (const f of ['bilan.mjs', 'verdicts.mjs'])
+      copyFileSync(new URL(`../../exploitation/campagne/${f}`, import.meta.url), join(dossier, f))
+    mkdirSync(join(dossier, 'releves'))
+    writeFileSync(
+      join(dossier, 'releves', 'campagne-suivi-chromium-L.json'),
+      JSON.stringify(releve('chromium', 'L', [joue('A', 3)])),
+    )
+    const lancer = (...args) =>
+      spawnSync(process.execPath, [join(dossier, 'bilan.mjs'), join(dossier, 'releves'), ...args], {
+        encoding: 'utf8',
+      })
+    writeFileSync(join(dossier, 'reference.json'), '{ "scenarios": {')
+    const r = lancer()
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /^référence illisible : .*reference\.json/)
+    assert.doesNotMatch(r.stderr, /at JSON\.parse/, 'pas de pile brute')
+    writeFileSync(join(dossier, 'reference.json'), JSON.stringify(reference))
+    const rapportDans = join(dossier, 'neuf', 'sous', 'r.md')
+    assert.equal(lancer(`--rapport=${rapportDans}`).status, 0)
+    assert.match(readFileSync(rapportDans, 'utf8'), /Aucune régression/)
+  } finally {
+    rmSync(dossier, { recursive: true, force: true })
+  }
 })

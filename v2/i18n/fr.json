@@ -252,6 +252,7 @@
     "confirmerDepart": "Vous n’aurez plus accès aux documents de l’équipe «\u00A0{nom}\u00A0». Continuer\u202F?",
     "membres": "Membres",
     "equipeDestination": "Équipe «\u00A0{nom}\u00A0»",
+    "equipeIllisible": "L’équipe «\u00A0{nom}\u00A0» n’a pas pu être chargée\u00A0: ses documents n’apparaissent pas pour l’instant.",
     "confirmerEntree": "«\u00A0{titre}\u00A0» appartiendra à l’équipe «\u00A0{equipe}\u00A0»\u00A0: ses membres y auront accès, et ses propriétaires en deviendront éditeurs. Continuer\u202F?",
     "confirmerSortie": "«\u00A0{titre}\u00A0» ira dans Mes documents et vous en serez propriétaire\u202F; les membres de l’équipe sans accès propre le perdront. Continuer\u202F?",
     "rechercher": "Rechercher un document",

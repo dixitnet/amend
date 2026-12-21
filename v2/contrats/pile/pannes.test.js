@@ -114,6 +114,37 @@ test('liste des documents injoignable (volet d’un document) : le message d’e
   await p.context().close()
 })
 
+test('vue d’une équipe injoignable : un message nomme l’équipe, absente de l’arbre (audit complet du 21/12/2026)', async () => {
+  const p = await ouvrir('Paule', docTest('equipe-panne'))
+  const nom = `Équipe en panne ${Date.now().toString(36)}`
+  const equipe = await p.evaluate(async (n) => {
+    const r = await fetch('/api/equipes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nom: n }),
+    })
+    return (await r.json()).id
+  }, nom)
+  const q = await p.context().newPage()
+  const vueEquipe = new RegExp(`/api/equipes/${equipe}$`)
+  await q.route(vueEquipe, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+      : route.continue(),
+  )
+  await q.goto(`${pile.url}/#${docTest('equipe-panne-bis')}`)
+  await q.waitForSelector('.bn-editor')
+  await q.getByRole('tab', { name: 'Documents' }).click()
+  const panneau = q.getByRole('tabpanel', { name: 'Documents' })
+  await panneau.getByRole('searchbox').waitFor()
+  await q
+    .getByText(new RegExp(`L’équipe «\\s${nom}\\s» n’a pas pu être chargée`))
+    .first()
+    .waitFor({ timeout: 10000 })
+  assert.equal(await panneau.getByText(nom).count(), 0, 'l’équipe n’est pas dans l’arbre')
+  await p.context().close()
+})
+
 test('noms d’auteurs introuvables : peu de requêtes /api/personnes en 10 s, et la suggestion s’affiche (auteur inconnu)', async () => {
   const doc = docTest('noms')
   const phrase = 'Il faisait nuit sur la ville.'
