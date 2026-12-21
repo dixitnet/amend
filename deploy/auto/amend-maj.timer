@@ -1,9 +1,9 @@
 [Unit]
-Description=amend.ink : regarde main toutes les 3 minutes
+Description=amend.ink : regarde main toutes les 5 minutes
 
 [Timer]
 OnBootSec=2min
-OnUnitInactiveSec=3min
+OnUnitInactiveSec=5min
 Persistent=false
 
 [Install]
