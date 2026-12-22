@@ -14,7 +14,22 @@
   "accueil": {
     "titrePage": "amend.ink",
     "description": "amend.ink réunit dans une seule interface tout ce qu’il faut pour écrire, relire et exporter un texte.",
-    "titre": "Écrire à plusieurs. Avec l’IA, jamais par elle.",
+    "pastille": "Ouvert à tous · hébergé en France",
+    "titre": ["Écrire à plusieurs.", "Avec l’IA, jamais par elle."],
+    "exemple": {
+      "debut": "Le quartier ",
+      "supprime": "bien souvent",
+      "ajoute": "le plus souvent",
+      "suite": " transforme un travail de long terme sur les tissus existant",
+      "accord": "s",
+      "fin": ".",
+      "personne": "Claire",
+      "margo": "Margo (IA)",
+      "propose": "propose",
+      "accepter": "Accepter",
+      "refuser": "Refuser"
+    },
+    "atouts": "Ce que fait amend.ink",
     "sections": [
       {
         "titre": "Relire à plusieurs",
@@ -27,13 +42,15 @@
       {
         "titre": "Exporter proprement",
         "texte": "Un PDF prêt à imprimer, mis en page selon votre modèle, ou un texte Markdown propre."
-      },
-      {
-        "titre": "Hébergé en France",
-        "texte": "amend.ink et Margo, son IA, sont hébergés à Paris. Vos textes ne servent pas à entraîner l’IA, et son hébergeur ne les lit pas."
       }
     ],
-    "acces": "L’accès est libre\u202F: votre adresse électronique suffit."
+    "plus": "En savoir plus",
+    "france": {
+      "titre": "Hébergé en France",
+      "texte": "amend.ink et Margo, son IA, sont hébergés à Paris. Vos textes ne servent pas à entraîner l’IA, et son hébergeur ne les lit pas."
+    },
+    "acces": "L’accès est libre\u202F: votre adresse électronique suffit.",
+    "commencer": "Commencer à écrire"
   },
   "aide": {
     "titrePage": "Aide — amend.ink",
