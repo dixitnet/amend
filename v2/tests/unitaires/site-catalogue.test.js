@@ -19,8 +19,9 @@ function marquer(valeur, chemin, reperes) {
   if (typeof valeur === 'string') {
     const repere = `REPERE${String(reperes.size).padStart(4, '0')}X`
     reperes.set(repere, chemin)
-    // La marque `{contact}` reste : construire.mjs y pose l'adresse de contact.
-    return valeur.includes('{contact}') ? `${repere} {contact}` : repere
+    // Les marques `{contact}` et `{nom}` restent : construire.mjs y pose l'adresse de contact, le nom.
+    const marques = (valeur.match(/\{(contact|nom)\}/g) ?? []).join(' ')
+    return marques ? `${repere} ${marques}` : repere
   }
   if (Array.isArray(valeur)) return valeur.map((v, i) => marquer(v, `${chemin}[${i}]`, reperes))
   if (valeur && typeof valeur === 'object')

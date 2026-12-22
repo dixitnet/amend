@@ -2,6 +2,12 @@
 
 *30/09/2026. Analyse et raisons : `claude/conception-sauvegarde.md`.*
 
+> **Arrêtée le 22/12/2026** (Sylvain : « arrête les sauvegardes v1 »). Plus de tirage par le NAS
+> (`amend-sauvegarde.timer`), plus d'envoi vers Proton (`amend-proton.timer`). Les archives déjà
+> faites restent sur le NAS et dans `Sauvegardes/amend/` sur Proton. Ce qui s'écrit encore dans la v1
+> n'est plus sauvegardé, sauf par le bouton du back-office. Ce document reste pour l'historique et
+> pour une restauration.
+
 Quatre choses existent :
 
 1. **Le bouton du back-office** (« Télécharger la sauvegarde ») : un

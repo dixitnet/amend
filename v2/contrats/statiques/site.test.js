@@ -7,10 +7,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { accueil, aide, feuille, pageLegale } from '../../exploitation/site/construire.mjs'
 
-/** Sans la mise en page de prettier : les blancs ne comptent pas. */
+/** Sans la mise en page de prettier : les blancs ne comptent pas, ni ceux qu'il met devant la fin d'une
+ * balise trop longue (`<a … >`, `<path … />`). */
 const net = (html) =>
   html
     .replace(/\s+/g, ' ')
+    .replace(/\s*(\/?)>/g, '$1>')
     .replace(/\s*(<[^>]+>)\s*/g, '$1')
     .trim()
 const commis = (chemin) => readFileSync(new URL(`../../exploitation/site/${chemin}`, import.meta.url), 'utf8')
