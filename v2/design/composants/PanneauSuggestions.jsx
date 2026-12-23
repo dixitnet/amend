@@ -39,7 +39,8 @@ export function PanneauSuggestions({
   invitation,
   actionsGlobales = false,
 }) {
-  const { carte, liste, pile, entete, auteur, signature, pastille, boutons, accepter, refuser } = REGLAGES.suggestions
+  const { carte, liste, pile, entete, auteur, nom, signature, pastille, boutons, accepter, refuser } =
+    REGLAGES.suggestions
   const arbitre = Boolean(surAccepter)
   // La carte active reste à l'écran : la liste défile jusqu'à elle quand elle est choisie depuis le texte
   // (22/11/2026).
@@ -90,7 +91,7 @@ export function PanneauSuggestions({
                 {/* Le nom aussi amène le texte à la suggestion (Sylvain, 12/11/2026) ;
                     au clavier, le passage dessous fait la même chose (hors de
                     la tabulation, le nom reste lu). */}
-                <UnstyledButton tabIndex={-1}>
+                <UnstyledButton tabIndex={-1} {...nom}>
                   <Group {...signature}>
                     {/* La couleur de l'auteur, celle de ses corrections dans le texte : un repère
                         pour l'œil, le nom restant l'information (19/11/2026). */}

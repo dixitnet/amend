@@ -209,9 +209,12 @@ export const REGLAGES = {
     liste: { gap: 'xs' },
     pile: { gap: 'xs' },
     entete: { justify: 'space-between', wrap: 'nowrap', gap: 'xs' },
-    auteur: { size: 'sm', truncate: true },
-    // Le nom et sa pastille, à la couleur de l'auteur dans le texte (Sylvain, 19/11/2026).
-    signature: { gap: 'xs', wrap: 'nowrap' },
+    auteur: { size: 'sm', truncate: true, miw: 0 },
+    // Le nom et sa pastille, à la couleur de l'auteur dans le texte (Sylvain, 19/11/2026). Le nom rétrécit
+    // (`miw: 0` sur le bouton qui le porte, sur sa ligne et sur le texte) : sans cela, le raccourci ne jouait pas
+    // et un nom long (« Claude (connecteur) ») poussait Refuser hors du volet (23/12/2026).
+    nom: { miw: 0 },
+    signature: { gap: 'xs', wrap: 'nowrap', miw: 0 },
     pastille: (couleur) => ({ color: couleur, size: 10, withShadow: false }),
     boutons: { gap: 'xs', wrap: 'nowrap' },
     accepter: { color: 'green', variant: 'light', size: 'xs' },
