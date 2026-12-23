@@ -56,7 +56,7 @@ const LIVRE =
   `#amend-legende[#"Tableau 1 : une légende."]\n\n` +
   p() +
   // Un bloc d'une hauteur quelconque, à la place d'une image (sans ligne de blanc).
-  `#amend-entier(rect(width: 100%, height: 83pt))\n\n` +
+  `#figure(rect(width: 100%, height: 83pt))\n\n` +
   p() +
   Array.from(
     { length: 18 },
@@ -129,9 +129,9 @@ test('image (23/12/2026) : une demi-ligne avant, comme un tableau, la suite sur 
   const source =
     gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
     ligne(1) +
-    `#amend-entier(rect(width: 100%, height: ${2 * pas}pt))\n\n` +
+    `#figure(rect(width: 100%, height: ${2 * pas}pt))\n\n` +
     ligne(2) +
-    `#amend-entier([#rect(width: 100%, height: ${1.5 * pas}pt)<image-basse>])\n\n` +
+    `#figure([#rect(width: 100%, height: ${1.5 * pas}pt)<image-basse>])\n\n` +
     ligne(3) +
     mesure +
     // Une image d'une ligne et demie : une demi-ligne sous la ligne 2, hors de ses jambages ; la suite sur la
@@ -149,8 +149,9 @@ test('image (16/12/2026) : un dépassement d’un quart de ligne au plus est cou
   // Une image SVG pleine largeur, de la hauteur voulue (en lignes) : ses proportions suivent la largeur du texte.
   const largeur = (m.page.largeur - m.marges.interieure - m.marges.exterieure) * (72 / 25.4)
   const image = (lignes) =>
-    `#image(bytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 ${Math.round((1000 * lignes * pas) / largeur)}'>` +
-    `<rect width='100%' height='100%' fill='gray'/></svg>"), format: "svg")\n\n`
+    // Telle que l'écrit l'export de BlockNote : dans un `figure`, dans un bloc qui règle son alignement.
+    `#[#show figure: set align(left); #figure(image(bytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 ${Math.round((1000 * lignes * pas) / largeur)}'>` +
+    `<rect width='100%' height='100%' fill='gray'/></svg>"), format: "svg"), alt: "")]\n\n`
   const ligne = (n) => `#metadata(none)<l${n}>#"Ligne."\n\n`
   const y = (n) => `query(<l${n}>).first().location().position().y`
   const source =

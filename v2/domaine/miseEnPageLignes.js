@@ -395,16 +395,19 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cas
       `context { let y = here().position().y - ${mm(marges.haut)}; ` +
       `let n = calc.ceil((y + amend-pas / 2) / amend-pas - ${TOLERANCE}); ` +
       `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } }`,
-    // Une image ne se coupe pas. Une image qui dépasse une ligne entière d'un quart de ligne au plus garde sa
+    // Une image ne se coupe pas. Elle arrive dans un `figure` (l'export de BlockNote l'y met toujours) : c'est le
+    // `figure` qui est recalé, car un blanc faible posé au début de son contenu serait retiré par Typst (la
+    // première correction du 23/12 n'avait donc aucun effet, AAP SJD Dinan, p. 6). Une image qui dépasse une ligne entière d'un quart de ligne au plus garde sa
     // largeur et voit son bas coupé à cette ligne : une photo carrée pleine largeur ne prend plus une ligne de
     // blanc pour 0,05 mm de trop (Sylvain, 16/12/2026 : « seuil un quart de ligne », « découper le bas de
     // l'image, pas de réduction de largeur »).
-    `#let amend-entier(corps) = amend-recale(block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
+    `#let amend-coupe(corps) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
       `let n = calc.ceil(h / amend-pas - ${TOLERANCE}); ` +
       `if n > 1 and h - (n - 1) * amend-pas <= amend-pas * ${SEUIL_COUPE_IMAGE} { ` +
-      `block(width: ${PLEINE_LARGEUR}, height: (n - 1) * amend-pas, clip: true, corps) } else { corps } })))`,
-    `#show image: it => amend-entier(it)`,
+      `block(width: ${PLEINE_LARGEUR}, height: (n - 1) * amend-pas, clip: true, corps) } else { corps } }))`,
+    `#show image: it => amend-coupe(it)`,
+    `#show figure: it => amend-recale(it)`,
     // Un tableau se coupe, entre deux lignes ou dans une cellule, et continue sur la page suivante : d'un seul
     // tenant, il débordait sur la marge quand il était plus haut que la page (thèse, p. 113 ; Sylvain, 06/12/2026 :
     // « il devrait être coupé et continuer sur la page suivante », en-tête non répété, « recalage pour

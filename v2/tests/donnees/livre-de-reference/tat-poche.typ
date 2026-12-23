@@ -14,8 +14,9 @@
 #let amend-brique(dehors, dedans, apres, corps) = block(width: 100%, above: dehors, below: apres, context { let haut = dedans > 0pt and amend-en-haut(); block(width: 100%, inset: if haut { (bottom: dedans) } else { (top: dedans) }, corps) })
 #let amend-mesure(dehors, dedans, apres, corps, garde: false) = block(width: 100%, above: dehors, below: apres, sticky: true, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let reste = calc.ceil(h / amend-pas - 0.001) * amend-pas - h; context { if not amend-en-haut() { pad(top: reste + dedans, corps) } else if garde { pad(top: dehors + dedans, bottom: reste, corps) } else { pad(bottom: reste + dedans, corps) } } }))
 #let amend-recale(corps) = { v(amend-pas / 2, weak: true); corps; context { let y = here().position().y - 16.6mm; let n = calc.ceil((y + amend-pas / 2) / amend-pas - 0.001); block(width: 100%, height: n * amend-pas - y, breakable: false) } }
-#let amend-entier(corps) = amend-recale(block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let n = calc.ceil(h / amend-pas - 0.001); if n > 1 and h - (n - 1) * amend-pas <= amend-pas * 0.25 { block(width: 100%, height: (n - 1) * amend-pas, clip: true, corps) } else { corps } })))
-#show image: it => amend-entier(it)
+#let amend-coupe(corps) = block(width: 100%, breakable: false, layout(size => { let h = measure(block(width: size.width, corps)).height; let n = calc.ceil(h / amend-pas - 0.001); if n > 1 and h - (n - 1) * amend-pas <= amend-pas * 0.25 { block(width: 100%, height: (n - 1) * amend-pas, clip: true, corps) } else { corps } }))
+#show image: it => amend-coupe(it)
+#show figure: it => amend-recale(it)
 #let amend-tableau(corps) = amend-recale(corps)
 #show table: it => amend-tableau(it)
 #show table.cell: set par(justify: false)
