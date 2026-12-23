@@ -13,8 +13,9 @@
 // 3. Un titre est composé à son propre interligne (`grille.hauteurTitre` fois
 //    son corps), mesuré, puis arrondi à la ligne supérieure, le complément
 //    au-dessus : sa dernière ligne est sur la grille. Il ne se coupe pas.
-// 4. Une image occupe un nombre entier de lignes, sans ligne de blanc, calée en haut (30/11/2026).
-//    Un tableau se coupe d'une page à l'autre, et la suite est ramenée sur la grille (06/12/2026).
+// 4. Une image et un tableau ont le même traitement (23/12/2026) : une demi-ligne de blanc avant (sauf en
+//    haut de page), et la suite ramenée sur la grille, à une demi-ligne au moins. Une image ne se coupe pas
+//    (son bas peut être rogné d'un quart de ligne au plus) ; un tableau se coupe d'une page à l'autre.
 // 5. La page se règle en lignes : la marge de pied s'en déduit ; l'en-tête et
 //    le numéro de page sont à une ligne blanche du texte.
 //
@@ -383,31 +384,33 @@ export function gabaritEnLignes(modele, { titre, langue, auteur, surlignage, cas
       `context { if not amend-en-haut() { pad(top: reste + dedans, corps) } ` +
       `else if garde { pad(top: dehors + dedans, bottom: reste, corps) } ` +
       `else { pad(bottom: reste + dedans, corps) } } }))`,
-    // Une image ne se coupe pas et occupe un nombre entier de lignes : sans ligne de blanc, calée en haut sur la
-    // ligne, le complément jusqu'à la ligne suivante en dessous (Sylvain, 30/11/2026 : « supprimer les lignes
-    // avant et après les images », « l'image doit être alignée sur la ligne du haut »). Une image qui dépasse
-    // une ligne entière d'un quart de ligne au plus garde sa largeur et voit son bas coupé à cette ligne : une
-    // photo carrée pleine largeur ne prend plus une ligne de blanc pour 0,05 mm de trop (Sylvain, 16/12/2026 :
-    // « seuil un quart de ligne », « découper le bas de l'image, pas de réduction de largeur »).
-    `#let amend-entier(corps) = block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
+    // Images et tableaux, un seul traitement (Sylvain, 23/12/2026 : « aligne le traitement des images et
+    // tableaux dans le code ») : une demi-ligne de blanc avant, que Typst retire en haut de page (blanc
+    // « faible » : le bloc y commence sur la première ligne, Sylvain, 06/12/2026), puis un bloc vide ramène la
+    // suite sur la ligne suivante de la grille, à une demi-ligne au moins du bloc (sa hauteur se lit à la
+    // position où il tombe : un bloc de hauteur donnée, pas un `v`, dont la position ne se stabilise pas).
+    // L'image était calée sans blanc sous la ligne qui la précède (30/11/2026) : les jambages de cette ligne,
+    // posée sur sa ligne de base, mordaient sur elle (AAP SJD Dinan, p. 12, 23/12/2026).
+    `#let amend-recale(corps) = { v(amend-pas / 2, weak: true); corps; ` +
+      `context { let y = here().position().y - ${mm(marges.haut)}; ` +
+      `let n = calc.ceil((y + amend-pas / 2) / amend-pas - ${TOLERANCE}); ` +
+      `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } }`,
+    // Une image ne se coupe pas. Une image qui dépasse une ligne entière d'un quart de ligne au plus garde sa
+    // largeur et voit son bas coupé à cette ligne : une photo carrée pleine largeur ne prend plus une ligne de
+    // blanc pour 0,05 mm de trop (Sylvain, 16/12/2026 : « seuil un quart de ligne », « découper le bas de
+    // l'image, pas de réduction de largeur »).
+    `#let amend-entier(corps) = amend-recale(block(width: ${PLEINE_LARGEUR}, breakable: false, ` +
       `layout(size => { let h = measure(block(width: size.width, corps)).height; ` +
       `let n = calc.ceil(h / amend-pas - ${TOLERANCE}); ` +
       `if n > 1 and h - (n - 1) * amend-pas <= amend-pas * ${SEUIL_COUPE_IMAGE} { ` +
-      `block(width: ${PLEINE_LARGEUR}, height: (n - 1) * amend-pas, clip: true, corps) } ` +
-      `else { pad(bottom: n * amend-pas - h, corps) } }))`,
+      `block(width: ${PLEINE_LARGEUR}, height: (n - 1) * amend-pas, clip: true, corps) } else { corps } })))`,
     `#show image: it => amend-entier(it)`,
     // Un tableau se coupe, entre deux lignes ou dans une cellule, et continue sur la page suivante : d'un seul
     // tenant, il débordait sur la marge quand il était plus haut que la page (thèse, p. 113 ; Sylvain, 06/12/2026 :
     // « il devrait être coupé et continuer sur la page suivante », en-tête non répété, « recalage pour
     // l'alignement »), et il laissait un bas de page vide quand il n'y tenait pas (p. 166 ; Sylvain, 06/12/2026 :
-    // « 3 et 4 »). Une demi-ligne de blanc avant, que Typst retire en haut de page (blanc « faible » : le tableau y commence sur
-    // la première ligne, Sylvain, 06/12/2026), puis un bloc vide ramène la suite sur la ligne suivante de la
-    // grille, à une demi-ligne au moins du tableau (sa hauteur se lit à la position où il tombe : un bloc de
-    // hauteur donnée, pas un `v`, dont la position ne se stabilise pas).
-    `#let amend-tableau(corps) = { v(amend-pas / 2, weak: true); corps; ` +
-      `context { let y = here().position().y - ${mm(marges.haut)}; ` +
-      `let n = calc.ceil((y + amend-pas / 2) / amend-pas - ${TOLERANCE}); ` +
-      `block(width: ${PLEINE_LARGEUR}, height: n * amend-pas - y, breakable: false) } }`,
+    // « 3 et 4 »).
+    `#let amend-tableau(corps) = amend-recale(corps)`,
     `#show table: it => amend-tableau(it)`,
     // Un tableau : ses cellules ne sont pas justifiées, et ses filets sont noirs, comme le texte (Sylvain,
     // 30/11/2026 : « 1 + traits en noir ») ; l'export y renvoie (`amend-filet`).
