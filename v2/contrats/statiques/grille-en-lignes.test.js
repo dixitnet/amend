@@ -117,14 +117,15 @@ test('notes de bas de page : hors grille, à leur propre interligne, plus serré
   }
 })
 
-test('image (30/11/2026) : sans ligne de blanc, calée en haut sur la ligne, le complément dessous, le texte qui suit sur la grille', async () => {
+test('image (23/12/2026) : une demi-ligne avant, comme un tableau, la suite sur la grille à une demi-ligne au moins', async () => {
   const m = MODELE_EN_LIGNES
   const { pas } = grille(m)
-  // Une ligne de texte, une « image » d'exactement deux lignes, une ligne : la seconde est trois lignes plus bas.
+  // Une ligne de texte, une « image » d'exactement deux lignes, une ligne : une demi-ligne avant l'image, une
+  // demi-ligne après, la seconde ligne est quatre lignes plus bas.
   const ligne = (n) => `#metadata(none)<l${n}>#"Ligne."\n\n`
   const mesure =
     `#context { let a = query(<l1>).first().location().position().y; let b = query(<l2>).first().location().position().y; ` +
-    `let n = (b - a) / ${pas}pt; assert(calc.abs(n - 3) < 0.01, message: "lignes entre les deux : " + str(calc.round(n, digits: 2))) }\n`
+    `let n = (b - a) / ${pas}pt; assert(calc.abs(n - 4) < 0.01, message: "lignes entre les deux : " + str(calc.round(n, digits: 2))) }\n`
   const source =
     gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
     ligne(1) +
@@ -133,11 +134,12 @@ test('image (30/11/2026) : sans ligne de blanc, calée en haut sur la ligne, le 
     `#amend-entier([#rect(width: 100%, height: ${1.5 * pas}pt)<image-basse>])\n\n` +
     ligne(3) +
     mesure +
-    // Une image d'une ligne et demie : en haut, juste sous la ligne 2 ; la demi-ligne qui manque passe dessous.
+    // Une image d'une ligne et demie : une demi-ligne sous la ligne 2, hors de ses jambages ; la suite sur la
+    // grille, une ligne plus bas.
     `#context { let haut = query(<image-basse>).first().location().position().y; let l2 = query(<l2>).first().location().position().y; ` +
     `let l3 = query(<l3>).first().location().position().y; ` +
-    `assert(calc.abs((haut - l2) / ${pas}pt - 1) < 0.01, message: "l'image n'est pas calée en haut : " + str((haut - l2) / ${pas}pt)); ` +
-    `assert(calc.abs((l3 - l2) / ${pas}pt - 3) < 0.01, message: "ligne suivante : " + str((l3 - l2) / ${pas}pt)) }\n`
+    `assert(calc.abs((haut - l2) / ${pas}pt - 1.5) < 0.01, message: "pas de demi-ligne avant l'image : " + str((haut - l2) / ${pas}pt)); ` +
+    `assert(calc.abs((l3 - l2) / ${pas}pt - 4) < 0.01, message: "ligne suivante : " + str((l3 - l2) / ${pas}pt)) }\n`
   await compilerPdf(source, { polices: polices(m), wasm: wasm() })
 })
 
@@ -154,15 +156,15 @@ test('image (16/12/2026) : un dépassement d’un quart de ligne au plus est cou
   const source =
     gabaritTypst(m, { titre: 'Essai', langue: 'fr' }) +
     ligne(1) +
-    // Deux lignes et un cinquième : coupée à deux lignes.
+    // Deux lignes et un cinquième : coupée à deux lignes (avec ses deux demi-lignes, trois lignes).
     image(2.2) +
     ligne(2) +
-    // Deux lignes et trois dixièmes : gardée telle quelle, sur trois lignes.
+    // Deux lignes et trois dixièmes : gardée telle quelle, sur quatre lignes.
     image(2.3) +
     ligne(3) +
     `#context { let d12 = (${y(2)} - ${y(1)}) / ${pas}pt; let d23 = (${y(3)} - ${y(2)}) / ${pas}pt; ` +
-    `assert(calc.abs(d12 - 3) < 0.01, message: "coupée : " + str(calc.round(d12, digits: 2))); ` +
-    `assert(calc.abs(d23 - 4) < 0.01, message: "gardée : " + str(calc.round(d23, digits: 2))) }\n`
+    `assert(calc.abs(d12 - 4) < 0.01, message: "coupée : " + str(calc.round(d12, digits: 2))); ` +
+    `assert(calc.abs(d23 - 5) < 0.01, message: "gardée : " + str(calc.round(d23, digits: 2))) }\n`
   await compilerPdf(source, { polices: polices(m), wasm: wasm() })
 })
 

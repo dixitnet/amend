@@ -171,14 +171,16 @@ test('le gabarit en lignes : la brique, les blancs en lignes, les titres mesuré
     g,
     /#let amend-bibliographie\(corps\) = amend-brique\(0pt, 0pt, 0pt, .*hanging-indent: 5mm\); align\(left, par\(corps\)\)/,
   )
-  // Images et tableaux : un nombre entier de lignes.
-  assert.match(g, /#show image: it => amend-entier\(it\)\n/)
-  // Un tableau : il se coupe d'une page à l'autre, la suite recalée sur la grille (06/12/2026).
+  // Images et tableaux, un seul traitement (23/12/2026) : une demi-ligne avant, que Typst retire en haut de page,
+  // puis le recalage sur la grille.
   assert.ok(
-    g.includes('#let amend-tableau(corps) = { v(amend-pas / 2, weak: true); corps; context { '),
+    g.includes('#let amend-recale(corps) = { v(amend-pas / 2, weak: true); corps; context { '),
     'une demi-ligne avant, que Typst retire en haut de page',
   )
-  assert.doesNotMatch(g, /amend-tableau\(corps\) = layout/)
+  assert.match(g, /#let amend-entier\(corps\) = amend-recale\(/)
+  assert.match(g, /#show image: it => amend-entier\(it\)\n/)
+  // Un tableau se coupe d'une page à l'autre (06/12/2026) : pas de bloc d'un seul tenant autour de lui.
+  assert.match(g, /#let amend-tableau\(corps\) = amend-recale\(corps\)\n/)
   // Le recalage : jusqu'à la ligne suivante de la grille, à une demi-ligne au moins du tableau.
   assert.ok(
     g.includes(

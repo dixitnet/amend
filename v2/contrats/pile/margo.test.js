@@ -393,6 +393,21 @@ test('couleurs (19/11/2026) : une correction a la couleur de son auteur, sa coul
       l.map((e) => getComputedStyle(e.querySelector('.mantine-ColorSwatch-colorOverlay') ?? e).backgroundColor),
     )
   assert.deepEqual([...pastilles].sort(), [await enRgb(rond, '.amend-suggestions-liste'), couleurs.margo].sort())
+  // Un nom d'auteur long (« Claude (connecteur) » dans un volet étroit) se raccourcit : Accepter et Refuser
+  // restent dans la carte (AAP SJD Dinan, 23/12/2026 : « Refuser » sortait du volet).
+  await p.evaluate(() => {
+    for (const t of document.querySelectorAll(
+      '.amend-suggestions-liste > li .mantine-UnstyledButton-root .mantine-Text-root',
+    ))
+      t.textContent = 'Claude (connecteur) pour une personne au nom vraiment très long'
+  })
+  const debords = await p.evaluate(() =>
+    [...document.querySelectorAll('.amend-suggestions-liste > li')].map((li) => {
+      const carte = li.getBoundingClientRect()
+      return Math.max(...[...li.querySelectorAll('button')].map((b) => b.getBoundingClientRect().right)) - carte.right
+    }),
+  )
+  assert.ok(debords.length && debords.every((d) => d <= 0), `boutons hors de la carte : ${debords.join(', ')}`)
   if (process.env.CAPTURE) {
     await p.screenshot({ path: `${process.env.CAPTURE}/couleurs-clair.png` })
     await p.evaluate(() => document.documentElement.setAttribute('data-mantine-color-scheme', 'dark'))
