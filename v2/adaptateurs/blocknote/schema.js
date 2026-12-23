@@ -16,19 +16,30 @@ import {
 import { blocTableDesMatieres } from '../../extensions/tableDesMatieres/index.js'
 import { styleExposant } from '../../extensions/exposant/index.js'
 import { styleSurligne } from '../../extensions/surligne/index.js'
-import { blocTitre, blocSousTitre, blocLegende, blocBibliographie } from '../../extensions/titres/index.js'
+import {
+  TYPE_TITRE,
+  TYPE_SOUS_TITRE,
+  TYPE_LEGENDE,
+  TYPE_BIBLIOGRAPHIE,
+  blocTitre,
+  blocSousTitre,
+  blocLegende,
+  blocBibliographie,
+} from '../../extensions/titres/index.js'
 import { elementNote } from '../../extensions/note/index.js'
 
 const { paragraph, quote, bulletListItem, numberedListItem, checkListItem, divider, table, image } = defaultBlockSpecs
 const { bold, italic, underline, strike } = defaultStyleSpecs
 
+const BLOCS_MARQUES = [TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE]
 /** Le paragraphe de BlockNote, qui laisse à nos blocs (Titre, Sous-titre, Légende, Bibliographie) leurs
  * paragraphes marqués quand un HTML est relu (collage, import d'un Word), tout en restant le premier du schéma. */
 const paragraphe = {
   ...paragraph,
   implementation: {
     ...paragraph.implementation,
-    parse: (el) => (el.hasAttribute('data-amend-bloc') ? undefined : paragraph.implementation.parse(el)),
+    parse: (el) =>
+      BLOCS_MARQUES.includes(el.getAttribute('data-amend-bloc')) ? undefined : paragraph.implementation.parse(el),
   },
 }
 

@@ -65,8 +65,7 @@ test('créer un document, inviter une adresse nouvelle : elle entre d’un clic,
   )
   await p.getByLabel('Adresse de courriel').fill(refusee)
   await p.getByRole('button', { name: 'Inviter' }).click()
-  await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor({ state: 'detached' })
-  await attendre(300)
+  await p.getByText(/Une erreur est survenue.*interne/).waitFor()
   assert.equal(await p.getByLabel('Adresse de courriel').inputValue(), refusee)
   await p.unroute(route)
 
