@@ -55,6 +55,20 @@ test('créer un document, inviter une adresse nouvelle : elle entre d’un clic,
   await p.getByRole('option', { name: 'correcteur' }).click()
   await p.getByRole('button', { name: 'Inviter' }).click()
   await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor()
+  // L'invitation partie, l'adresse ne reste pas dans le champ (Sylvain, 23/12/2026).
+  await p.waitForFunction(() => document.querySelector('input[name="courriel"]').value === '')
+  // Refusée, elle y reste, pour la corriger.
+  const refusee = `refus-${randomUUID().slice(0, 8)}@exemple.fr`
+  const route = '**/api/documents/*/acces'
+  await p.route(route, (r) =>
+    r.request().method() === 'POST' ? r.fulfill({ status: 500, json: { code: 'interne' } }) : r.continue(),
+  )
+  await p.getByLabel('Adresse de courriel').fill(refusee)
+  await p.getByRole('button', { name: 'Inviter' }).click()
+  await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor({ state: 'detached' })
+  await attendre(300)
+  assert.equal(await p.getByLabel('Adresse de courriel').inputValue(), refusee)
+  await p.unroute(route)
 
   const ctx = await nav.newContext({ locale: 'fr-FR' })
   const c = await ctx.newPage()
