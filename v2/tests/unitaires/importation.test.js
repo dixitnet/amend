@@ -181,3 +181,11 @@ test('Word : les styles Titre, Sous-titre et Légende deviennent les blocs du m�
   )
   assert.equal(blocs[0].content[0].text, 'Le grand livre')
 })
+
+test('HTML relu : un texte sans son paragraphe, ou une marque inconnue, donne un paragraphe (23/12/2026)', async () => {
+  const { blocsImportes } = await import('../../adaptateurs/blocknote/import.js')
+  const types = (html) => blocsImportes('html', html).map((b) => [b.type, b.content.map((c) => c.text).join('')])
+  assert.deepEqual(types('<span>La nuit tombait.</span>'), [['paragraph', 'La nuit tombait.']])
+  assert.deepEqual(types('<p data-amend-bloc="inconnu">Gardé.</p>'), [['paragraph', 'Gardé.']])
+  assert.deepEqual(types('<p data-amend-bloc="titre">Mon livre</p>'), [['titre', 'Mon livre']])
+})

@@ -76,11 +76,16 @@ export function PanneauPartage({
   surCopierLien,
   surFermer,
 }) {
-  const soumettre = (e) => {
+  // L'invitation partie, le champ se vide, comme dans Docs ; refusée, l'adresse reste, pour la corriger
+  // (Sylvain, 23/12/2026). Le rôle choisi ne change pas.
+  const soumettre = async (e) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
+    const champ = e.currentTarget.elements.namedItem('courriel')
     const courriel = String(f.get('courriel') || '').trim()
-    if (courriel) surInviter(courriel, String(f.get('role')))
+    if (!courriel) return
+    const envoyee = await surInviter(courriel, String(f.get('role')))
+    if (envoyee && champ.value.trim() === courriel) champ.value = ''
   }
   return (
     <Stack component="section" aria-label={titre}>
