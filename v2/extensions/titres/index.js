@@ -10,8 +10,11 @@
 // À l'écran : un paragraphe sémantique marqué `data-amend-bloc`, sans classe
 // ni style (règle 19) ; l'apparence est décidée dans le design. Ce même
 // paragraphe se relit en bloc (collage, import d'un Word : les styles Titre,
-// Sous-titre et Légende du Word y arrivent ainsi ; Sylvain, 19/12/2026), avant
-// le paragraphe ordinaire.
+// Sous-titre et Légende du Word y arrivent ainsi ; Sylvain, 19/12/2026), parce
+// que le schéma du livre retire ces paragraphes marqués de ceux du paragraphe
+// ordinaire. Pas de `runsBefore: ['paragraph']` : le premier bloc du schéma est
+// celui que prend un texte collé sans bloc, et ce doit rester le paragraphe
+// (23/12/2026 : un bout de phrase collé devenait un « Titre »).
 import { createBlockSpec } from '@blocknote/core'
 
 export const TYPE_TITRE = 'titre'
@@ -29,7 +32,6 @@ const bloc = (type) =>
         return { dom: p, contentDOM: p }
       },
       parse: (el) => (el.getAttribute('data-amend-bloc') === type ? {} : undefined),
-      runsBefore: ['paragraph'],
     },
   )
 

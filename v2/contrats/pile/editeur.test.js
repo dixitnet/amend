@@ -340,6 +340,33 @@ test('image de plus de 25 Mo : refusée avec un message, rien n’est envoyé', 
   await page.context().close()
 })
 
+test(
+  'collage : un bout de phrase sans son paragraphe (commentaire, page web) reste du texte, au curseur (23/12/2026)',
+  PRESSE_PAPIERS,
+  async () => {
+    const page = await pageEcriture('collage-fragment')
+    await page.keyboard.type('Ici ')
+    // Ce que le navigateur copie d'un commentaire : des <span> à styles et des <br>, sans bloc.
+    const style = 'color: rgb(63, 63, 63); font-size: 16px; font-weight: 400; background-color: rgb(255, 220, 214)'
+    await coller(page, {
+      'text/plain': 'La nuit tombait.\nSur la ville.',
+      'text/html': `<meta charset="utf-8"><span style="${style}">La nuit tombait.</span><br style="${style}"><span style="${style}">Sur la ville.</span>`,
+    })
+    await attendreTexte(page, 'Ici La nuit tombait.Sur la ville.') // le retour à la ligne : un <br>, compté plus bas
+    assert.deepEqual(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('.bn-editor .bn-block-content')].map((b) => [
+          b.dataset.contentType,
+          b.querySelectorAll('strong, em, u, s, mark, span').length,
+        ]),
+      ),
+      [['paragraph', 0]],
+      'un seul paragraphe, sans mise en forme',
+    )
+    await page.context().close()
+  },
+)
+
 test('schéma du livre : un HTML collé perd ce que le livre n’a pas, garde le reste', PRESSE_PAPIERS, async () => {
   const page = await pageEcriture('collage-schema')
   await coller(page, {

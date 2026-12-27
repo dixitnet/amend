@@ -7,16 +7,20 @@ import { t, envoyerJson, nomDuRoleEquipe } from './commun.js'
 export function Membres({ vue, surChangement }) {
   const [message, setMessage] = useState(null)
   const base = `/api/equipes/${encodeURIComponent(vue.equipe.id)}`
+  // Rend `true` si le geste a abouti (le formulaire d'invitation se vide alors).
   const agir =
     (f, succes) =>
     async (...a) => {
+      let fait = false
       try {
         const r = await f(...a)
         setMessage(succes ? succes(r, ...a) : null)
+        fait = true
       } catch (e) {
         setMessage(messageErreur(t, e.code || 'reseau'))
       }
       surChangement()
+      return fait
     }
   const options = (roles) => roles.map((r) => ({ value: r, label: nomDuRoleEquipe(r) }))
   return (

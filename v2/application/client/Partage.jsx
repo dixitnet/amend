@@ -17,16 +17,20 @@ export function Partage({ docId, surFermer }) {
   }, [docId])
   if (!donnees) return <EcranMessage texte={message ?? t('application.chargement')} />
   const base = `/api/documents/${encodeURIComponent(docId)}`
+  // Rend `true` si le geste a abouti (le formulaire d'invitation se vide alors).
   const agir =
     (f, succes) =>
     async (...a) => {
+      let fait = false
       try {
         const r = await f(...a)
         setMessage(succes ? succes(r, ...a) : null)
+        fait = true
       } catch (e) {
         setMessage(messageErreur(t, e.code || 'reseau'))
       }
       recharger()
+      return fait
     }
   const options = (roles) => roles.map((r) => ({ value: r, label: nomDuRole(r) }))
   return (
