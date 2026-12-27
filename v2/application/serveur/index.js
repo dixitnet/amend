@@ -87,6 +87,7 @@ const confDepuisEnv = () => ({
   margoModele: process.env.V2_MARGO_MODELE || MODELE_PAR_DEFAUT,
   cleAnthropic: process.env.V2_ANTHROPIC_CLE || '',
   cleScaleway: process.env.V2_SCALEWAY_CLE || '',
+  cleMistral: process.env.V2_MISTRAL_CLE || '',
   postgres:
     process.env.V2_POSTGRES ||
     (process.env.V2_DEV === '1' ? 'postgres://amendv2:amendv2-dev@127.0.0.1:5432/amendv2_yhub' : ''),
@@ -550,7 +551,9 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
       ? clientCollaboration({ url: CONF.collaborationApi, jeton: CONF.jetonInterne })
       : null)
   const identite = creerIdentite(CONF, comptes)
-  const ia = services.ia ?? creerIA({ cleAnthropic: CONF.cleAnthropic, cleScaleway: CONF.cleScaleway })
+  const ia =
+    services.ia ??
+    creerIA({ cleAnthropic: CONF.cleAnthropic, cleScaleway: CONF.cleScaleway, cleMistral: CONF.cleMistral })
   const activite = creerActivite(comptes)
   // Une seule définition, passée à chaque service (audit complet du 21/12/2026).
   const administrateurs = listeAdministrateurs(CONF.administrateurs)

@@ -136,6 +136,7 @@ export const nomDuRoleEquipe = (role) => libelleDuRoleEquipe(t, role)
 /** Les noms des modèles de Margo (identifiants de l'adaptateur IA). */
 const NOMS_MODELES = {
   'deepseek-v4.1-flash-1017': () => t('admin.modeles.deepseek'),
+  'mistral-5-flash': () => t('admin.modeles.mistral5Flash'),
   'claude-sonnet-5-5': () => t('admin.modeles.sonnet'),
   'claude-haiku-5-5': () => t('admin.modeles.haiku'),
   'claude-fable-5-2': () => t('admin.modeles.fable'),
