@@ -17,6 +17,7 @@ Le propriétaire du projet est Sylvain Grisot (sylvain.grisot@dixit.net). On tra
 9. **À la fin de chaque lot de développement**, sans qu'il ait à le demander : dire ce qui a été commité et poussé sur la branche de travail, donner le bloc Mac de **préproduction** (récupérer la branche et la tester), demander l'accord de fusion dans `main` **par un bouton** (question à choix, « Fusionner » / « Pas encore »), jamais au détour d'un paragraphe ; puis, une fois fusionné : **le VPS se déploie seul** en 5 minutes environ (`deploy/auto/`, minuteur `amend-maj` ; clients construits par GitHub Actions, flux `livraison`, depuis le 10/11/2026 ; v1 puis v2, redémarrage si un `.env` a changé) ; Claude vérifie la mise en ligne lui-même (`version` de `https://app.amend.ink/api/config` = commit de `main`, quand la fusion touche `v2/` ; une fusion qui ne touche que la documentation ne reconstruit rien, depuis le 10/11/2026) et le dit. Rien à faire pour Sylvain ; en secours seulement, `./deploy/deployer.sh` depuis le Mac. Toute nouvelle étape à faire sur le VPS s'ajoute à ces scripts plutôt qu'à un bloc séparé (Sylvain, 09/11/2026).
 10. Peu d'emojis dans les messages.
 11. **Regarder d'abord Docs.** Avant tout développement (interface, comportement de l'éditeur, téléphone compris), regarder comment procède Docs, l'éditeur de l'État français (La Suite numérique, https://github.com/suitenumerique/docs, construit lui aussi sur BlockNote), dans son code ou à l'usage, et dire ce qu'on a trouvé avant de proposer. On s'en écarte seulement sur décision de Sylvain, notée dans `docs/journal-decisions.md`.
+12. **On ne touche plus à la v1** (Sylvain, 20/12/2026, redit le 27/12/2026) : aucun développement, correctif, texte ni réglage dans `client/`, `server/`, `shared/`, ni sur ce qu'elle sert (`www.amend.ink`), même pour un défaut trouvé par un audit. Elle reste en ligne telle quelle jusqu'à la bascule. Ne plus proposer de lot qui la concerne ; tout le travail porte sur la v2.
 
 ## Dépôt et environnements
 
@@ -90,7 +91,7 @@ Le propriétaire du projet est Sylvain Grisot (sylvain.grisot@dixit.net). On tra
 - Tests ponctuels, sans régularité fixe, lancés sur le signal de Sylvain (jamais seuls, jamais pendant une fusion) : la **recette multi-navigateurs** (Chromium, WebKit, Firefox ; formats L, M, S ; `docs/v2-tests/procedure-campagne.md`, workflow `v2-campagne.yml`) et la **revue de code** (audit par une autre IA, `docs/v2-audits/`).
 - Connexion par lien magique (pas d'OIDC). Développement et essais dans l'environnement en nuage de Claude (Valkey, PostgreSQL) ; pas de préproduction sur le Mac.
 - Commandes de la v2 (dans `v2/`, Node 24 : `export PATH=/opt/node24/bin:$PATH`) : `npm run lint`, `npm run format:check`, `npm test` avant tout commit qui touche `v2/` ; `npm run test:pile` (pile complète, Chromium) et `npm run mesurer` aux étapes ; `npm run dev` pour lancer. Voir `v2/LISEZMOI.md`. Audit partiel avant fusion : `node tools/audit-ia.mjs --modele=glm-5.3 [--depuis=<commit>]` (depuis la racine ; clé injectée par le proxy pour `api.scaleway.ai`) ; avis et réponse dans `docs/v2-revues/`.
-- La v1 reste en production sous ses propres règles jusqu'à la bascule.
+- La v1 reste en production telle quelle jusqu'à la bascule : on n'y touche plus (règle permanente 12).
 
 ## Pièges techniques déjà rencontrés
 
