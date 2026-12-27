@@ -14,6 +14,8 @@ import { creerCourrier } from '../../adaptateurs/courrier/index.js'
 let comptes, commentaires, serveur, base
 const courrier = creerCourrier({ expediteur: 'amend.ink <x@y.fr>' })
 const effaces = []
+/** Vrai : l'effacement dans y/hub échoue. */
+let effacementEchoue = false
 const corbeille = []
 const restaures = []
 const copies = []
@@ -40,7 +42,10 @@ before(async () => {
       commentaires,
       courrier,
       collaboration: {
-        supprimerDocument: async (id) => effaces.push(id),
+        supprimerDocument: async (id) => {
+          if (effacementEchoue) throw Object.assign(new Error('y/hub : 503'), { code: 'collaboration-indisponible' })
+          effaces.push(id)
+        },
         mettreALaCorbeille: async (id) => corbeille.push(id),
         restaurer: async (id) => restaures.push(id),
         copierTexte: async (source, cible, pour) => {
@@ -676,6 +681,25 @@ test('corbeille : purge après 30 jours ; un dossier dont le seul document est �
   assert.ok(effaces.includes(doc.id))
 })
 
+test('corbeille : si y/hub n’efface pas le texte, le document y reste, et la purge suivante réessaie (27/12/2026)', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  const paule = await personne('Paule')
+  const { json: doc } = await appel('POST', '/api/documents', { cookie: paule.cookie, corps: {} })
+  await appel('DELETE', `/api/documents/${doc.id}`, { cookie: paule.cookie })
+  effacementEchoue = true
+  try {
+    const r = await appel('DELETE', `/api/corbeille/${doc.id}`, { cookie: paule.cookie })
+    assert.deepEqual([r.statut, r.json.code], [502, 'collaboration-indisponible'])
+    await serveur.purgerCorbeille(Date.now() + 31 * 24 * 3600 * 1000)
+    assert.ok(await comptes.document(doc.id), 'toujours à la corbeille')
+  } finally {
+    effacementEchoue = false
+  }
+  await serveur.purgerCorbeille(Date.now() + 31 * 24 * 3600 * 1000)
+  assert.equal(await comptes.document(doc.id), null)
+  assert.ok(effaces.includes(doc.id))
+})
+
 test('dupliquer (comme Docs) : qui lit ; « (copie) » ; à côté de l’original si l’on peut y écrire ; un échec ne laisse rien', async () => {
   const paule = await personne('Paule')
   const luc = await personne('Luc')
@@ -733,6 +757,18 @@ test('liens de connexion limités par adresse', async () => {
   const statuts = []
   for (let i = 0; i < 7; i++) statuts.push((await appel('POST', '/api/connexion', { corps: { courriel: a } })).statut)
   assert.deepEqual(statuts.slice(-2), [429, 429])
+})
+
+test('liens de connexion : des demandes simultanées ne passent pas ensemble la limite (27/12/2026)', async () => {
+  const a = adresse('impatiente')
+  await comptes.personneOuNouvelle(a)
+  const r = await Promise.all(
+    Array.from({ length: 9 }, () => appel('POST', '/api/connexion', { corps: { courriel: a } })),
+  )
+  const partis = r.filter((x) => x.statut === 200).length
+  // Un lien déjà en base et dont la demande finit compte un instant deux fois : jamais plus de cinq, parfois moins.
+  assert.ok(partis >= 1 && partis <= 5, String(partis))
+  assert.equal(r.filter((x) => x.statut === 429).length, 9 - partis)
 })
 
 test('origine : une requête qui modifie et vient d’ailleurs est refusée', async () => {

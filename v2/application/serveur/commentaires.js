@@ -151,11 +151,7 @@ export function creerCommentaires({ personneDe, roleSur, depot, json, lireCorps,
         r = ancreCommentaire(await collaboration.lireTexte(docId), { debut, fin, citation, fil })
         if (r.code === 'ok') await collaboration.ecrireTexte(docId, r.mise, p.id)
       } catch (err) {
-        if (err.code === 'collaboration-indisponible' || err.name === 'TimeoutError' || err.name === 'TypeError') {
-          // Une TypeError est peut-être un défaut de notre code : elle laisse une trace (sans le contenu du document).
-          if (err.name === 'TypeError') console.error(`[commentaires] ancre du fil ${fil} dans ${docId} :`, err)
-          return (json(res, 503, { code: 'collaboration-indisponible' }), true)
-        }
+        if (err.code === 'collaboration-indisponible') return (json(res, 503, { code: err.code }), true)
         throw err
       }
       if (r.code === 'ancre-invalide') return (json(res, 400, { code: r.code }), true)

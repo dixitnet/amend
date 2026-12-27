@@ -30,7 +30,8 @@ const blocknote = async () => (adaptateur ??= await import('../../adaptateurs/bl
 
 /** @param {any} ctx  les aides et dépendances de `creerComptes` */
 export function creerDocuments(ctx) {
-  const { comptes, collaboration, lireCorps, t, ok, err, revoir, roleSur, effacer, equipeVisee } = ctx
+  const { comptes, collaboration, lireCorps, t, ok, err, revoir, roleSur, effacer, effacerDeLaCorbeille, equipeVisee } =
+    ctx
 
   /** Les routes `/api/corbeille…` ; `p` est connecté. */
   async function corbeille(req, res, p, segments) {
@@ -55,7 +56,16 @@ export function creerDocuments(ctx) {
     const { caps: capsCorbeille } = await roleSur(v.id, p.id, { corbeille: true })
     if (!doc || !dansLaCorbeille(doc.supprimeLe) || !capsCorbeille.includes('supprimer'))
       return err(res, 404, 'document-introuvable')
-    if (methode === 'DELETE') return (await effacer(v.id), ok(res))
+    if (methode === 'DELETE') {
+      try {
+        await effacerDeLaCorbeille(v.id)
+      } catch (e) {
+        if (e.code !== 'collaboration-indisponible') throw e
+        console.error(`[serveur] effacement dans y/hub de ${v.id} :`, e)
+        return err(res, 502, 'collaboration-indisponible')
+      }
+      return ok(res)
+    }
     if (methode !== 'POST') return err(res, 405, 'methode-refusee')
     // y/hub d'abord : s'il échoue, le document reste dans la corbeille, entier.
     if (collaboration)

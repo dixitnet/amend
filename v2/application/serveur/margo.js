@@ -3,7 +3,8 @@
 // le modèle lit, cherche, propose des corrections et commente, avec quatre
 // outils ; tout ce qu'il écrit devient une suggestion signée « margo » dans la
 // branche des suggestions (y/hub), ou un fil de commentaires ancré dans le
-// texte. Rien n'est écrit directement dans le texte. La conversation n'est pas
+// texte. Rien n'est écrit directement dans le texte, sauf la structure (un
+// paragraphe vide) d'un document jamais rempli (Sylvain, 15/12/2026). La conversation n'est pas
 // gardée ici : le navigateur renvoie les échanges précédents à chaque demande.
 //
 //   POST /api/documents/:doc/margo   { demande, corriger?, historique?, selection? }
@@ -266,6 +267,9 @@ export function creerMargo({
         return (json(res, 503, { code: 'collaboration-indisponible' }), true)
       }
       const portee = porteeDeLaSelection(corps.selection, etat.blocs)
+      // Une sélection qui n'est plus dans le texte : le dire, plutôt que de répondre sur tout (27/12/2026).
+      if (corps.selection && portee.type !== 'selection')
+        return (json(res, 409, { code: 'selection-introuvable' }), true)
       if (corriger && portee.type !== 'selection') return (json(res, 400, { code: 'selection-absente' }), true)
 
       res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' })
@@ -297,11 +301,12 @@ export function creerMargo({
         signesSelection,
       })
       const bilan = { corrections: 0, commentaires: 0, refus: 0 }
-      // Le premier message compte aussi : échanges précédents compris (A2).
+      // Le premier message compte aussi : échanges précédents compris (A2), sélection comprise, comptée là
+      // seulement (audit du 27/12/2026 : elle l'était deux fois).
       const compte = {
         etapes: 0,
         signesDemande: signes(premier),
-        signesLus: signesSelection,
+        signesLus: 0,
         entree: 0,
         sortie: 0,
         cacheLu: 0,
@@ -342,11 +347,20 @@ export function creerMargo({
           }
           const resultats = []
           let ecrituresAcceptees = null
+          let permis = true
           for (const appel of tour.appels) {
+            // La réponse peut durer plusieurs minutes : l'accès a pu être retiré entre-temps (27/12/2026).
+            const roleActuel = await roleSur(docId, p.id)
+            permis = Boolean(roleActuel) && capacites(roleActuel).includes('utiliserMargo')
+            if (!permis) break
             envoyer({ type: 'etape', outil: SCHEMAS[appel.nom] ? appel.nom : 'inconnu' })
             const r = await outils.executer(appel.nom, appel.entree)
             if (r.ecriture) ecrituresAcceptees = (ecrituresAcceptees ?? false) || r.acceptee
             resultats.push({ id: appel.id, contenu: r.contenu, erreur: r.erreur === true })
+          }
+          if (!permis) {
+            arret = 'acces-retire'
+            break
           }
           entree = { resultats }
           if (ecrituresAcceptees !== null) {
@@ -527,6 +541,8 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
       return parametres('chercher')
     const { blocs } = await lireEtat(collaboration, docId, auteur)
     const parties = []
+    // Tout ce que la recherche rend tient dans la borne d'une lecture (audit du 27/12/2026).
+    let total = 0
     for (const t of textes.slice(0, 20)) {
       const motif = normaliser(t).toLocaleLowerCase('fr')
       const trouves = motif
@@ -539,9 +555,20 @@ export function creerOutils({ docId, collaboration, depot, prevenirFils, bilan, 
             )
             .slice(0, RECHERCHE_MAX)
         : []
-      for (const b of trouves) compte.signesLus += signesMontres(b)
-      parties.push(`« ${t} » :\n${trouves.length ? texteNumerote(trouves.map(pourMargo)) : consigne('outils.aucun')}`)
+      const montres = []
+      for (const b of trouves) {
+        if (total && total + signesMontres(b) > LECTURE_MAX_SIGNES) break
+        montres.push(b)
+        total += signesMontres(b)
+      }
+      if (montres.length || !trouves.length)
+        parties.push(`« ${t} » :\n${montres.length ? texteNumerote(montres.map(pourMargo)) : consigne('outils.aucun')}`)
+      if (montres.length < trouves.length) {
+        parties.push(consigne('outils.rechercheCoupee', { texte: t }))
+        break
+      }
     }
+    compte.signesLus += total
     return { contenu: parties.join('\n\n') }
   }
 

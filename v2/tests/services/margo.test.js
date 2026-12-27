@@ -606,6 +606,43 @@ t3('refus en série : avertie au cinquième, arrêtée au dixième sur un bilan 
   assert.equal(entrees.length, 11, 'un dernier tour pour le bilan, puis plus rien')
 })
 
+t3('accès retiré pendant la réponse : Margo s’arrête avant l’outil suivant (27/12/2026)', async () => {
+  const doc = await nouveauDocument(LIVRE)
+  await comptes.donnerAcces(doc, cookies.Carla.id, 'editeur')
+  const lire = { appels: [{ id: 'x', nom: 'lire', entree: { de: 1, a: 3 } }] }
+  let tours = 0
+  scenario = [
+    () => (tours++, lire),
+    async () => (tours++, await comptes.donnerAcces(doc, cookies.Carla.id, 'lecteur'), lire),
+    () => (tours++, lire),
+  ]
+  const r = await demander(doc, 'Carla', { demande: 'Lis' })
+  assert.equal(fin(r.evenements).arret, 'acces-retire')
+  assert.equal(tours, 2)
+  assert.equal(r.evenements.filter((e) => e.type === 'etape').length, 1)
+})
+
+t3('sélection qui n’est plus dans le texte : refusée, jamais étendue à tout le texte (27/12/2026)', async () => {
+  const doc = await nouveauDocument(LIVRE)
+  const r = await demander(doc, 'Paule', { demande: 'Qu’en penses-tu ?', selection: { de: 'parti', a: 'parti' } })
+  assert.deepEqual(r, { statut: 409, code: 'selection-introuvable' })
+})
+
+t3('chercher : ce qui est rendu tient dans la borne d’une lecture, et la coupure est dite (27/12/2026)', async () => {
+  const long = 'mot '.repeat(4000).trim()
+  const doc = await nouveauDocument(
+    Array.from({ length: 5 }, (_, i) => ({ id: `l${i}`, type: 'paragraph', content: long })),
+  )
+  let lu = ''
+  scenario = [
+    () => ({ appels: [{ id: 'x', nom: 'chercher', entree: { textes: ['mot', 'mo'] } }] }),
+    (e) => ((lu = e.resultats[0].contenu), { texte: 'Fini.' }),
+  ]
+  await demander(doc, 'Paule', { demande: 'Cherche' })
+  assert.ok(lu.length < 41_000, String(lu.length))
+  assert.match(lu, /recherche arrêtée à « mot »/)
+})
+
 t3('le modèle choisi au back-office s’impose à celui de l’environnement', async (t) => {
   const sql = postgres(POSTGRES, { max: 1, onnotice: () => {} })
   t.after(async () => {
