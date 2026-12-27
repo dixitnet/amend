@@ -150,10 +150,10 @@ export function blocsPourMarkdown(blocs) {
   ]
 }
 
-/** Un contenu en ligne, liens compris, avec un style de plus. */
 /** Le niveau d'un titre, écrit tel quel dans la source Typst : un entier de 1 à 6, sinon 1 (27/12/2026). */
 const niveauDeTitre = (b) => ([1, 2, 3, 4, 5, 6].includes(b.props?.level) ? b.props.level : 1)
 
+/** Un contenu en ligne, liens compris, avec un style de plus. */
 const avecStyle = (contenu, style) =>
   (contenu ?? []).map((c) =>
     c.type === 'text'
