@@ -125,6 +125,12 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     }
     recharger()
   }
+  // La saisie d'un nom : un refus remonte à la fenêtre, qui le dit et garde le texte tapé (audit complet du
+  // 27/12/2026 ; `agir`, qui l'avale, la fermait).
+  const nommer = (f) => async (nom) => {
+    await f(nom)
+    recharger()
+  }
   const titreDe = (d) => d.titre || t('documents.sansTitre')
   // L'arbre par titre ; la recherche par date de modification (Sylvain, 12/11/2026).
   const trier = (liste) => trierDocuments(liste, 'titre', t.langue)
@@ -169,7 +175,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     demanderNom({
       titre: t('documents.nouveauDossier'),
       libelle: t('documents.nomDuDossier'),
-      valider: (nom) => agir(() => envoyerJson('POST', '/api/dossiers', { nom, parent, equipe }))(),
+      valider: nommer((nom) => envoyerJson('POST', '/api/dossiers', { nom, parent, equipe })),
     })
   // « Nouvelle note » (Sylvain, 12/11/2026) : un document daté du jour
   // (AAAA-MM-JJ) dans le dossier « Notes » de Mes documents, créé s'il manque.
@@ -199,7 +205,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     demanderNom({
       titre: t('documents.nouvelleEquipe'),
       libelle: t('documents.nomEquipe'),
-      valider: (nom) => agir(() => envoyerJson('POST', '/api/equipes', { nom }))(),
+      valider: nommer((nom) => envoyerJson('POST', '/api/equipes', { nom })),
     })
   // « Nouveau » du haut du volet : le document ou le dossier se crée à la racine de Mes documents, quel que
   // soit le document ouvert (Sylvain, 01/12/2026 ; comme le « Nouveau doc » de Docs) ; ailleurs, par le menu
@@ -275,7 +281,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
                   titre: t('documents.renommer'),
                   libelle: t('document.nomDuDocument'),
                   valeur: d.titre ?? '',
-                  valider: (titre) => agir(() => envoyerJson('PUT', `/api/documents/${id}/titre`, { titre }))(),
+                  valider: nommer((titre) => envoyerJson('PUT', `/api/documents/${id}/titre`, { titre })),
                 }),
             },
           ]
@@ -401,7 +407,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
             titre: t('documents.renommer'),
             libelle: t('documents.nomDuDossier'),
             valeur: x.nom,
-            valider: (nom) => agir(() => envoyerJson('PUT', `/api/dossiers/${x.id}`, { nom }))(),
+            valider: nommer((nom) => envoyerJson('PUT', `/api/dossiers/${x.id}`, { nom })),
           }),
       },
       {
@@ -495,7 +501,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
                   titre: t('documents.renommerEquipe'),
                   libelle: t('documents.nomEquipe'),
                   valeur: v.equipe.nom,
-                  valider: (nom) => agir(() => envoyerJson('PUT', base, { nom }))(),
+                  valider: nommer((nom) => envoyerJson('PUT', base, { nom })),
                 }),
             },
             {
@@ -711,7 +717,7 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
         surFermer={() => setPartageDe(null)}
         libelleFermer={t('interface.fermer')}
       >
-        {partageDe ? <Partage docId={partageDe} /> : null}
+        {partageDe ? <Partage docId={partageDe} surFermer={() => setPartageDe(null)} /> : null}
       </Fenetre>
     </>
   )

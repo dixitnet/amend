@@ -710,3 +710,37 @@ test('format S : aucun champ de saisie sous 16 px, pour que Safari sur iPhone n�
   assert.equal(vus.length, 6)
   await p.context().close()
 })
+
+test('format S (27/12/2026) : le titre du document est un titre de page, tronqué sur une ligne ; toucher un appel de note n’ouvre pas le clavier', async () => {
+  const doc = docTest('s-note')
+  const l = await ouvrirSur(nav, pile.url, 'Quentin', doc)
+  await l.click('.bn-editor')
+  await l.keyboard.type('La ville')
+  await l.keyboard.type('/note')
+  await l.waitForSelector('.bn-suggestion-menu-item')
+  await l.keyboard.press('Enter')
+  await l.getByRole('dialog').getByRole('textbox', { name: 'Texte de la note' }).fill('Voir Dupont.')
+  await l.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
+  await attendre(500)
+  await l.context().close()
+  const p = await ouvrir('Paule', doc)
+  await attendreTexte(p, 'La ville')
+  const h1 = p.getByRole('heading', { level: 1 }).first()
+  await h1.waitFor()
+  const style = await h1.evaluate((h) => {
+    const s = h.querySelector('span')
+    s.textContent = 'Un titre très long '.repeat(10)
+    const c = getComputedStyle(s)
+    return {
+      graisse: c.fontWeight,
+      lignes: Math.round(s.getBoundingClientRect().height / parseFloat(c.lineHeight)),
+      tronque: s.scrollWidth > s.clientWidth,
+      page: document.documentElement.scrollWidth <= innerWidth,
+    }
+  })
+  assert.deepEqual(style, { graisse: '400', lignes: 1, tronque: true, page: true })
+  await p.locator('.bn-editor [data-amend-note]').tap()
+  await attendre(400)
+  assert.equal(await modifiable(p), false, 'le texte ne passe pas en modification')
+  await p.context().close()
+})

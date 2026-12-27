@@ -97,7 +97,7 @@ test('invitation en attente : « Renvoyer » envoie un nouveau courrier avec un 
   await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor()
   const premier = await lienPour(adresse)
   // Dans le menu de la ligne, comme dans Docs (Sylvain, 14/12/2026).
-  await p.getByRole('button', { name: `Invitation de ${adresse}` }).click()
+  await p.getByRole('button', { name: new RegExp(`^\\S+, invitation de ${adresse}$`) }).click()
   await p.getByRole('menuitem', { name: 'Renvoyer l’invitation' }).click()
   await p.getByText(`Invitation renvoyée à ${adresse}.`).waitFor()
   for (const t0 = Date.now(); Date.now() - t0 < 8000 && (await lienPour(adresse)) === premier; await attendre(200));
@@ -114,12 +114,12 @@ test('fenêtre de partage (14/12/2026) : « Annuler l’invitation » au bas du 
   await p.getByRole('button', { name: 'Inviter' }).click()
   await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor()
   await p.getByText('Invitations en attente').waitFor()
-  await p.getByRole('button', { name: `Invitation de ${adresse}` }).click()
+  await p.getByRole('button', { name: new RegExp(`^\\S+, invitation de ${adresse}$`) }).click()
   await p.getByRole('menuitem', { name: 'Annuler l’invitation' }).waitFor()
   const options = await p.getByRole('menuitem').allInnerTexts()
   assert.equal(options.at(-1).trim(), 'Annuler l’invitation', 'dernière option du menu')
   await p.getByRole('menuitem', { name: 'Annuler l’invitation' }).click()
-  await p.getByRole('button', { name: `Invitation de ${adresse}` }).waitFor({ state: 'detached' })
+  await p.getByRole('button', { name: new RegExp(`^\\S+, invitation de ${adresse}$`) }).waitFor({ state: 'detached' })
   assert.equal(await p.getByText('Invitations en attente').count(), 0, 'le groupe disparaît')
   await p.getByRole('button', { name: 'Copier le lien' }).waitFor()
   await p.getByRole('button', { name: 'OK', exact: true }).click()
@@ -410,5 +410,66 @@ test('« Nouvelle note » : un document daté du jour dans le dossier « Notes �
     assert.equal(d.titre, dateDuJour(), 'titré de la date du jour')
     assert.equal(d.dossier, notes[0].id, 'rangé dans « Notes »')
   }
+  await p.context().close()
+})
+
+test('partage (27/12/2026) : un double envoi n’invite qu’une fois ; le menu d’une personne dit son rôle', async () => {
+  const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-double-${Date.now().toString(36)}`)
+  await nouveauDocument(p)
+  await partager(p)
+  let envois = 0
+  await p.route('**/acces', async (route) => {
+    if (route.request().method() === 'POST') {
+      envois++
+      await attendre(500)
+    }
+    await route.continue()
+  })
+  const adresse = `double-${randomUUID().slice(0, 8)}@exemple.fr`
+  const champ = p.getByLabel('Adresse de courriel')
+  await champ.fill(adresse)
+  await champ.evaluate((c) => (c.form.requestSubmit(), c.form.requestSubmit()))
+  await attendre(100)
+  await champ.evaluate((c) => c.form.requestSubmit())
+  await p.getByText(`Invitation envoyée à ${adresse}.`).waitFor()
+  assert.equal(envois, 1)
+  await p.getByRole('button', { name: /^propriétaire, rôle de Paule/ }).waitFor()
+  await p.context().close()
+})
+
+test('un nom refusé garde la fenêtre et le texte tapé ; une déconnexion refusée se dit, sans recharger (27/12/2026)', async () => {
+  const p = await ouvrirSur(nav, pile.url, 'Paule', `t5-refus-${Date.now().toString(36)}`)
+  await nouveauDocument(p)
+  await p.getByRole('tab', { name: 'Documents' }).click()
+  await p.getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await p.getByRole('menuitem', { name: 'Nouveau dossier' }).click()
+  const nom = p.getByRole('dialog').getByRole('textbox')
+  await nom.fill('x'.repeat(200))
+  await p.getByRole('button', { name: 'Valider' }).click()
+  await p.locator('.mantine-Notification-root').first().waitFor()
+  await attendre(400)
+  assert.equal(await nom.inputValue(), 'x'.repeat(200))
+  await nom.fill('Court')
+  await p.getByRole('button', { name: 'Valider' }).click()
+  await p.getByRole('dialog').waitFor({ state: 'detached' })
+
+  await p.evaluate(() => {
+    window.__memePage = true
+    sessionStorage.setItem('amend2.margo.x.y', '[]')
+  })
+  const sortir = async () => {
+    await p.getByRole('button', { name: 'Compte', exact: false }).first().click()
+    await p.getByRole('menuitem', { name: 'Se déconnecter' }).click()
+  }
+  const messages = await p.locator('.mantine-Notification-root').count()
+  await p.route('**/api/deconnexion', (route) => route.fulfill({ status: 500, json: { code: 'erreur-interne' } }))
+  await sortir()
+  await p.waitForFunction((n) => document.querySelectorAll('.mantine-Notification-root').length > n, messages)
+  await attendre(500)
+  assert.equal(await p.evaluate(() => window.__memePage), true, 'la page n’est pas rechargée')
+  await p.unroute('**/api/deconnexion')
+  await sortir()
+  await p.waitForSelector('input[name=nom]')
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('amend2.margo.x.y')), null, 'fils de Margo effacés')
   await p.context().close()
 })

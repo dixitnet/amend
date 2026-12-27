@@ -10,6 +10,7 @@ import {
   blancsDuBloc,
   retraitsDuStyle,
   STYLES_MESURES,
+  SIGNES_DE_SEPARATEUR,
 } from '../../domaine/index.js'
 import { messageErreur } from '../../i18n/index.js'
 import { t } from './commun.js'
@@ -317,7 +318,8 @@ export function planDePage(modele, vue) {
       ...retraitsDuStyle(nom, texte.alinea),
     })
     blanc(b.apres)
-    apresTitre = mesure
+    // Comme le PDF : l'alinéa ne manque qu'après un titre 1, ou un titre 2 qui ouvre une page.
+    apresTitre = nom === 'titre1' || (nom === 'titre2' && ouvre)
   }
   const ouvre1 = modele.chapitre.debut !== 'continuer'
   const ouvre2 = modele.ouverture2.debut !== 'continuer'
@@ -332,8 +334,8 @@ export function planDePage(modele, vue) {
     if (!ouvre1) p(TEXTES.d())
     bloc('titre1', t('modeles.apercu.titre1'), ouvre1)
     // Un titre 2 qui ouvre une page à son tour : la page suivante commence ici.
-    if (ouvre1 && ouvre2) blocs.push({ sorte: 'saut', texte: t('modeles.apercu.pageSuivante') })
-    else p(TEXTES.a())
+    if (!ouvre1 || !ouvre2) p(TEXTES.a())
+    if (ouvre2) blocs.push({ sorte: 'saut', texte: t('modeles.apercu.pageSuivante') })
     bloc('titre2', t('modeles.apercu.titre2'), ouvre2)
     for (const cle of ['b', 'c', 'a', 'd', 'b']) p(TEXTES[cle]())
   } else {
@@ -346,7 +348,7 @@ export function planDePage(modele, vue) {
     p(TEXTES.d())
     bloc('titre5', t('modeles.apercu.titre5'))
     p(TEXTES.c())
-    blocs.push({ sorte: 'signe', texte: SIGNES[modele.separateur] ?? '' })
+    blocs.push({ sorte: 'signe', texte: SIGNES_DE_SEPARATEUR[modele.separateur] ?? '' })
     p(TEXTES.b())
     blocs.push({ sorte: 'image', lignes: 3, texte: t('modeles.apercu.image') })
     bloc('legende', t('modeles.apercu.legende'))
@@ -386,7 +388,6 @@ export function planDePage(modele, vue) {
   }
 }
 
-const SIGNES = { asterisme: '⁂', etoiles: '* * *', points: '• • •', trait: '—' }
 const TEXTES = {
   a: () => t('modeles.apercu.texteA'),
   b: () => t('modeles.apercu.texteB'),

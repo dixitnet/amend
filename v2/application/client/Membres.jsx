@@ -34,8 +34,8 @@ export function Membres({ vue, surChangement }) {
         personnes: (n) => t('partage.membres', { n }),
         retirer: t('partage.retirer'),
         annuler: t('partage.annuler'),
-        roleDe: (nom) => t('partage.roleDe', { nom }),
-        optionsInvitation: (courriel) => t('partage.optionsInvitation', { courriel }),
+        roleDe: (nom, role) => t('partage.roleDe', { nom, role }),
+        optionsInvitation: (courriel, role) => t('partage.optionsInvitation', { courriel, role }),
       }}
       roles={options(vue.rolesDonnables)}
       acces={vue.membres.map((m) => ({

@@ -8,12 +8,14 @@ import { t, envoyerJson } from './commun.js'
  * l'aperçu du serveur, groupé, puis la confirmation par l'adresse. */
 export function SupprimerCompte() {
   const [plan, setPlan] = useState(null)
+  const [erreur, setErreur] = useState(null)
   useEffect(() => {
     envoyerJson('GET', '/api/moi/suppression')
       .then(setPlan)
-      .catch((e) => montrerMessage(messageErreur(t, e.code || 'reseau'), { erreur: true }))
+      // L'écran dit l'erreur au lieu de rester sur « Chargement… » (audit complet du 27/12/2026).
+      .catch((e) => setErreur(e.code || 'reseau'))
   }, [])
-  if (!plan) return <EcranMessage texte={t('application.chargement')} />
+  if (!plan) return <EcranMessage texte={erreur ? messageErreur(t, erreur) : t('application.chargement')} />
   const liste = (xs) => new Intl.ListFormat(t.langue, { type: 'conjunction' }).format(xs)
   const titre = (d) => d.titre || t('documents.sansTitre')
   const docs = (sort) => plan.documents.filter((d) => d.sort === sort)

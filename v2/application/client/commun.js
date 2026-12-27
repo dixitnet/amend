@@ -1,9 +1,17 @@
 // Ce que tous les écrans partagent : le traducteur (initialisé une seule fois, avant
 // tout rendu), les appels JSON, les noms traduits et le compte du bandeau.
-import { creerTraducteur, choisirLangue, libelleDuRole, libelleDuRoleEquipe, LANGUE_PSEUDO } from '../../i18n/index.js'
+import {
+  creerTraducteur,
+  choisirLangue,
+  libelleDuRole,
+  libelleDuRoleEquipe,
+  messageErreur,
+  LANGUE_PSEUDO,
+} from '../../i18n/index.js'
 import { AUTEUR_MARGO, AUTEUR_CLAUDE } from '../../domaine/index.js'
-import { couleurAuteur, COULEUR_AGENTS } from '../../design/index.js'
+import { couleurAuteur, COULEUR_AGENTS, montrerMessage } from '../../design/index.js'
 import { nomsDe, appel } from './commentaires.js'
+import { oublierFils } from './margo.js'
 
 // La langue : celle demandée dans l'adresse (?langue=fr|en|pseudo, pour les
 // essais et les captures), sinon celle du navigateur.
@@ -60,9 +68,17 @@ export function copierLienDuDocument(docId) {
     .catch(() => ({ copie: false, lien }))
 }
 
-/** Se déconnecter : la session est fermée côté serveur, la page repart de zéro. */
+/** Se déconnecter : la session est fermée côté serveur, les échanges avec Margo gardés dans l'onglet sont
+ * effacés et la page repart de zéro. Un échec se dit, sans recharger : la page reviendrait connectée, sans un
+ * mot, et la session resterait ouverte (audit complet du 27/12/2026). */
 async function seDeconnecter() {
-  await envoyerJson('POST', '/api/deconnexion').catch(() => {})
+  try {
+    await envoyerJson('POST', '/api/deconnexion')
+  } catch (e) {
+    montrerMessage(messageErreur(t, e.code || 'reseau'), { erreur: true })
+    return
+  }
+  oublierFils()
   location.reload()
 }
 

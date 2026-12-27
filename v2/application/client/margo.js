@@ -6,23 +6,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { rechargerSiSessionExpiree } from './commentaires.js'
 
-const cleDuFil = (docId) => `amend2.margo.${docId}`
+// Un fil par personne et par document : après une session expirée, une autre personne peut se connecter dans le
+// même onglet, sans lire ces échanges (audit complet du 27/12/2026).
+const PREFIXE_FIL = 'amend2.margo.'
+const cleDuFil = (docId, personne) => `${PREFIXE_FIL}${personne}.${docId}`
 /** Échanges renvoyés au serveur, au plus (les plus récents). */
 const HISTORIQUE_MAX = 40
 
-function chargerFil(docId) {
+function chargerFil(docId, personne) {
   try {
-    const v = JSON.parse(sessionStorage.getItem(cleDuFil(docId)) ?? '[]')
+    const v = JSON.parse(sessionStorage.getItem(cleDuFil(docId, personne)) ?? '[]')
     return Array.isArray(v) ? v : []
   } catch {
     return []
   }
 }
-function garderFil(docId, fil) {
+function garderFil(docId, personne, fil) {
   try {
-    sessionStorage.setItem(cleDuFil(docId), JSON.stringify(fil))
+    sessionStorage.setItem(cleDuFil(docId, personne), JSON.stringify(fil))
   } catch {
     // Stockage plein ou refusé : le fil vit le temps de la page.
+  }
+}
+/** Efface les fils gardés dans cet onglet : à la déconnexion (ordinateur partagé). */
+export function oublierFils() {
+  try {
+    for (const cle of Object.keys(sessionStorage)) if (cle.startsWith(PREFIXE_FIL)) sessionStorage.removeItem(cle)
+  } catch {
+    // Stockage refusé : rien n'y est gardé.
   }
 }
 
@@ -44,7 +55,7 @@ async function demanderMargo(docId, corps, surEvenement, signal) {
       signal,
     })
   } catch (cause) {
-    throw Object.assign(new Error('reseau', { cause }), { code: signal?.aborted ? 'annulee' : 'reseau' })
+    throw Object.assign(new Error('reseau', { cause }), { code: 'reseau' })
   }
   if (!r.ok) {
     // Session expirée pendant la demande : la page se recharge, comme pour tout autre geste.
@@ -85,12 +96,12 @@ async function demanderMargo(docId, corps, surEvenement, signal) {
  * Un message du fil : `{ cle, auteur: 'personne' | 'margo', texte, corriger?,
  * blocs?: { [n]: id }, bilan?: { corrections, commentaires, refus, arret } }`.
  */
-export function useMargo(docId) {
-  const [fil, setFil] = useState(() => chargerFil(docId))
+export function useMargo(docId, personne) {
+  const [fil, setFil] = useState(() => chargerFil(docId, personne))
   const [enCours, setEnCours] = useState(null)
   const [erreur, setErreur] = useState(null)
   const abandon = useRef(null)
-  useEffect(() => garderFil(docId, fil), [docId, fil])
+  useEffect(() => garderFil(docId, personne, fil), [docId, personne, fil])
   useEffect(() => () => abandon.current?.abort(), [])
 
   const demander = useCallback(
@@ -130,7 +141,9 @@ export function useMargo(docId) {
           controleur.signal,
         )
       } catch (e) {
-        if (e.code !== 'annulee') setErreur(e.code || 'reseau')
+        // Abandonnée (« Nouvelle conversation », page quittée) : ce n'est pas une erreur. La lecture du flux lève
+        // alors l'erreur du navigateur, dont le code est un nombre : on regarde l'abandon, pas le code.
+        if (!controleur.signal.aborted) setErreur(e.code || 'reseau')
       } finally {
         abandon.current = null
         setEnCours(null)
