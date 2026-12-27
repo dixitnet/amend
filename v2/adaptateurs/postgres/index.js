@@ -137,7 +137,12 @@ export async function ouvrirCommentaires(url) {
       })
     },
     async modifierCommentaire(id, corps, metadonnees = null) {
-      await sql`update amend.commentaires set corps = ${sql.json(corps)}, metadonnees = ${metadonnees === null ? null : sql.json(metadonnees)}, modifie_le = now() where id = ${id}`
+      // Le fil prend la date du commentaire, comme à l'ajout et à la suppression (audit du 27/12/2026).
+      await sql.begin(async (t) => {
+        const [c] =
+          await t`update amend.commentaires set corps = ${t.json(corps)}, metadonnees = ${metadonnees === null ? null : t.json(metadonnees)}, modifie_le = now() where id = ${id} returning fil`
+        if (c) await t`update amend.fils set modifie_le = now() where id = ${c.fil}`
+      })
     },
     /** Supprime un commentaire ; le fil part avec son dernier commentaire (comme BlockNote). Le fil est
      * verrouillé d'abord : deux suppressions simultanées des deux derniers commentaires passent l'une

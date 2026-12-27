@@ -80,3 +80,18 @@ test('les fils ancrés d’un document : toute marque de commentaire, orpheline 
   const doc = { descendants: (f) => noeuds.forEach((n) => f(n)) }
   assert.deepEqual([...filsAncres(doc)].sort(), ['a', 'b'])
 })
+
+test('fils : une réponse partie avant une autre et arrivée après elle est écartée (audit complet du 27/12/2026)', async () => {
+  const reponses = []
+  const m = new MagasinFils(
+    { lister: () => new Promise((r) => reponses.push(r)), abonner: () => () => {} },
+    ['commenter'],
+    'moi',
+    false,
+  )
+  const demandes = [m.recharger(), m.recharger()]
+  reponses[1]([fil('a'), fil('b')])
+  reponses[0]([fil('a')])
+  await Promise.all(demandes)
+  assert.deepEqual(ouverts(m), ['a', 'b'])
+})

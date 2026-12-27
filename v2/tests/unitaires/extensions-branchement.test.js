@@ -7,7 +7,12 @@ import assert from 'node:assert/strict'
 import { Schema } from 'prosemirror-model'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { extensionLimitesDuSuivi } from '../../extensions/limites-du-suivi/index.js'
-import { blocTableDesMatieres, texteEnLigne, titresDesBlocs } from '../../extensions/tableDesMatieres/index.js'
+import {
+  EVENEMENT_REGLAGE,
+  blocTableDesMatieres,
+  texteEnLigne,
+  titresDesBlocs,
+} from '../../extensions/tableDesMatieres/index.js'
 import { styleExposant } from '../../extensions/exposant/index.js'
 import { installerFauxDom } from './faux-dom.js'
 
@@ -213,6 +218,18 @@ test('table des matières : changer la profondeur met à jour le bloc, seulement
   lecteur.choix.value = '3'
   lecteur.choix.declencher('change')
   assert.deepEqual(lecteur.mises, [])
+  // En Corriger, on peut écrire, mais pas régler la table : la proposition n'aurait pas de carte (audit complet du
+  // 27/12/2026).
+  let editer = false
+  const enCorriger = rendreTable({ dictionary: { amend: { table: { reglable: () => editer } } } })
+  assert.equal(enCorriger.choix.disabled, true)
+  enCorriger.choix.value = '3'
+  enCorriger.choix.declencher('change')
+  assert.deepEqual(enCorriger.mises, [])
+  assert.equal(enCorriger.choix.value, '2')
+  editer = true
+  enCorriger.nav.declencher(EVENEMENT_REGLAGE)
+  assert.equal(enCorriger.choix.disabled, false)
 })
 
 test('table des matières : la liste suit les changements du document après un court repos, et le bloc se détache proprement', async () => {

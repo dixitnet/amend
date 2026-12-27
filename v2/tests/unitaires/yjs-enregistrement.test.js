@@ -72,6 +72,12 @@ test('enregistrement : « en panne », pour de bon, quand une transaction ne fin
   doc.get('x').insert(0, 'c')
   await attendre(5)
   assert.deepEqual(recus, ['enregistre', 'en-panne'])
+  // La modification perdue n'est en attente nulle part : les fournisseurs peuvent redevenir « verts », mais la page
+  // ne doit pas se recharger seule avant que la personne ait copié son texte (audit complet du 27/12/2026).
+  const vert = { connected: true, localUpdatesSynced: true, status: 'green' }
+  annoncer(session.contexte.fournisseur, vert)
+  annoncer(session.contexte.suggestions.fournisseur, vert)
+  assert.equal(session.toutEstEnregistre(), false, 'en panne')
   session.fermer()
 })
 

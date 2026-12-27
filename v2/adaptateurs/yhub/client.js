@@ -26,11 +26,17 @@ export function clientCollaboration({ url, jeton }) {
     `${url}/ydoc/v1/${ORGANISATION}/${encodeURIComponent(docId)}?branch=${branche}`
   const entetes = { 'x-amend-interne': jeton }
   async function appel(docId, options, branche = 'main') {
-    const r = await fetch(adresse(docId, branche), {
-      ...options,
-      headers: { ...entetes, ...options?.headers },
-      signal: AbortSignal.timeout(5000),
-    })
+    let r
+    try {
+      r = await fetch(adresse(docId, branche), {
+        ...options,
+        headers: { ...entetes, ...options?.headers },
+        signal: AbortSignal.timeout(5000),
+      })
+    } catch (e) {
+      // Réseau coupé ou délai dépassé (y/hub redémarre) : le même code qu'un refus (audit du 27/12/2026).
+      throw indisponible(`y/hub : ${e?.message ?? e}`)
+    }
     if (!r.ok) throw indisponible(`y/hub : ${r.status}`, r.status)
     try {
       return encodage.decodeAny(new Uint8Array(await r.arrayBuffer()))

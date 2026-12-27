@@ -59,8 +59,8 @@ export function creerIA({
 
   /** Un modèle est-il utilisable ici (connu, et son fournisseur configuré) ? */
   function disponible(modele) {
+    if (!Object.hasOwn(MODELES, modele)) return false
     const m = MODELES[modele]
-    if (!m) return false
     if (m.fournisseur === 'anthropic') return Boolean(cleAnthropic || anthropic)
     return Boolean(m.fournisseur === 'mistral' ? cleMistral : cleScaleway)
   }
@@ -203,13 +203,19 @@ function conversationCompatible(appeler, service, url, cle, modele, m, consigne,
           throw new Error(`${service} : ${r.status}`)
         }
         corps = await r.json()
+        // Une réponse 200 sans message, ou aux appels d'outils mal formés, n'est pas un tour vide : Margo se
+        // tairait comme si tout allait bien (audit du 27/12/2026).
+        const recu = corps?.choices?.[0]?.message
+        const demandes = recu?.tool_calls ?? []
+        if (!recu || !Array.isArray(demandes) || !demandes.every((a) => a && typeof a === 'object'))
+          throw new Error(`${service} : réponse inattendue`)
       } catch (cause) {
         // Réponse en erreur ou illisible : le tour n'a pas eu lieu (audit du 10/11/2026, A4).
         messages.splice(messages.length - ajout.length)
         throw erreur('ia-indisponible', cause)
       }
-      const choix = corps.choices?.[0] ?? {}
-      const message = choix.message ?? {}
+      const choix = corps.choices[0]
+      const { message } = choix
       // La réflexion éventuelle n'est ni lue ni renvoyée : à part chez Scaleway
       // (`reasoning_content`), en blocs `thinking` dans le contenu chez Mistral.
       const texte = texteDu(message.content)

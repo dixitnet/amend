@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BlockNoteEditor } from '@blocknote/core'
 import { YAttributionMarksExtension } from '@blocknote/core/y'
-import { suivreAuteurs, listeDesSuggestions } from '../../adaptateurs/blocknote/suggestions.js'
+import { suivreAuteurs, listeDesSuggestions, retrouverSuggestion } from '../../adaptateurs/blocknote/suggestions.js'
 import { schemaLivre } from '../../adaptateurs/blocknote/schema.js'
 
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -230,4 +230,50 @@ test('liste des suggestions : un texte ajouté et mis en forme ne fait qu’une 
     liste.map((s) => s.type),
     ['ajout'],
   )
+})
+
+test('auteurs : une réponse partie avant une autre et arrivée après elle est écartée (audit complet du 27/12/2026)', async () => {
+  const reponses = []
+  const ecouteurs = new Set()
+  const contexte = {
+    suggestions: {
+      auteurs: () => new Promise((r) => reponses.push(r)),
+      doc: { on: (_, f) => ecouteurs.add(f), off: (_, f) => ecouteurs.delete(f) },
+    },
+  }
+  const recues = []
+  const arreter = suivreAuteurs(contexte, (a) => recues.push(a), 5)
+  await attendre(30)
+  for (const f of ecouteurs) f(null, 'quelqu’un')
+  await attendre(40)
+  assert.equal(reponses.length, 2)
+  reponses[1]('récente')
+  await attendre(5)
+  reponses[0]('ancienne')
+  await attendre(5)
+  assert.deepEqual(recues, ['récente'])
+  arreter()
+})
+
+test('un geste sur une carte vise la même suggestion, jamais sa voisine (audit complet du 27/12/2026)', () => {
+  const s = (auteur, apres, debut, type = 'ajout') => ({
+    type,
+    auteur,
+    avant: '',
+    apres,
+    debut,
+    fin: debut + apres.length,
+  })
+  const chat = s('a', 'chat', 10)
+  const dort = s('b', 'dort', 20)
+  assert.equal(retrouverSuggestion([chat, dort], chat, 0), chat)
+  // « chat » vient d'être arbitrée par une autre personne : au même rang, « dort » n'est pas elle.
+  assert.equal(retrouverSuggestion([dort], chat, 0), null)
+  assert.equal(retrouverSuggestion([s('a', 'dort', 20)], chat, 0), null, 'même auteur, mais ailleurs')
+  // Elle a grandi sous la frappe : même rang, même auteur, même endroit.
+  const chaton = s('a', 'chaton', 10)
+  assert.equal(retrouverSuggestion([chaton, dort], chat, 0), chaton)
+  // Plusieurs identiques : la plus proche.
+  const loin = s('a', 'chat', 90)
+  assert.equal(retrouverSuggestion([loin, s('a', 'chat', 12)], chat, 0).debut, 12)
 })
