@@ -227,3 +227,39 @@ test('veille : une copie des documents en Markdown absente, trop vieille ou sans
   v.passer()
   assert.deepEqual(v.alertes(), [OBJET], 'absente')
 })
+
+test('veille : un document absent de la copie en Markdown est signalé ; la corbeille, non (27/12/2026)', (t) => {
+  const v = fauxVps(t)
+  v.passer()
+  v.alertes()
+  const index = (...erreurs) =>
+    v.poser(
+      'sauvegardes/courante/documents/index.json',
+      JSON.stringify(
+        { exporteLe: new Date().toISOString(), documents: erreurs.map((erreur) => ({ id: 'x', erreur })) },
+        null,
+        1,
+      ),
+    )
+  index('corbeille-non-exportee')
+  v.passer()
+  assert.deepEqual(v.alertes(), [])
+  index('corbeille-non-exportee', 'export-impossible')
+  v.passer()
+  assert.deepEqual(v.alertes(), ['des documents manquent à la copie en Markdown'])
+  index()
+  v.passer()
+  assert.deepEqual(v.alertes(), ['rétabli : tous les documents sont dans la copie en Markdown'])
+})
+
+test('veille : un dépôt qui ne se lit plus depuis deux heures est signalé, puis rétabli (27/12/2026)', (t) => {
+  const v = fauxVps(t)
+  v.passer()
+  v.alertes()
+  v.poser('veille/depot-lu', new Date(Date.now() - 3 * 3600_000).toISOString())
+  v.passer()
+  assert.deepEqual(v.alertes(), ['le dépôt ne peut plus être lu : les déploiements sont arrêtés'])
+  v.poser('veille/depot-lu', new Date().toISOString())
+  v.passer()
+  assert.deepEqual(v.alertes(), ['rétabli : le dépôt est de nouveau lu'])
+})

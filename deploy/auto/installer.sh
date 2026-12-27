@@ -47,10 +47,17 @@ fi
 CONF_V1=/home/amend/.config/amend-proton.conf
 CONF_V2=/home/amend/.config/amend-v2-proton.conf
 if [[ ! -e "$CONF_V2" && -r "$CONF_V1" ]]; then
-  grep -vE '^[[:space:]]*(export[[:space:]]+)?(DEST|PROTON_DEST)=' "$CONF_V1" > "$CONF_V2"
-  chown amend:amend "$CONF_V2"
-  chmod 600 "$CONF_V2"
+  # Écrit à côté, puis renommé ; grep rend 1 quand il ne reste aucune ligne (audit du 27/12/2026).
+  (umask 077; { grep -vE '^[[:space:]]*(export[[:space:]]+)?(DEST|PROTON_DEST)=' "$CONF_V1" || true; } > "$CONF_V2.neuf")
+  chown amend:amend "$CONF_V2.neuf"
+  mv "$CONF_V2.neuf" "$CONF_V2"
 fi
+# L'essai de restauration de la nuit tourne en root : il lance une copie qui appartient à root, jamais le
+# fichier du dépôt, que le compte `amend` peut écrire (audit du 27/12/2026). maj.sh signale tout écart.
+install -d -m 755 -o root -g root /usr/local/lib/amend-v2
+for f in restaurer.sh lire-env.sh; do
+  install -m 644 -o root -g root "$V2PROD/$f" "/usr/local/lib/amend-v2/$f"
+done
 for u in amend-v2-sauvegarde.service amend-v2-sauvegarde.timer amend-v2-essai-restauration.service amend-v2-proton.service amend-v2-proton.timer; do
   install -m 644 "$V2PROD/$u" "/etc/systemd/system/$u"
 done
@@ -65,7 +72,7 @@ systemctl enable --now amend-maj.timer amend-v2-sauvegarde.timer amend-v2-proton
 
 echo "→ première sauvegarde de la base de la v2, puis essai de restauration"
 systemctl start amend-v2-sauvegarde.service || { echo "✗ la sauvegarde a échoué : journalctl -u amend-v2-sauvegarde -n 30"; exit 1; }
-bash "$V2PROD/restaurer.sh" --essai | { grep -v NOTICE || true; } ||
+bash /usr/local/lib/amend-v2/restaurer.sh --essai | { grep -v NOTICE || true; } ||
   { echo "✗ l'essai de restauration a échoué : la sauvegarde de cette nuit ne se restaure pas (voir les lignes ci-dessus)"; exit 1; }
 ls -la /opt/amend/sauvegardes-v2/courante
 
