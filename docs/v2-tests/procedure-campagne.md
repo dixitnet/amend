@@ -46,7 +46,7 @@ Une exception pour un navigateur ou un format s'écrit dans le scénario (`sauf`
 
 ## Le bilan
 
-`bilan.mjs` compare les relevés à la référence et écrit le rapport : un tableau par famille et par combinaison, puis les régressions, les scénarios instables, les scripts en panne, les défauts connus qui passent maintenant, ce qui reste à qualifier, les défauts connus toujours là. **La campagne échoue** dès qu'un scénario `attendu` ne passe plus (régression, instable ou script en panne). Le rapport d'une campagne qui compte est copié dans `docs/v2-tests/campagnes/`.
+`bilan.mjs` compare les relevés à la référence et écrit le rapport : un tableau par famille et par combinaison, puis les régressions, les scénarios instables, les scripts en panne, les défauts connus qui passent maintenant, ce qui reste à qualifier, les défauts connus toujours là. **La campagne échoue** dès qu'un scénario `attendu` ne passe plus (régression, instable ou script en panne), dès que le script d'un défaut `connu` tombe en panne sans que la référence l'ait noté, et dès qu'une famille demandée n'a laissé aucun relevé (27/12/2026). Le rapport d'une campagne qui compte est copié dans `docs/v2-tests/campagnes/`.
 
 ## Corriger : l'ordre
 

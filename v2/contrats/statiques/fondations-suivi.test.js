@@ -62,6 +62,12 @@ test('Yjs : donner à l’afficheur les auteurs reçus après coup (couleur des 
   assert.equal(annonces.length, 1)
   // Une table incomplète est ignorée.
   assert.doesNotThrow(() => poserAuteurs(afficheur, { inserts: table.inserts }))
+  assert.equal(annonces.length, 1, 'rien à redessiner')
+  assert.deepEqual(
+    auteursDe().map((a) => a.val),
+    ['carla'],
+    'les auteurs déjà posés restent',
+  )
   afficheur.destroy()
 })
 

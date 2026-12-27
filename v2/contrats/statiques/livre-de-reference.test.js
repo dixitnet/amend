@@ -112,6 +112,17 @@ const polices = (m) =>
     .flatMap((f) => REGLES_MODELES.polices.find((p) => p.famille === f).fichiers)
     .map((url) => new Uint8Array(readFileSync(fileURLToPath(url))))
 const wasm = () => readFileSync(createRequire(import.meta.url).resolve('@blocknote/xl-typst-compiler/wasm'))
+/** Le format des pages du PDF, en millimètres (le même pour toutes). */
+function format(pdf) {
+  const boites = [
+    ...Buffer.from(pdf)
+      .toString('latin1')
+      .matchAll(/\/MediaBox ?\[0 0 ([\d.]+) ([\d.]+)\]/g),
+  ].map((m) => m.slice(1).map((pt) => Math.round((Number(pt) * 25.4 * 100) / 72) / 100))
+  assert.ok(boites.length, 'format des pages lisible')
+  for (const b of boites) assert.deepEqual(b, boites[0], 'toutes les pages ont le même format')
+  return { largeur: boites[0][0], hauteur: boites[0][1] }
+}
 const pages = (pdf) =>
   [
     ...Buffer.from(pdf)
@@ -131,7 +142,7 @@ for (const [id, modele] of MODELES)
       cases: CASES_DU_LIVRE,
     })
     const pdf = await compilerPdf(source, { fichiers, polices: polices(modele), wasm: wasm() })
-    const constat = { pages: pages(pdf), largeur: modele.page.largeur, hauteur: modele.page.hauteur }
+    const constat = { pages: pages(pdf), ...format(pdf) }
     const fTypst = new URL(`${id}.typ`, DOSSIER)
     const fPdf = new URL(`${id}.json`, DOSSIER)
     if (MAJ) {

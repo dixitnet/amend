@@ -11,7 +11,9 @@ import globals from 'globals'
  * ne doit pas être pris pour le paquet `yjs`. */
 const FONDATIONS = {
   blocknote: '@blocknote/.*',
-  y: '@y/.*',
+  y: '@y/(?!hub(?:/|$)).*',
+  // Le serveur de collaboration : réservé à l'adaptateur y/hub (audit du 27/12/2026).
+  yhub: '@y/hub(/.*)?',
   // Les sous-chemins aussi (`yjs/dist/…`) : le paquet, ou le paquet suivi d'une barre.
   yjs13: '(yjs|y-prosemirror|y-protocols|y-websocket)(/.*)?',
   prosemirror: '(?!(?:prosemirror-state|prosemirror-model|prosemirror-transform)$)prosemirror-.*|@tiptap/.*',
@@ -81,8 +83,13 @@ const autresAdaptateurs = (soi) => ADAPTATEURS.filter((a) => a !== soi)
  * couche ne peut pas faire en important à la volée ce que `import … from` lui refuse
  * (audit du 11/11/2026). Un import dynamique permis par `imports` reste permis :
  * l'adaptateur BlockNote charge sa fondation, l'application charge un adaptateur. */
-const sansImportDynamique = (options) =>
-  motifsImports(options).flatMap(({ regex, message }) => {
+const sansImportDynamique = (options) => [
+  // Une adresse calculée échapperait aux motifs ci-dessous (audit du 27/12/2026).
+  {
+    selector: 'ImportExpression > :not(Literal, TemplateLiteral[expressions.length=0]).source',
+    message: 'import dynamique : l’adresse s’écrit en toutes lettres (règle 1)',
+  },
+  ...motifsImports(options).flatMap(({ regex, message }) => {
     const motif = regex.replaceAll('/', '\\/')
     return [
       { selector: `ImportExpression > Literal[value=/${motif}/]`, message: `${message} — import dynamique` },
@@ -92,52 +99,41 @@ const sansImportDynamique = (options) =>
         message: `${message} — import dynamique`,
       },
     ]
-  })
+  }),
+]
 
+/** Les attributs qu'une personne lit ou entend. */
+const ATTRIBUT_LU =
+  'JSXAttribute[name.name=/^(title|alt|placeholder|aria-label|aria-roledescription|aria-valuetext|label|description|error|legend)$/]'
+const ENTRE_BALISES = ':matches(JSXElement, JSXFragment) > JSXExpressionContainer'
+const LETTRES = '[value=/\\p{L}/u]'
+const GABARIT_EN_LETTRES = 'TemplateLiteral > TemplateElement[value.raw=/\\p{L}/u]'
+/** Un texte écrit dans une expression : {'Bonjour'}, {ok ? 'Oui' : ''}, {n && 'Bonjour'}, {`Fermer ${n}`}
+ * (audits des 10/11, 16/11 et 27/12/2026). La condition elle-même (`mode === 'lire'`) n'en est pas un. */
+const EXPRESSIONS_EN_DUR = [
+  `Literal${LETTRES}`,
+  `ConditionalExpression > Literal${LETTRES}`,
+  `LogicalExpression > Literal${LETTRES}`,
+  GABARIT_EN_LETTRES,
+  `:matches(ConditionalExpression, LogicalExpression) > ${GABARIT_EN_LETTRES}`,
+]
 const TEXTE_EN_DUR = [
-  {
-    selector: 'JSXText[value=/\\p{L}/u]',
-    message: 'texte en dur : passer par v2/i18n/ (règle 23)',
-  },
-  {
-    selector:
-      'JSXAttribute[name.name=/^(title|alt|placeholder|aria-label|aria-roledescription|aria-valuetext|label)$/] > Literal',
-    message: 'texte en dur dans un attribut : passer par v2/i18n/ (règle 23)',
-  },
-  // Le même attribut écrit en expression : label={'Bonjour'}, placeholder={ok ? 'Oui' : ''}
-  // (audit du 16/11/2026).
-  {
-    selector:
-      'JSXAttribute[name.name=/^(title|alt|placeholder|aria-label|aria-roledescription|aria-valuetext|label)$/] > JSXExpressionContainer > Literal[value=/\\p{L}/u]',
-    message: 'texte en dur dans un attribut : passer par v2/i18n/ (règle 23)',
-  },
-  {
-    selector:
-      'JSXAttribute[name.name=/^(title|alt|placeholder|aria-label|aria-roledescription|aria-valuetext|label)$/] > JSXExpressionContainer > ConditionalExpression > Literal[value=/\\p{L}/u]',
-    message: 'texte en dur dans un attribut : passer par v2/i18n/ (règle 23)',
-  },
-  {
-    selector:
-      'JSXAttribute[name.name=/^(title|alt|placeholder|aria-label|aria-roledescription|aria-valuetext|label)$/] > JSXExpressionContainer > TemplateLiteral[expressions.length=0]',
-    message: 'texte en dur dans un attribut : passer par v2/i18n/ (règle 23)',
-  },
-  // Un texte écrit dans une expression, entre les balises : {'Bonjour'},
-  // {ok ? 'Oui' : ''} (audit du 10/11/2026). Les attributs (clés, codes) n'en sont pas.
-  {
-    selector: ':matches(JSXElement, JSXFragment) > JSXExpressionContainer > Literal[value=/\\p{L}/u]',
-    message: 'texte en dur : passer par v2/i18n/ (règle 23)',
-  },
-  {
-    selector:
-      ':matches(JSXElement, JSXFragment) > JSXExpressionContainer > ConditionalExpression > Literal[value=/\\p{L}/u]',
-    message: 'texte en dur : passer par v2/i18n/ (règle 23)',
-  },
+  { selector: `JSXText${LETTRES}`, message: 'texte en dur : passer par v2/i18n/ (règle 23)' },
+  { selector: `${ATTRIBUT_LU} > Literal`, message: 'texte en dur dans un attribut : passer par v2/i18n/ (règle 23)' },
+  ...EXPRESSIONS_EN_DUR.flatMap((expression) => [
+    {
+      selector: `${ATTRIBUT_LU} > JSXExpressionContainer > ${expression}`,
+      message: 'texte en dur dans un attribut : passer par v2/i18n/ (règle 23)',
+    },
+    // Entre les balises. Les autres attributs (clés, codes) n'en sont pas.
+    { selector: `${ENTRE_BALISES} > ${expression}`, message: 'texte en dur : passer par v2/i18n/ (règle 23)' },
+  ]),
 ]
 const STYLE_EN_DUR = { selector: "JSXAttribute[name.name='style']", message: 'style en dur (règle 17)' }
 
 /** Une valeur de design écrite dans une chaîne : couleur, variable CSS, taille. */
 const VALEUR_VISUELLE =
-  '#[0-9a-fA-F]{3,8}\\b|\\b(rgba?|hsla?|hwb|oklch|oklab|lab|lch|color-mix)\\(|var\\(--|\\b[0-9]+(\\.[0-9]+)?(px|rem|em|ex|ch|vh|vw|vmin|vmax|pt|cm|mm|in|fr)\\b|\\b[0-9]+(\\.[0-9]+)?%'
+  '#[0-9a-fA-F]{3,8}\\b|\\b(rgba?|hsla?|hwb|oklch|oklab|lab|lch|color-mix)\\(|var\\(--|\\b[0-9]+(\\.[0-9]+)?(px|rem|em|ex|ch|[dsl]?v[hw]|vmin|vmax|pt|cm|mm|in|fr)\\b|\\b[0-9]+(\\.[0-9]+)?%'
 /** Dans le design, une variable de Mantine n'est pas une valeur inventée. */
 const VALEUR_VISUELLE_DESIGN = VALEUR_VISUELLE.replace('var\\(--', 'var\\(--(?!mantine-)')
 const valeursVisuelles = (message, motif = VALEUR_VISUELLE) => [
@@ -195,7 +191,7 @@ const OPTIONS_BLOCKNOTE = {
 const OPTIONS_BLOCKNOTE_SUIVI = { ...OPTIONS_BLOCKNOTE, permises: ['blocknote', 'y'] }
 const OPTIONS_BLOCKNOTE_SERVEUR = { ...OPTIONS_BLOCKNOTE, permises: ['blocknote', 'y', 'transformation', 'lib0'] }
 const OPTIONS_YHUB = {
-  permises: ['y', 'lib0'],
+  permises: ['yhub', 'lib0'],
   couches: ['application', 'design', 'i18n', 'extensions', ...autresAdaptateurs('yhub')],
   css: true,
 }
@@ -224,7 +220,7 @@ const OPTIONS_EXTENSIONS = {
   css: true,
   // Une extension tient dans son dossier (`extensions/<nom>/`) : `../autre/…`
   // atteindrait une autre extension, `../../domaine/…` reste permis.
-  extra: [{ regex: '^\\.\\./[^./]', message: 'une extension n’en importe pas une autre (règle 2)' }],
+  extra: [{ regex: '^(\\./)*\\.\\./(\\./)*[^./]', message: 'une extension n’en importe pas une autre (règle 2)' }],
 }
 const OPTIONS_APPLICATION = { css: true }
 const OPTIONS_DESIGN = {

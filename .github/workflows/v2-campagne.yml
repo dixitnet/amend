@@ -154,7 +154,7 @@ jobs:
   # Le bilan : tous les relevés, comparés à la référence. Le rapport est dans
   # le résumé du flux et en artefact ; ce job échoue sur une régression.
   bilan:
-    needs: [scenarios, en-ligne]
+    needs: [plan, scenarios, en-ligne]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -167,9 +167,15 @@ jobs:
           path: v2/releves
           pattern: releve-*
       - name: Bilan de la campagne
+        env:
+          NAVIGATEURS: ${{ inputs.navigateurs }}
+          FORMATS: ${{ inputs.formats }}
+          FAMILLES: ${{ inputs.familles }}
+          EN_LIGNE: ${{ inputs.en_ligne && '--en-ligne' || '' }}
         run: |
           set +e
-          node exploitation/campagne/bilan.mjs releves --rapport=rapport-campagne.md --commit="${GITHUB_SHA:0:7}" > /dev/null
+          node exploitation/campagne/bilan.mjs releves --rapport=rapport-campagne.md --commit="${GITHUB_SHA:0:7}" \
+            --familles="$FAMILLES" --navigateurs="$NAVIGATEURS" --formats="$FORMATS" $EN_LIGNE > /dev/null
           code=$?
           cat rapport-campagne.md >> "$GITHUB_STEP_SUMMARY"
           exit $code
