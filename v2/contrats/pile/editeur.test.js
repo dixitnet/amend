@@ -884,8 +884,12 @@ test('onglet « Notes » (27/12/2026) : la frappe en cours reste quand une autre
   // Une note ajoutée plus haut : la frappe et le focus restent, et la note s'enregistre à son nouveau rang.
   await page.getByRole('textbox', { name: 'Texte de la note 1' }).fill('Voir Dupont, p. 12.')
   await autre.locator('.bn-editor .bn-inline-content').first().click()
+  await attendre(300)
   await autre.keyboard.press('Home')
+  // L'éditeur lit la sélection du navigateur après coup : taper aussitôt poserait la note à l'ancienne place.
+  await attendre(300)
   await ajouter(autre, 'Avant.')
+  assert.deepEqual(await notes(autre), ['Avant.', 'Voir Dupont.'], 'la note est bien ajoutée plus haut')
   const deuxieme = page.getByRole('textbox', { name: 'Texte de la note 2' })
   await deuxieme.waitFor()
   assert.equal(await deuxieme.inputValue(), 'Voir Dupont, p. 12.')
