@@ -141,17 +141,22 @@ export function PageEditionS({
           </ActionIcon>
           {/* L'état de la synchronisation (13/11/2026), entre le volet gauche et le titre, où était l'étoile. */}
           <EtatConnexion libelle={etat} connexion={connexion} />
-          <div className="amend-bandeau-titre">
+          {/* Le titre de la page, comme en L et M (`h1`), pour les lecteurs d'écran. */}
+          <h1 className="amend-bandeau-titre">
             {surTitre ? (
               // Le nom du bouton reste le titre affiché, comme en L (axe : label-content-name-mismatch,
               // audit complet du 21/12/2026) ; « Renommer » en info-bulle.
               <UnstyledButton onClick={surTitre} title={libelles.titre}>
-                <Text {...REGLAGES.titreTelephone}>{titre}</Text>
+                <Text component="span" {...REGLAGES.titreTelephone}>
+                  {titre}
+                </Text>
               </UnstyledButton>
             ) : (
-              <Text {...REGLAGES.titreTelephone}>{titre}</Text>
+              <Text component="span" {...REGLAGES.titreTelephone}>
+                {titre}
+              </Text>
             )}
-          </div>
+          </h1>
           {/* La présence des autres, réduite à côté du titre (Sylvain, 17/12/2026, étape 1). */}
           <Presence presence={presence} reduite />
           {enModification ? <Button onClick={surTerminer}>{libelles.terminer}</Button> : null}

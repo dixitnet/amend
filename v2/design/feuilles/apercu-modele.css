@@ -60,8 +60,9 @@
 .amend-apercu-bloc[data-justifie] {
   text-align: justify;
 }
+/* Comme le PDF : la césure du modèle vaut pour le texte et les blocs justifiés, jamais pour un titre. */
 .amend-apercu[data-cesure] .amend-apercu-zone p,
-.amend-apercu-bloc[data-justifie] {
+.amend-apercu[data-cesure] .amend-apercu-bloc[data-justifie]:not([data-titre]) {
   hyphens: auto;
 }
 .amend-apercu-bloc {

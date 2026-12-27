@@ -487,6 +487,7 @@ export function VoletRelecture({
   actif,
   surOnglet,
 }) {
+  const [local, setLocal] = useState(null)
   // L'historique ouvert prend tout le volet, à la place des onglets : le texte montre alors une version, où
   // corrections, commentaires et notes n'ont plus cours (Sylvain, 09/12/2026). La liste et son en-tête sont
   // ceux de BlockNote, placés par l'éditeur dans l'élément que rend `historique` (rappel de référence).
@@ -502,7 +503,6 @@ export function VoletRelecture({
     margo ? { cle: 'margo', contenu: margo } : null,
     notes ? { cle: 'notes', contenu: notes, role: 'note' } : null,
   ].filter(Boolean)
-  const [local, setLocal] = useState(null)
   const voulu = actif ?? local
   const valeur = presents.some((o) => o.cle === voulu) ? voulu : presents[0]?.cle
   return (
