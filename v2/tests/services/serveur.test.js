@@ -703,6 +703,7 @@ test('back-office, rubrique IA : le modèle de Margo, choisi par un administrate
     avant.modeles.map((m) => [m.id, m.disponible]),
     [
       ['deepseek-v4.1-flash-1017', true],
+      ['mistral-5-flash', true],
       ['claude-sonnet-5-5', true],
       ['claude-haiku-5-5', true],
       ['claude-fable-5-2', false],

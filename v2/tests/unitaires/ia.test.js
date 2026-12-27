@@ -227,3 +227,44 @@ test('Scaleway : le corps d’une réponse en erreur est annulé, pas laissé ou
     code: 'ia-indisponible',
   })
 })
+
+test('Mistral (27/12/2026) : Mistral 5 Flash, sa propre clé et son adresse, réflexion low, blocs de réflexion écartés', async () => {
+  assert.equal(MODELES['mistral-5-flash'].fournisseur, 'mistral')
+  assert.equal(creerIA({ cleScaleway: 'k' }).disponible('mistral-5-flash'), false)
+  assert.equal(creerIA({ cleMistral: 'm' }).disponible(MODELE_PAR_DEFAUT), false)
+  const { f, requetes } = fetchSimule([
+    {
+      corps: {
+        choices: [
+          {
+            finish_reason: 'tool_calls',
+            message: {
+              content: [
+                { type: 'thinking', thinking: [{ type: 'text', text: 'Je réfléchis.' }] },
+                { type: 'text', text: 'Je lis.' },
+              ],
+              tool_calls: [{ id: 'abcDEF123', type: 'function', function: { name: 'lire', arguments: '{}' } }],
+            },
+          },
+        ],
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+      },
+    },
+    { corps: { choices: [{ finish_reason: 'stop', message: { content: null } }], usage: {} } },
+  ])
+  const c = creerIA({ cleMistral: 'm', fetch: f }).conversation({
+    modele: 'mistral-5-flash',
+    consigne: 'c',
+    outils: OUTILS,
+  })
+  const t1 = await c.tour({ texte: 'Relis' })
+  assert.equal(t1.texte, 'Je lis.')
+  assert.deepEqual(t1.appels, [{ id: 'abcDEF123', nom: 'lire', entree: {} }])
+  const t2 = await c.tour({ resultats: [{ id: 'abcDEF123', contenu: 'texte' }] })
+  assert.equal(t2.texte, '')
+  const [r1, r2] = requetes
+  assert.equal(r1.url, 'https://api.mistral.ai/v1/chat/completions')
+  assert.equal(r1.entetes.authorization, 'Bearer m')
+  assert.equal(r1.corps.reasoning_effort, 'low')
+  assert.deepEqual(r2.corps.messages[2].content, 'Je lis.', 'la réflexion n’est pas renvoyée')
+})
