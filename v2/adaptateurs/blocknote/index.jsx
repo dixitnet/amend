@@ -71,17 +71,18 @@ import {
   suivreAuteurs,
   poserAuteurs,
   listeDesSuggestions,
+  retrouverSuggestion,
   compterSuggestions,
   correctionsEnAttente,
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
 import { titresDe, titreCourant, allerAuTitre } from './plan.js'
 import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs, textesDuDocument } from './export.js'
-import { TYPE_TABLE } from '../../extensions/tableDesMatieres/index.js'
+import { TYPE_TABLE, EVENEMENT_REGLAGE } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
 import { dateDuJour, typographier, nfc, compter as compterTextes } from '../../domaine/index.js'
 import { TYPE_NOTE, EVENEMENT_NOTE } from '../../extensions/note/index.js'
-import { notesDe, rangDeLAppel, allerALaNote, ecrireLaNote } from './notes.js'
+import { notesDe, identifierNotes, rangDeLAppel, allerALaNote, ecrireLaNote } from './notes.js'
 import { extensionTypographie } from '../../extensions/typographie/index.js'
 import { extensionLimitesDuSuivi } from '../../extensions/limites-du-suivi/index.js'
 import { extensionGardeSuggestions } from '../../extensions/garde-suggestions/index.js'
@@ -497,9 +498,10 @@ function curseurAuPoint(editeur, x, y) {
  *   enregistrer: (texte: string) => void, retirer: (() => void) | null, fermer: () => void } | null) => void} [p.surNote]
  *   une note de bas de page à lire, écrire ou retirer (12/11/2026) : l'application
  *   ouvre sa fenêtre, ou son onglet « Notes » sur la note de ce `rang` (un appel cliqué) ; doit être stable
- * @param {(notes: { liste: Array<{ texte: string, etat: 'ajout' | 'suppression' | null }>, lectureSeule: boolean,
- *   allerA: (rang: number) => void, ecrire: (rang: number, ancien: string, texte: string) => boolean }) => void} [p.surNotes]
- *   les notes du document, dans l'ordre du texte, tenues à jour (onglet « Notes », 06/12/2026) ; `ecrire` typographie
+ * @param {(notes: { liste: Array<{ cle: string, texte: string, etat: 'ajout' | 'suppression' | null, double: boolean }>, lectureSeule: boolean,
+ *   allerA: (rang: number) => void, ecrire: (rang: number, lue: { texte: string, double: boolean, nombre: number }, texte: string) => boolean }) => void} [p.surNotes]
+ *   les notes du document, dans l'ordre du texte, tenues à jour (onglet « Notes », 06/12/2026) ; `ecrire` reçoit la note
+ *   telle qu'on l'a lue (et le nombre de notes d'alors), typographie
  *   le texte, retire la note s'il est vide, et rend faux quand la note a changé entre-temps ; doit être stable
  * @param {boolean} [p.barreDansLaPage]  format S : pas de palette flottante ; la barre de mise en forme, courte,
  *   se pose dans la page, à l'endroit donné (le bandeau lui fait une place pendant qu'on écrit)
@@ -602,7 +604,12 @@ export function EditeurCollaboratif({
       // dictionnaire de BlockNote, que l'éditeur leur donne.
       dictionary: {
         ...dictionnaire(langue),
-        amend: { table: textes.table ?? {}, note: { appel: textes.note?.libelle } },
+        amend: {
+          // La profondeur se règle en Éditer seulement, comme les cases à cocher : en Corriger, elle ferait une
+          // proposition sans carte dans la liste (audit complet du 27/12/2026).
+          table: { ...textes.table, reglable: () => modeMaintenant.current === 'editer' },
+          note: { appel: textes.note?.libelle },
+        },
       },
       // La zone d'édition doit avoir un nom pour les lecteurs d'écran (axe-core).
       domAttributes: { editor: { 'aria-label': nomAccessible } },
@@ -674,24 +681,19 @@ export function EditeurCollaboratif({
     const ext = editeur.getExtension('suggestions')
     // La liste donnée au panneau est refaite au repos (plus bas) : ses
     // positions peuvent avoir vieilli d'une frappe. Au geste, on reprend la
-    // même suggestion dans une liste fraîche, d'après son contenu (type,
-    // auteur, passage), à défaut à la même place (audit du 12/11/2026 : en
-    // Corriger, la frappe crée des suggestions et décale la liste).
+    // même suggestion dans une liste fraîche (audit du 12/11/2026 : en
+    // Corriger, la frappe crée des suggestions et décale la liste) ; traitée
+    // entre-temps par une autre personne, rien n'est fait et la liste est refaite.
     let donnee = []
-    const fraiche = (s) => {
-      const liste = listeDesSuggestions(editeur, auteurs)
-      const meme = (x) => x.type === s.type && x.auteur === s.auteur && x.avant === s.avant && x.apres === s.apres
-      const candidates = liste.filter(meme)
-      if (candidates.length === 1) return candidates[0]
-      // Plusieurs suggestions identiques : la plus proche de l'ancienne position.
-      if (candidates.length > 1)
-        return candidates.reduce((a, b) => (Math.abs(b.debut - s.debut) < Math.abs(a.debut - s.debut) ? b : a))
-      return liste[donnee.indexOf(s)] ?? s
+    const surLaFraiche = (geste) => (s) => {
+      const f = retrouverSuggestion(listeDesSuggestions(editeur, auteurs), s, donnee.indexOf(s))
+      if (f) geste(f)
+      else signaler()
     }
     const actions = {
-      accepter: (s) => ((s = fraiche(s)), ext.applySuggestion(s.plage.debut, s.plage.fin)),
-      refuser: (s) => ((s = fraiche(s)), ext.revertSuggestion(s.plage.debut, s.plage.fin)),
-      montrer: (s) => montrerPosition(editeur, fraiche(s).debut),
+      accepter: surLaFraiche((s) => ext.applySuggestion(s.plage.debut, s.plage.fin)),
+      refuser: surLaFraiche((s) => ext.revertSuggestion(s.plage.debut, s.plage.fin)),
+      montrer: surLaFraiche((s) => montrerPosition(editeur, s.debut)),
       toutAccepter: () => ext.applyAllSuggestions(),
       toutRefuser: () => ext.revertAllSuggestions(),
     }
@@ -943,6 +945,14 @@ export function EditeurCollaboratif({
   useEffect(() => {
     surModification?.(enModification)
   }, [enModification, surModification])
+  // Le mode change si la profondeur d'une table des matières se règle : le dire aux tables, une fois le mode en place.
+  useEffect(() => {
+    const minuterie = setTimeout(() => {
+      for (const table of editeur.domElement?.querySelectorAll(`[data-amend-bloc="${TYPE_TABLE}"]`) ?? [])
+        table.dispatchEvent(new CustomEvent(EVENEMENT_REGLAGE))
+    }, 0)
+    return () => clearTimeout(minuterie)
+  }, [editeur, editeur.domElement, mode, historique, enModification])
   const terminer = () => {
     if (!editeur.isEditable) return
     editeur.isEditable = false
@@ -1091,16 +1101,18 @@ export function EditeurCollaboratif({
   useEffect(() => {
     if (!surNotes) return undefined
     let precedent = ''
+    let connues = []
     let attente
     const allerA = (rang) => allerALaNote(editeur, rang)
-    const ecrire = (rang, ancien, texte) => ecrireLaNote(editeur, rang, ancien, typo(texte))
+    const ecrire = (rang, lue, texte) => ecrireLaNote(editeur, rang, lue, typo(texte))
     const signaler = () => {
       const liste = notesDe(editeur)
       const lectureSeule = mode !== 'editer' || historique
       const empreinte = JSON.stringify([liste, lectureSeule])
       if (empreinte === precedent) return
       precedent = empreinte
-      surNotes({ liste, lectureSeule, allerA, ecrire })
+      connues = identifierNotes(connues, liste)
+      surNotes({ liste: connues, lectureSeule, allerA, ecrire })
     }
     // Après le rendu : les appels se lisent à l'écran.
     const bientot = () => {
@@ -1179,6 +1191,9 @@ export function EditeurCollaboratif({
   )
   const commencer = (evenement) => {
     if (!appui || editeur.isEditable) return
+    // Un appel de note, un lien, un bouton ou un champ gardent leur geste, sans ouvrir le clavier. Pas
+    // INTERACTIFS : il contient `[contenteditable]`, donc tout le texte.
+    if (evenement.target.closest?.('[data-amend-note], a, button, input, select')) return
     editeur.isEditable = true
     editeur.prosemirrorView?.focus()
     curseurAuPoint(editeur, evenement.clientX, evenement.clientY)

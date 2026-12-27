@@ -49,8 +49,8 @@ export function Partage({ docId, surFermer }) {
         lien: t('partage.lien'),
         copierLien: t('partage.copierLien'),
         ok: t('partage.ok'),
-        roleDe: (nom) => t('partage.roleDe', { nom }),
-        optionsInvitation: (courriel) => t('partage.optionsInvitation', { courriel }),
+        roleDe: (nom, role) => t('partage.roleDe', { nom, role }),
+        optionsInvitation: (courriel, role) => t('partage.optionsInvitation', { courriel, role }),
       }}
       roles={options(donnees.rolesDonnables)}
       rolesDuLien={[

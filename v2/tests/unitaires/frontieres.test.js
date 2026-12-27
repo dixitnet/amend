@@ -257,6 +257,36 @@ test('règle 1 : ProseMirror hors des extensions, Yjs hors des fichiers nommés 
   await accepte('adaptateurs/blocknote/serveur.js', importe('@y/y'))
 })
 
+test('garde-fous resserrés (audit du 27/12/2026)', async () => {
+  const importe = (chemin) => `import * as x from '${chemin}'\nexport const y = x`
+  // Yjs et y/hub sont deux fondations : chacune à son adaptateur.
+  await refuse('adaptateurs/yjs/x.js', importe('@y/hub'), /fondation importée/)
+  await refuse('adaptateurs/yhub/x.js', importe('@y/websocket'), /fondation importée/)
+  await refuse('adaptateurs/blocknote/serveur.js', importe('@y/hub'), /fondation importée/)
+  await accepte('adaptateurs/yhub/x.js', importe('@y/hub'))
+  await accepte('adaptateurs/yjs/x.js', importe('@y/websocket'))
+  // Une adresse d'import calculée n'est pas vérifiable.
+  const calcule = /l’adresse s’écrit en toutes lettres/
+  await refuse('application/client/x.js', 'export const x = (n) => import(`@blocknote/${n}`)', calcule)
+  await refuse('adaptateurs/yjs/x.js', 'export const x = (n) => import(n)', calcule)
+  await accepte('adaptateurs/yjs/x.js', 'export const x = () => import(`@y/y`)')
+  // Une autre extension atteinte par un détour.
+  const autre = /une extension n’en importe pas une autre/
+  await refuse('extensions/exposant/index.js', importe('./../surligne/index.js'), autre)
+  await refuse('extensions/exposant/index.js', importe('.././surligne/index.js'), autre)
+  await accepte('extensions/exposant/index.js', importe('./../../domaine/index.js'))
+  // Les textes en dur qui passaient.
+  const X = (rendu) => `export const X = ({ n, t }) => ${rendu}`
+  await refuse('design/X.jsx', X('<Champ description="Texte dur" />'), /texte en dur/)
+  await refuse('design/X.jsx', X('<b aria-label={`Fermer ${n}`} />'), /texte en dur/)
+  await refuse('design/X.jsx', X('<b>{`Bonjour`}</b>'), /texte en dur/)
+  await refuse('design/X.jsx', X("<b>{n && 'Bonjour'}</b>"), /texte en dur/)
+  await accepte('design/X.jsx', X('<b aria-label={`${t} (${n})`}>{n && t}</b>'))
+  // Les hauteurs d'écran variables sont des tailles.
+  await refuse('application/client/x.js', "export const c = '100dvh'", /valeur de design/)
+  await refuse('design/x.js', "export const c = '50svh'", /réglage de design non décidé/)
+})
+
 test('texte en dur dans un attribut écrit en expression, import dynamique en gabarit (audit du 16/11/2026)', async () => {
   await refuse('design/X.jsx', "export const X = () => <input placeholder={'Bonjour'} />", /texte en dur/)
   await refuse('design/X.jsx', "export const X = ({ ok }) => <input aria-label={ok ? 'Oui' : ''} />", /texte en dur/)

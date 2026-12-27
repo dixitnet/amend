@@ -64,6 +64,36 @@ function creerCompteurInscriptions() {
 export function creerConnexion(ctx) {
   const { comptes, lireCorps, json, t, err, ok, envoyerLien, cookieDeSession, offrirBienvenue } = ctx
   const inscriptions = creerCompteurInscriptions()
+  /** Les demandes de lien en cours, par adresse : comptées avant toute attente, avec les liens déjà en base ;
+   * sinon des demandes simultanées passeraient ensemble la limite (audit du 27/12/2026). */
+  const liensEnCours = new Map()
+
+  /** Envoie le lien de connexion, une fois la limite de l'adresse passée. */
+  async function demanderUnLien(req, res, courriel, document) {
+    // Une adresse sans compte compte parmi les inscriptions de l'heure (domaine). La limite totale, elle, ne
+    // retient que les adresses nouvelles : quelqu'un qui l'atteindrait n'empêcherait pas les autres d'entrer.
+    const origine = origineDe(req)
+    if (origine !== null) {
+      const nouvelle = (await comptes.personneParCourriel(courriel)) === null
+      if (!inscriptions.essayer(origine, nouvelle)) return err(res, 429, 'trop-de-demandes')
+    }
+    const doc = document ? await comptes.document(document) : null
+    try {
+      await envoyerLien(courriel, doc ? doc.id : null, {
+        dureeMs: DUREE_LIEN_CONNEXION_MS,
+        sujet: t('courriel.connexion.sujet'),
+        titre: t('courriel.connexion.titre'),
+        intro: t('courriel.connexion.intro'),
+        libelleLien: t('courriel.connexion.lien'),
+      })
+    } catch (e) {
+      // Le courrier n'est pas parti : on le dit, comme pour une invitation (pas une erreur interne).
+      if (e?.code !== 'courrier-non-envoye') throw e
+      console.error('courrier de connexion :', e.message)
+      return err(res, 502, 'courrier-non-envoye')
+    }
+    return ok(res)
+  }
 
   /** Rend `undefined` quand la requête n'est pas une route de connexion. */
   async function connexion(req, res, racine, segments, methode) {
@@ -78,31 +108,17 @@ export function creerConnexion(ctx) {
         if (!d.ok) return err(res, 400, d.code)
         document = d.id
       }
-      if ((await comptes.jetonsRecents(a.courriel, FENETRE_LIENS_MS)) >= LIENS_MAX)
-        return err(res, 429, 'trop-de-liens')
-      // Une adresse sans compte compte parmi les inscriptions de l'heure (domaine). La limite totale, elle, ne
-      // retient que les adresses nouvelles : quelqu'un qui l'atteindrait n'empêcherait pas les autres d'entrer.
-      const origine = origineDe(req)
-      if (origine !== null) {
-        const nouvelle = (await comptes.personneParCourriel(a.courriel)) === null
-        if (!inscriptions.essayer(origine, nouvelle)) return err(res, 429, 'trop-de-demandes')
-      }
-      const doc = document ? await comptes.document(document) : null
+      const avant = liensEnCours.get(a.courriel) ?? 0
+      liensEnCours.set(a.courriel, avant + 1)
       try {
-        await envoyerLien(a.courriel, doc ? doc.id : null, {
-          dureeMs: DUREE_LIEN_CONNEXION_MS,
-          sujet: t('courriel.connexion.sujet'),
-          titre: t('courriel.connexion.titre'),
-          intro: t('courriel.connexion.intro'),
-          libelleLien: t('courriel.connexion.lien'),
-        })
-      } catch (e) {
-        // Le courrier n'est pas parti : on le dit, comme pour une invitation (pas une erreur interne).
-        if (e?.code !== 'courrier-non-envoye') throw e
-        console.error('courrier de connexion :', e.message)
-        return err(res, 502, 'courrier-non-envoye')
+        if ((await comptes.jetonsRecents(a.courriel, FENETRE_LIENS_MS)) + avant >= LIENS_MAX)
+          return err(res, 429, 'trop-de-liens')
+        return await demanderUnLien(req, res, a.courriel, document)
+      } finally {
+        const reste = liensEnCours.get(a.courriel) - 1
+        if (reste) liensEnCours.set(a.courriel, reste)
+        else liensEnCours.delete(a.courriel)
       }
-      return ok(res)
     }
     // Le lien du courrier ne consomme rien : une passerelle de messagerie qui le
     // visite avant la personne ne le brûle pas. Il renvoie à la page, qui envoie

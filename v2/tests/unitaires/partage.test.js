@@ -121,3 +121,8 @@ test('adresse de courriel : aucun label du domaine ne commence ni ne finit par u
   assert.equal(adresseCourriel('a@x-.fr').ok, false)
   assert.equal(adresseCourriel('a@mon-domaine.fr').ok, true)
 })
+
+test('une adresse refuse toute la catégorie des signes de mise en forme (27/12/2026)', () => {
+  for (const c of ['\u{E0041}', '\uFFF9', '\u061C', '\u200D'])
+    assert.equal(adresseCourriel(`a${c}b@exemple.fr`).code, 'courriel-invalide', c.codePointAt(0).toString(16))
+})

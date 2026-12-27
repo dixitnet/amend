@@ -183,7 +183,11 @@ export class MagasinFils extends ThreadStore {
       }
   }
   async recharger() {
+    // Une réponse partie avant une autre et arrivée après elle est plus ancienne : écartée.
+    const demande = (this.demandes = (this.demandes ?? 0) + 1)
     const fils = await this.service.lister()
+    if (demande < (this.recue ?? 0)) return
+    this.recue = demande
     this.fils = new Map(fils.map((f) => [f.id, enDates(f)]))
     this.presenter()
     for (const r of this.rappels) r(this.vus)

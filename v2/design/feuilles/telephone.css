@@ -15,9 +15,19 @@
   padding: var(--mantine-spacing-xs);
   background: var(--mantine-color-body);
 }
+/* Un titre de page (`h1`) sans l'allure que le navigateur lui donne : le dessin reste celui du texte. */
 .amend-bandeau-titre {
   flex: 1;
   min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+.amend-bandeau-titre span {
+  display: block;
+}
+/* Sans borne, le bouton prend la largeur du titre entier, et la troncature décidée (`titreTelephone`) ne joue pas. */
+.amend-bandeau-titre > button {
+  max-width: 100%;
 }
 /* Le bouton du volet droit laisse sa pastille de nombre déborder : Mantine
    rogne le contenu d'un bouton d'action, la pastille « 18 » était coupée en
@@ -145,8 +155,8 @@
    16 px sur ses champs de recherche et de partage. */
 @media (width < 48em) {
   /* Tous les champs de Mantine (classe statique de son API de styles). Le texte du document et celui
-     des commentaires sont déjà au-dessus de 16 px. Non mesuré : le champ d'adresse d'un lien de la barre
-     du téléphone de BlockNote, qui ne se monte que clavier ouvert. */
+     des commentaires sont déjà au-dessus de 16 px. Le champ d'adresse d'un lien, dans la barre du
+     téléphone de BlockNote, est réglé à 16 px par BlockNote lui-même (`pointer: coarse`). */
   .mantine-Input-input {
     font-size: var(--mantine-font-size-md);
   }

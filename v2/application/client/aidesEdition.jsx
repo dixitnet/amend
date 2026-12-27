@@ -35,13 +35,14 @@ export function useEnLigne() {
 
 /**
  * L'état de connexion à annoncer (13/11/2026) : « hors ligne » tout de suite
- * sans réseau, et aussi quand la connexion n'aboutit pas depuis plus de
- * `REGLAGES.synchro.delaiHorsLigne` ; sinon celui du fournisseur.
+ * sans réseau ou quand une connexion établie est perdue, et aussi quand la
+ * connexion n'aboutit pas depuis plus de `REGLAGES.synchro.delaiHorsLigne` ;
+ * sinon celui du fournisseur.
  */
 export function useEtatAffiche(etat, enLigne) {
-  // « Trop long » reste vrai tant que la connexion n'a pas abouti : le fournisseur
-  // alterne « en connexion » et « déconnecté » à chaque essai, sans que le
-  // picto ne clignote entre « hors ligne » et « synchronisation ».
+  // « Trop long » reste vrai tant que la connexion n'a pas abouti : le fournisseur dit
+  // « déconnecté » quand il perd une connexion établie, puis « en connexion » à chaque
+  // essai, sans que le picto ne clignote entre « hors ligne » et « synchronisation ».
   const [trop, setTrop] = useState(false)
   useEffect(() => {
     if (etat === 'connecte') setTrop(false)

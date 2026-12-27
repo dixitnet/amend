@@ -43,7 +43,9 @@ function surModification(docId) {
     method: 'POST',
     headers: { 'x-amend-interne': CONF.jetonInterne },
     signal: AbortSignal.timeout(CONF.delaiServeur),
-  }).catch(() => {})
+  })
+    .then((r) => r.body?.cancel())
+    .catch(() => {})
 }
 
 /** La mémoire de ce processus, relevée pour le back-office (sans attendre, au mieux). */
@@ -53,7 +55,9 @@ function releverMemoire() {
     headers: { 'x-amend-interne': CONF.jetonInterne, 'content-type': 'application/json' },
     body: JSON.stringify({ processus: 'collaboration', memoire: process.memoryUsage().rss }),
     signal: AbortSignal.timeout(CONF.delaiServeur),
-  }).catch(() => {})
+  })
+    .then((r) => r.body?.cancel())
+    .catch(() => {})
 }
 
 const collab = await demarrerCollaboration({

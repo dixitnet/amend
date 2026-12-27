@@ -5,11 +5,12 @@ import { PanneauImages } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
 import { t, envoyerJson } from './commun.js'
 
+const nombre = (n) => new Intl.NumberFormat(t.langue).format(n)
 const mo = (octets) => t('admin.images.poids', { mo: Math.round((octets / (1024 * 1024)) * 10) / 10 })
 
 /** Le rapport tel que le serveur l'envoie, en lignes de texte pour le panneau. */
 function rapportAffiche(r) {
-  const ligne = (cle, libelle, c) => ({ cle, libelle, nombre: String(c.n), poids: mo(c.octets) })
+  const ligne = (cle, libelle, c) => ({ cle, libelle, nombre: nombre(c.n), poids: mo(c.octets) })
   return {
     lignes: [
       ligne('total', t('admin.images.total'), r.total),
@@ -20,7 +21,7 @@ function rapportAffiche(r) {
     ],
     avertissement: r.documentsIllisibles ? t('admin.images.illisibles', { n: r.documentsIllisibles }) : null,
     note: t('admin.images.note'),
-    documents: r.documents.map((d) => ({ cle: d.document, nombre: String(d.n), poids: mo(d.octets) })),
+    documents: r.documents.map((d) => ({ cle: d.document, nombre: nombre(d.n), poids: mo(d.octets) })),
   }
 }
 

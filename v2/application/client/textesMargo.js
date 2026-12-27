@@ -19,6 +19,7 @@ export const MARGO_EN_COURS = {
 /** Pourquoi une demande s'est arrêtée avant la fin (codes du serveur). */
 export const MARGO_ARRET = {
   etapes: () => t('margo.arret.etapes'),
+  'acces-retire': () => t('margo.arret.accesRetire'),
   'refus-en-serie': () => t('margo.arret.refusEnSerie'),
   longueur: () => t('margo.arret.longueur'),
   refus: () => t('margo.arret.refus'),

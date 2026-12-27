@@ -9,7 +9,8 @@
 // l'export, l'adaptateur le rend à sa place (PDF : `#outline`). Éléments et
 // attributs sémantiques seulement (`nav`, `ol`, `data-niveau`), sans classe ni
 // style (règle 19) ; les textes viennent du dictionnaire de l'éditeur
-// (`dictionary.amend.table` : `titre`, `profondeur`, `niveaux`), que
+// (`dictionary.amend.table` : `titre`, `profondeur`, `niveaux`, et `reglable()` :
+// la profondeur peut changer en ce moment ; absent, dès qu'on peut écrire), que
 // l'application remplit depuis ses catalogues : aucune phrase ici. Le choix
 // de la profondeur a une étiquette visible et des options en clair (« Niveaux
 // 1 à 3 »), comme la v1 (« Jusqu'au titre ») ; Sylvain, 11/11/2026 :
@@ -21,6 +22,9 @@ import { PROFONDEURS_TABLE, PROFONDEUR_TABLE_PAR_DEFAUT, profondeurTable, entree
 const REPOS_MS = 300
 
 export const TYPE_TABLE = 'tableDesMatieres'
+/** Envoyé au bloc quand le droit de régler sa profondeur a pu changer (mode, lecture) : aucun changement du texte
+ * ne le lui dirait. */
+export const EVENEMENT_REGLAGE = 'amend-table-reglage'
 
 /** Le texte brut d'un contenu en ligne de BlockNote (texte et liens). */
 export function texteEnLigne(contenu) {
@@ -60,6 +64,7 @@ export const blocTableDesMatieres = createBlockSpec(
     render(bloc, editeur) {
       const textes = editeur.dictionary?.amend?.table ?? {}
       const profondeur = profondeurTable(bloc.props.profondeur)
+      const reglable = () => editeur.isEditable && (textes.reglable?.() ?? true)
       const nav = document.createElement('nav')
       nav.setAttribute('data-amend-bloc', TYPE_TABLE)
       if (textes.titre) nav.setAttribute('aria-label', textes.titre)
@@ -83,12 +88,13 @@ export const blocTableDesMatieres = createBlockSpec(
         choix.append(option)
       }
       choix.addEventListener('change', () => {
-        if (!editeur.isEditable) return
+        // Refusé : le choix revient à la valeur du bloc.
+        if (!reglable()) return void (choix.value = String(profondeur))
         editeur.updateBlock(bloc.id, { props: { profondeur: profondeurTable(choix.value) } })
       })
       const liste = document.createElement('ol')
       const rafraichir = () => {
-        choix.disabled = !editeur.isEditable
+        choix.disabled = !reglable()
         const entrees = entreesTable(titresDesBlocs(editeur.document), profondeur)
         liste.replaceChildren(
           ...entrees.map((e) => {
@@ -110,6 +116,7 @@ export const blocTableDesMatieres = createBlockSpec(
       const cesser = editeur.onChange(plusTard)
       const arreter = () => (clearTimeout(attente), cesser?.())
       choix.addEventListener('focus', rafraichir)
+      nav.addEventListener(EVENEMENT_REGLAGE, rafraichir)
       nav.append(titre, reglage, liste)
       return {
         dom: nav,

@@ -5,6 +5,7 @@
 // lien ; en pied, « Copier le lien » et « OK ». Textes traduits ; les gestes remontent par les fonctions de rappel.
 // `enFenetre` : dans une fenêtre qui porte déjà le titre (formats M et L).
 import { Stack, Group, Title, Text, TextInput, Select, Button, Avatar, Menu, Divider } from '@mantine/core'
+import { useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
 
@@ -24,7 +25,7 @@ function Ligne({ nom, courriel, invitation, menu }) {
   )
 }
 
-/** Le menu d'une ligne : son déclencheur dit le rôle ; dedans, des choix, puis le geste qui retire, en rouge. */
+/** Le menu d'une ligne : son déclencheur dit le rôle, et son nom accessible (`libelle`) commence par lui ; dedans, des choix, puis le geste qui retire, en rouge. */
 function MenuDeLigne({ libelle, etiquette, choix, retirer }) {
   return (
     <Menu>
@@ -78,14 +79,26 @@ export function PanneauPartage({
 }) {
   // L'invitation partie, le champ se vide, comme dans Docs ; refusée, l'adresse reste, pour la corriger
   // (Sylvain, 23/12/2026). Le rôle choisi ne change pas.
+  // Pendant l'envoi, le bouton attend, comme dans Docs : un double clic n'invite qu'une fois
+  // (audit complet du 27/12/2026).
+  const envoi = useRef(false)
+  const [enCours, setEnCours] = useState(false)
   const soumettre = async (e) => {
     e.preventDefault()
+    if (envoi.current) return
     const f = new FormData(e.currentTarget)
     const champ = e.currentTarget.elements.namedItem('courriel')
     const courriel = String(f.get('courriel') || '').trim()
     if (!courriel) return
-    const envoyee = await surInviter(courriel, String(f.get('role')))
-    if (envoyee && champ.value.trim() === courriel) champ.value = ''
+    envoi.current = true
+    setEnCours(true)
+    try {
+      const envoyee = await surInviter(courriel, String(f.get('role')))
+      if (envoyee && champ.value.trim() === courriel) champ.value = ''
+    } finally {
+      envoi.current = false
+      setEnCours(false)
+    }
   }
   return (
     <Stack component="section" aria-label={titre}>
@@ -100,7 +113,9 @@ export function PanneauPartage({
           allowDeselect={false}
           className="amend-partage-role"
         />
-        <Button type="submit">{libelles.inviter}</Button>
+        <Button type="submit" loading={enCours}>
+          {libelles.inviter}
+        </Button>
       </form>
       {message ? <Text role="status">{message}</Text> : null}
       {invitations.length ? (
@@ -114,7 +129,7 @@ export function PanneauPartage({
                 invitation
                 menu={
                   <MenuDeLigne
-                    libelle={libelles.optionsInvitation(i.courriel)}
+                    libelle={libelles.optionsInvitation(i.courriel, i.role)}
                     etiquette={i.role}
                     // Renvoyer : seulement pour un document (une équipe n'en a pas, 18/11/2026).
                     choix={
@@ -133,26 +148,29 @@ export function PanneauPartage({
       <section aria-label={libelles.personnes(acces.length)}>
         <Text {...P.titreGroupe}>{libelles.personnes(acces.length)}</Text>
         <ul className="amend-partage-liste">
-          {acces.map((a) => (
-            <Ligne
-              key={a.cle}
-              nom={a.nom}
-              courriel={a.courriel}
-              menu={
-                <MenuDeLigne
-                  libelle={libelles.roleDe(a.nom)}
-                  etiquette={a.roles.find((r) => r.value === a.role)?.label ?? a.role}
-                  choix={a.roles.map((r) => ({
-                    cle: r.value,
-                    libelle: r.label,
-                    coche: r.value === a.role,
-                    surClic: () => r.value !== a.role && surChangerRole(a.cle, r.value),
-                  }))}
-                  retirer={{ libelle: libelles.retirer, surClic: () => surRetirer(a.cle) }}
-                />
-              }
-            />
-          ))}
+          {acces.map((a) => {
+            const role = a.roles.find((r) => r.value === a.role)?.label ?? a.role
+            return (
+              <Ligne
+                key={a.cle}
+                nom={a.nom}
+                courriel={a.courriel}
+                menu={
+                  <MenuDeLigne
+                    libelle={libelles.roleDe(a.nom, role)}
+                    etiquette={role}
+                    choix={a.roles.map((r) => ({
+                      cle: r.value,
+                      libelle: r.label,
+                      coche: r.value === a.role,
+                      surClic: () => r.value !== a.role && surChangerRole(a.cle, r.value),
+                    }))}
+                    retirer={{ libelle: libelles.retirer, surClic: () => surRetirer(a.cle) }}
+                  />
+                }
+              />
+            )
+          })}
         </ul>
       </section>
       {rolesDuLien ? (

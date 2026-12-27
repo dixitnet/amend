@@ -164,3 +164,8 @@ test('plafond de Margo (02/12/2026) : très large par défaut, réglable en sign
   assert.equal(plafondMargoAtteint(4_999_999, 5_000_000), false)
   assert.equal(plafondMargoAtteint(5_000_000, 5_000_000), true)
 })
+
+test('remplacement : une suite d’espaces fines sécables ou de chasse fixe est resserrée aussi (27/12/2026)', () => {
+  assert.equal(situerRemplacement('un mot ici', 'mot', 'beau\u2009\u2009mot').apres, 'beau mot')
+  assert.equal(situerRemplacement('un mot ici', 'mot', 'beau\u2007 mot').apres, 'beau mot')
+})

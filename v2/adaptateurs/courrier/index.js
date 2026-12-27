@@ -66,6 +66,8 @@ export function creerCourrier({ cle, domaine, expediteur, journalComplet = true 
         body: corps,
         signal: AbortSignal.timeout(10000),
       })
+      // Le corps n'est pas lu : annulé, la connexion est rendue tout de suite (comme pour l'IA ; 27/12/2026).
+      await r.body?.cancel().catch(() => {})
       if (!r.ok) throw Object.assign(new Error(`Mailgun : ${r.status}`), { code: 'courrier-non-envoye' })
     },
   }

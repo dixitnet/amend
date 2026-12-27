@@ -158,7 +158,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [noms, setNoms] = useState({})
   // Margo (étape 8) : l'onglet du volet droit et le bouton « Corriger ».
   const peutMargo = caps.includes('utiliserMargo')
-  const margo = useMargo(docId)
+  const margo = useMargo(docId, moi.id)
   const [selection, setSelection] = useState(null)
   const [demandeMargo, setDemandeMargo] = useState('')
   const [ongletRelecture, setOngletRelecture] = useState('modifications')
@@ -204,10 +204,13 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   })
   // Le dernier document ouvert, pour la prochaine ouverture (Sylvain, 10/11/2026).
   useEffect(() => noterDernier(docId), [docId])
+  const changerTitre = async (nom) => {
+    setTitre((await envoyerJson('PUT', `/api/documents/${encodeURIComponent(docId)}/titre`, { titre: nom })).titre)
+    voletDocs.recharger()
+  }
   const enregistrerTitre = async (nom) => {
     try {
-      setTitre((await envoyerJson('PUT', `/api/documents/${encodeURIComponent(docId)}/titre`, { titre: nom })).titre)
-      voletDocs.recharger()
+      await changerTitre(nom)
     } catch (e) {
       montrerMessage(messageErreur(t, e.code || 'reseau'), { erreur: true })
     }
@@ -217,7 +220,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       titre: t('document.renommer'),
       libelle: t('document.nomDuDocument'),
       valeur: titre ?? '',
-      valider: enregistrerTitre,
+      // La fenêtre dit elle-même un refus, et garde le texte tapé.
+      valider: changerTitre,
     })
   const supprimer = async () => {
     if (
@@ -479,10 +483,13 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       <PanneauNotes
         titre={t('notes.titre')}
         notes={notes.liste.map((n, i) => ({
-          cle: `${i}-${n.texte}`,
+          cle: n.cle,
           numero: nombreDe.format(i + 1),
           texte: n.texte,
           etat: ETATS_NOTE[n.etat] ?? null,
+          // Pour l'écriture, avec le texte : ce qu'on a lu en ouvrant le champ.
+          double: n.double,
+          nombre: notes.liste.length,
         }))}
         active={noteActive}
         lectureSeule={notes.lectureSeule}
@@ -496,10 +503,12 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie l'appel.
           if (formatS) setVolet(null)
         }}
-        surEnregistrer={(i, texte) => {
-          // La note a changé entre-temps (une autre personne) : rien n'est écrit, on le dit.
-          if (!notes.liste[i] || !notes.ecrire(i, notes.liste[i].texte, texte))
-            montrerMessage(t('notes.changee'), { erreur: true })
+        surEnregistrer={(i, texte, lue) => {
+          // La note a changé entre-temps (une autre personne) : rien n'est écrit, on le dit ; le texte tapé reste
+          // dans le champ.
+          const ecrite = notes.ecrire(i, lue, texte)
+          if (!ecrite) montrerMessage(t('notes.changee'), { erreur: true })
+          return ecrite
         }}
       />
     )

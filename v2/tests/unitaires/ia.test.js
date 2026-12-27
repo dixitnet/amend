@@ -228,6 +228,25 @@ test('Scaleway : le corps d’une réponse en erreur est annulé, pas laissé ou
   })
 })
 
+test('Scaleway : une réponse 200 sans message, ou aux appels mal formés, vaut ia-indisponible, pas un tour vide (27/12/2026)', async () => {
+  for (const corps of [
+    null,
+    {},
+    { choices: [] },
+    { choices: [{ message: { content: '', tool_calls: 'x' } }] },
+    { choices: [{ message: { content: '', tool_calls: [null] } }] },
+  ]) {
+    const f = async () => ({ ok: true, status: 200, json: async () => corps })
+    const c = creerIA({ cleScaleway: 'k', fetch: f }).conversation({ modele: MODELE_PAR_DEFAUT, consigne: 'c' })
+    await assert.rejects(c.tour({ texte: 'a' }), { code: 'ia-indisponible' }, JSON.stringify(corps))
+  }
+})
+
+test('disponible : jamais un nom hérité d’un objet (27/12/2026)', () => {
+  for (const nom of ['__proto__', 'constructor', 'toString'])
+    assert.equal(creerIA({ cleScaleway: 'k' }).disponible(nom), false, nom)
+})
+
 test('Mistral (27/12/2026) : Mistral 5 Flash, sa propre clé et son adresse, réflexion low, blocs de réflexion écartés', async () => {
   assert.equal(MODELES['mistral-5-flash'].fournisseur, 'mistral')
   assert.equal(creerIA({ cleScaleway: 'k' }).disponible('mistral-5-flash'), false)

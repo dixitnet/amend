@@ -31,6 +31,8 @@ test('participants : une personne ouverte deux fois compte une fois, deux homony
     onglet(aw, { id: 'a', name: 'Alice', color: 'blue' }),
     onglet(aw, { id: 'a', name: 'Alice', color: 'blue' }),
     onglet(aw, { id: 'b', name: 'Alice', color: 'green' }),
+    // Un nom qui n'est pas un texte (client fabriqué) est écarté : il ferait échouer l'affichage.
+    onglet(aw, { id: 'c', name: { faux: true }, color: 'red' }),
     onglet(aw, { id: 'moi', name: 'Paule', color: 'red' }),
   ]
   try {

@@ -177,7 +177,10 @@ export function situerRemplacement(texte, avant, apres) {
   // Margo écrivait une insécable suivie d'une espace avant « : ».
   const resserre = String(apres ?? '')
     .normalize('NFC')
-    .replace(/[ \u00a0\u202f]{2,}/g, (m) => (m.includes('\u202f') ? '\u202f' : m.includes('\u00a0') ? '\u00a0' : ' '))
+    // Les espaces fine sécable et de chasse fixe (U+2009, U+2007) comptent dans la suite (audit du 27/12/2026).
+    .replace(/[ \u00a0\u202f\u2007\u2009]{2,}/g, (m) =>
+      m.includes('\u202f') ? '\u202f' : m.includes('\u00a0') ? '\u00a0' : ' ',
+    )
   const nouveau = typographier(resserre, { avant: t.slice(0, ou.debut) })
   if (normaliser(nouveau) === normaliser(t.slice(ou.debut, ou.fin))) return { ok: false, motif: 'identique' }
   return { ok: true, debut: ou.debut, fin: ou.fin, apres: nouveau }

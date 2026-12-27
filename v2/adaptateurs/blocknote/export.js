@@ -150,6 +150,9 @@ export function blocsPourMarkdown(blocs) {
   ]
 }
 
+/** Le niveau d'un titre, écrit tel quel dans la source Typst : un entier de 1 à 6, sinon 1 (27/12/2026). */
+const niveauDeTitre = (b) => ([1, 2, 3, 4, 5, 6].includes(b.props?.level) ? b.props.level : 1)
+
 /** Un contenu en ligne, liens compris, avec un style de plus. */
 const avecStyle = (contenu, style) =>
   (contenu ?? []).map((c) =>
@@ -375,7 +378,7 @@ async function parcourir(exportateur, blocs, racine = true) {
           niveau === 1 ? `#amend-sans-alinea[${texte}]` : niveau === 2 ? `#amend-sans-alinea-2[${texte}]` : texte,
         )
       }
-    } else if (b.type === 'heading') sortie.push(`#heading(level: ${b.props?.level ?? 1})[${titre(b)}]`)
+    } else if (b.type === 'heading') sortie.push(`#heading(level: ${niveauDeTitre(b)})[${titre(b)}]`)
     else if (b.type === 'quote') sortie.push(`#quote(block: true)[${texte}]`)
     // Titre et sous-titre : dans le flux, centrés (gabarit du modèle).
     else if (b.type === TYPE_TITRE) sortie.push(`#amend-titre[${texte}]`)

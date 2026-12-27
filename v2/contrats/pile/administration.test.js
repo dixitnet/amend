@@ -93,6 +93,26 @@ test('back-office : la fiche se lit fermée, une ligne s’ouvre à la fois, #/a
   // Les polices : la famille, puis son usage.
   await ligne(/^Polices/).click()
   await page.getByRole('rowheader', { name: /^EB Garamond/ }).waitFor()
+  // Supprimer une police demande confirmation, dans la rubrique même (audit complet du 27/12/2026 : la fenêtre
+  // ne paraissait qu'en ouvrant une autre rubrique).
+  await page.route('**/api/admin/polices', async (route) => {
+    const r = await route.fetch()
+    const d = await r.json()
+    const f = { id: 'essai', style: 'normal', fichier: 'Essai.ttf', octets: 1000 }
+    await route.fulfill({
+      response: r,
+      json: { ...d, familles: [{ famille: 'Essai', actif: true, modeles: [], manquants: [], fichiers: [f] }] },
+    })
+  })
+  await page.reload()
+  await ligne(/^Polices/).click()
+  await page
+    .getByRole('row', { name: /^Essai/ })
+    .getByRole('button', { name: /Supprimer/ })
+    .first()
+    .click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click()
+  await page.unroute('**/api/admin/polices')
   // Les personnes (02/12/2026) : l'administratrice y est, active aujourd'hui ; la recherche filtre.
   await ligne(/^Personnes et activité/).click()
   const tableau = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Dernière activité' }) })
@@ -200,5 +220,43 @@ test('connecteur, document jamais rempli (15/12/2026) : « ajouter » y propose 
   await page.waitForSelector('.bn-editor')
   await attendreTexte(page, 'Au pays des hommes intègres. Suite.')
   await json('DELETE', '/api/admin/connecteur')
+  await ctx.close()
+})
+
+test('aperçu d’un modèle : l’alinéa ne manque qu’où le PDF l’ôte ; sans césure, un bloc justifié n’est pas coupé (27/12/2026)', async () => {
+  const ctx = await nav.newContext({ locale: 'fr-FR' })
+  const [nom, valeur] = (await connexion(ADMIN)).split('=')
+  await ctx.addCookies([{ name: nom, value: valeur, url: pile.url }])
+  const page = await ctx.newPage()
+  await page.goto(`${pile.url}/#/admin/modeles`)
+  await page.getByRole('button', { name: 'Nouveau modèle' }).click()
+  await page.getByRole('textbox', { name: 'Nom du modèle' }).fill(`Aperçu ${Date.now().toString(36)}`)
+  await page.getByRole('button', { name: 'Créer' }).click()
+  await page
+    .getByRole('link', { name: /^Aperçu/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: /^Citation/ }).click()
+  await page.locator('.amend-apercu-bloc[data-titre]').first().waitFor()
+  // Dans la page courante, chaque paragraphe du texte a son alinéa, aussi après un titre 3, 4 ou 5.
+  const alineas = await page
+    .locator('.amend-apercu-zone p')
+    .evaluateAll((l) =>
+      l.filter((p) => !p.closest('.amend-apercu-bloc')).map((p) => parseFloat(getComputedStyle(p).textIndent)),
+    )
+  assert.ok(alineas.length >= 5 && alineas.every((a) => a > 0), `alinéas : ${alineas}`)
+  // La césure suit le modèle, et un titre n'est jamais coupé, comme dans le PDF.
+  const cesures = await page.locator('.amend-apercu').evaluate((apercu) => {
+    const [titre, bloc] = ['[data-titre]', ':not([data-titre])'].map((s) =>
+      apercu.querySelector(`.amend-apercu-bloc${s}`),
+    )
+    for (const b of [titre, bloc]) b.dataset.justifie = ''
+    const lire = () => [titre, bloc].map((b) => getComputedStyle(b).hyphens)
+    apercu.dataset.cesure = ''
+    const avec = lire()
+    delete apercu.dataset.cesure
+    return { avec, sans: lire() }
+  })
+  assert.deepEqual(cesures, { avec: ['manual', 'auto'], sans: ['manual', 'manual'] })
   await ctx.close()
 })

@@ -99,6 +99,9 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
       auteurs: () => auteursDesSuggestions(api, docId),
     }
   }
+  // Une transaction n'a pas fini (voir `surEnregistrement`) : sa modification n'est jamais partie, donc aucun
+  // fournisseur ne la dit en attente. Définitif, jusqu'au rechargement de la page.
+  let panne = false
   return {
     /** Pour l'adaptateur de l'éditeur, et lui seul. */
     contexte: { doc, fragment: doc.get(RACINE_TEXTE), fournisseur, suggestions: sugg, api, docId },
@@ -133,7 +136,6 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
      * Hors connexion, c'est `surEtat` qui parle. */
     surEnregistrement(rappel) {
       const fournisseurs = [fournisseur, sugg?.fournisseur].filter(Boolean)
-      let panne = false
       let dernier = null
       const dire = () => {
         const retard = fournisseurs.some((x) => {
@@ -153,10 +155,11 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
       }
     },
     /** Vrai si tout ce qui a été écrit dans cet onglet est confirmé par le serveur (texte et suggestions,
-     * connexion établie et première synchronisation reçue : l'état « vert » de `@y/websocket`). Sert à ne pas
-     * recharger la page au mauvais moment (14/12/2026). */
+     * connexion établie et première synchronisation reçue : l'état « vert » de `@y/websocket`) et si l'onglet
+     * n'est pas en panne. Sert à ne pas recharger la page au mauvais moment (14/12/2026) : en panne, la personne
+     * doit d'abord pouvoir copier ce qui n'est pas parti (audit complet du 27/12/2026). */
     toutEstEnregistre() {
-      return [fournisseur, sugg?.fournisseur].filter(Boolean).every((x) => x.syncStatus.status === 'green')
+      return !panne && [fournisseur, sugg?.fournisseur].filter(Boolean).every((x) => x.syncStatus.status === 'green')
     },
     /** Rappelé avec les autres personnes présentes sur le document
      * (`[{ cle, nom }]`, une fois chacune même ouverte deux fois, d'après
@@ -171,7 +174,8 @@ export function ouvrirDocument({ url, api, docId, personne, suggestions = false 
           // Une personne ouverte deux fois compte une fois (même identifiant) ;
           // deux personnes de même nom comptent deux fois.
           const qui = etat?.user?.id ?? `client-${client}`
-          if (client !== aw.clientID && nom && qui !== moi && !vues.has(qui))
+          // Un nom publié par un client fabriqué peut ne pas être un texte : il ferait échouer l'affichage.
+          if (client !== aw.clientID && typeof nom === 'string' && nom && qui !== moi && !vues.has(qui))
             vues.set(qui, { cle: qui, nom, couleur: etat.user.color })
         }
         rappel([...vues.values()])

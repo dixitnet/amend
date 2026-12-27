@@ -56,6 +56,11 @@ test('lire le texte : un refus de y/hub remonte avec le code collaboration-indis
   await assert.rejects(client.lireTexte('doc-d'), { code: 'collaboration-indisponible' })
 })
 
+test('réseau coupé : le même code qu’un refus, pour que Margo et les commentaires le reconnaissent (audit du 27/12/2026)', async () => {
+  const coupe = clientCollaboration({ url: 'http://127.0.0.1:1/collaboration', jeton: 'j' })
+  await assert.rejects(coupe.lireTexte('doc-x'), { code: 'collaboration-indisponible' })
+})
+
 test('corbeille : suppression douce des deux branches (sans hard), restauration par la route restore-ydoc', async () => {
   recues.length = 0
   reponses = [200, 404, 200, 200]

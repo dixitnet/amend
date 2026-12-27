@@ -854,3 +854,88 @@ test('clic dans le blanc (09/12/2026) : sous le texte ou à côté de la feuille
   await page.keyboard.press('Escape')
   await page.context().close()
 })
+
+test('onglet « Notes » (27/12/2026) : la frappe en cours reste quand une autre personne change la note ou en ajoute une plus haut', async () => {
+  const doc = docTest('notes-a-deux')
+  const page = await ouvrir('Alice', doc)
+  await page.click('.bn-editor')
+  await page.keyboard.type('La ville')
+  const ajouter = async (p, contenu) => {
+    await p.keyboard.type('/note')
+    await p.waitForSelector('.bn-suggestion-menu-item')
+    await p.keyboard.press('Enter')
+    const fenetre = p.getByRole('dialog')
+    await fenetre.getByRole('textbox', { name: 'Texte de la note' }).fill(contenu)
+    await fenetre.getByRole('button', { name: 'Enregistrer' }).click()
+    await fenetre.waitFor({ state: 'detached' })
+    await attendre(300)
+  }
+  const notes = (p) =>
+    p.evaluate(() => [...document.querySelectorAll('.bn-editor [data-amend-note]')].map((n) => n.dataset.texte))
+  await ajouter(page, 'Voir Dupont.')
+  const autre = await ouvrir('Quentin', doc)
+  await attendreTexte(autre, 'La ville')
+  const ouvrirNotes = async (p) => {
+    await p.locator('.bn-editor [data-amend-note]').last().click()
+    await p.getByRole('tab', { name: 'Notes', selected: true }).waitFor()
+  }
+  await ouvrirNotes(page)
+  await ouvrirNotes(autre)
+  // Une note ajoutée plus haut : la frappe et le focus restent, et la note s'enregistre à son nouveau rang.
+  await page.getByRole('textbox', { name: 'Texte de la note 1' }).fill('Voir Dupont, p. 12.')
+  await autre.locator('.bn-editor .bn-inline-content').first().click()
+  await attendre(300)
+  await autre.keyboard.press('Home')
+  // L'éditeur lit la sélection du navigateur après coup : taper aussitôt poserait la note à l'ancienne place.
+  await attendre(300)
+  await ajouter(autre, 'Avant.')
+  assert.deepEqual(await notes(autre), ['Avant.', 'Voir Dupont.'], 'la note est bien ajoutée plus haut')
+  const deuxieme = page.getByRole('textbox', { name: 'Texte de la note 2' })
+  await deuxieme.waitFor()
+  assert.equal(await deuxieme.inputValue(), 'Voir Dupont, p. 12.')
+  assert.equal(await deuxieme.evaluate((c) => c === document.activeElement), true, 'le focus reste')
+  await deuxieme.press('Enter')
+  await attendre(400)
+  const F2 = (l) => l.map((t) => t.replaceAll(/\s/g, ' '))
+  assert.deepEqual(F2(await notes(page)), ['Avant.', 'Voir Dupont, p. 12.'])
+  // La même note modifiée par les deux : rien n'est écrasé, un message le dit, la frappe reste dans le champ.
+  await deuxieme.fill('Version d’Alice.')
+  const sienne = autre.getByRole('textbox', { name: 'Texte de la note 2' })
+  await sienne.fill('Version de Quentin.')
+  await sienne.press('Enter')
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.bn-editor [data-amend-note]')].some((n) => n.dataset.texte.includes('Quentin')),
+  )
+  await attendre(300)
+  assert.equal(await deuxieme.inputValue(), 'Version d’Alice.')
+  await deuxieme.press('Enter')
+  await page.getByText('Cette note a changé entre-temps').first().waitFor()
+  assert.equal(await deuxieme.inputValue(), 'Version d’Alice.')
+  assert.deepEqual(F2(await notes(page)), ['Avant.', 'Version de Quentin.'])
+  // Un champ où l'on ne tape pas suit la note.
+  await sienne.fill('Encore Quentin.')
+  await sienne.press('Enter')
+  await attendre(400)
+  assert.equal(await sienne.inputValue(), 'Encore Quentin.')
+  await page.context().close()
+  await autre.context().close()
+})
+
+test('table des matières (27/12/2026) : en Corriger, la profondeur ne se règle pas ; en Éditer, si', async () => {
+  const page = await pageEcriture('table-corriger')
+  await page.keyboard.type('/')
+  await page
+    .locator('.bn-suggestion-menu-item', { hasText: creerTraducteur('fr')('document.tableDesMatieres') })
+    .first()
+    .click()
+  const choix = page.locator('nav[data-amend-bloc="tableDesMatieres"] select')
+  await choix.waitFor()
+  assert.equal(await choix.isDisabled(), false)
+  await choisirMode(page, 'Corriger')
+  await attendre(800)
+  assert.equal(await choix.isDisabled(), true)
+  await choisirMode(page, 'Éditer')
+  await attendre(800)
+  assert.equal(await choix.isDisabled(), false)
+  await page.context().close()
+})

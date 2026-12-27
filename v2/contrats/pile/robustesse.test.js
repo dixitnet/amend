@@ -16,6 +16,7 @@ import {
   attendreTexte,
   donnerRole,
   session,
+  partager,
 } from './outils.mjs'
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
@@ -215,6 +216,23 @@ test('accessibilité (axe-core) : aucun défaut sérieux sur l’écran de conne
   await p.waitForSelector('.bn-editor')
   await attendreEtat(p, 'connecte')
   assert.deepEqual(await violations(p), [], 'page d’un document')
+  await partager(p)
+  await p
+    .getByRole('dialog')
+    .getByRole('button', { name: /rôle de/ })
+    .waitFor()
+  await p.waitForTimeout(400)
+  // Le nom de chaque bouton contient ce qu'on y lit (le rôle) : règle qu'axe ne joue pas d'elle-même. Le reste
+  // n'est pas jugé ici : le gris des textes secondaires de Mantine (3,3 pour 1) est une question de design.
+  const noms = await p.evaluate(async () =>
+    (
+      await window.axe.run(document, {
+        runOnly: ['label-content-name-mismatch', 'button-name', 'label', 'aria-valid-attr-value'],
+        rules: { 'label-content-name-mismatch': { enabled: true } },
+      })
+    ).violations.map((v) => `${v.id} (${v.nodes.map((n) => n.html).join(' ')})`),
+  )
+  assert.deepEqual(noms, [], 'fenêtre de partage')
   await ctx.close()
 })
 

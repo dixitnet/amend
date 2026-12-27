@@ -45,7 +45,8 @@ for (const paquet of PAQUETS)
       const [maj, min, cor] = installee.split('.').map(Number)
       const [dmaj, dmin, dcor] = demandee.replace(/^\^/, '').split('.').map(Number)
       assert.ok(
-        maj === dmaj && (min > dmin || (min === dmin && cor >= dcor)),
+        // Sous 1.0, « ^0.x.y » n'admet que la même mineure (audit du 27/12/2026).
+        maj === dmaj && ((maj > 0 && min > dmin) || (min === dmin && cor >= dcor)),
         `${installee} satisfait la demande de ${chemin} (${demandee})`,
       )
     }

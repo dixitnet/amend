@@ -119,6 +119,7 @@
     "plafond-invalide": "The cap must be a whole number of characters, at least {min}.",
     "margo-occupee": "Margo is already answering one of your requests: wait until she has finished.",
     "trop-de-flux": "Too many windows open on this account: close a few of them.",
+    "selection-introuvable": "The selected passage is no longer in the text. Select it again.",
     "selection-absente": "Select the passage to correct first.",
     "demande-invalide": "This request is empty, or too long ({max, number} characters, including spaces, at most).",
     "image-vide": "This file is empty.",
@@ -285,7 +286,7 @@
     "inviter": "Invite",
     "retirer": "Remove access",
     "annuler": "Cancel the invitation",
-    "roleDe": "Role of {nom}",
+    "roleDe": "{role}, role of {nom}",
     "lien": "Access by link",
     "lienFerme": "Nobody (link closed)",
     "invitationEnvoyee": "Invitation sent to {courriel}.",
@@ -295,7 +296,7 @@
     "invitations": "Pending invitations",
     "personnes": "{n, plural, one {Shared with # person} other {Shared with # people}}",
     "membres": "{n, plural, one {# member} other {# members}}",
-    "optionsInvitation": "Invitation of {courriel}",
+    "optionsInvitation": "{role}, invitation of {courriel}",
     "copierLien": "Copy link",
     "ok": "OK"
   },
@@ -731,6 +732,7 @@
     "bilan": "{corrections, plural, =0 {No corrections} one {# correction} other {# corrections}}, {commentaires, plural, =0 {no comments} one {# comment} other {# comments}}.",
     "arret": {
       "etapes": "Request stopped: too many steps. Try again on a shorter passage.",
+      "accesRetire": "Your access to this document changed during the reply: Margo stopped.",
       "refusEnSerie": "Request stopped: too many rejected proposals in a row.",
       "longueur": "Answer cut off: it was too long.",
       "refus": "The model declined this request.",

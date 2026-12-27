@@ -705,3 +705,36 @@ test('paragraphe proposé à la suppression : la frappe y est refusée et dite ;
   assert.deepEqual(blocs, ['Premier paragraphe. Suite.', 'Second paragraphe.', 'Dernier paragraphe.'])
   await p.context().close()
 })
+
+test('« Nouvelle conversation » pendant que Margo répond : la demande s’arrête, sans message d’erreur (27/12/2026)', async (t) => {
+  if (REEL) return t.skip('essai réel demandé')
+  const p = await ouvrir('Paule', docTest('margo-abandon'))
+  // Un flux ouvert qui n'en finit pas, comme pendant que Margo réfléchit.
+  await p.evaluate(() => {
+    const vrai = window.fetch
+    window.fetch = (adresse, o) => {
+      if (!String(adresse).endsWith('/margo')) return vrai(adresse, o)
+      const corps = new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('{"type":"debut","blocs":[]}\n'))
+          o.signal.addEventListener('abort', () => c.error(new DOMException('abandon', 'AbortError')))
+        },
+      })
+      return Promise.resolve(new Response(corps, { status: 200 }))
+    }
+  })
+  await p.click('.bn-editor')
+  await p.keyboard.type('Du texte.')
+  await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
+  await p.getByRole('tab', { name: 'Margo (IA)' }).click()
+  const demande = p.getByRole('textbox', { name: 'Votre demande' })
+  await demande.fill('Que penses-tu du texte ?')
+  await demande.press('Enter')
+  await p.locator('[role=status] .mantine-Loader-root').waitFor()
+  await p.getByRole('region', { name: 'Margo (IA)' }).getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('menuitem', { name: 'Nouvelle conversation' }).click()
+  await p.getByText('Demandez à Margo').waitFor()
+  await attendre(400)
+  assert.equal(await p.getByText(/Une erreur est survenue/).count(), 0)
+  await p.context().close()
+})

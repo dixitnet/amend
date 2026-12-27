@@ -88,7 +88,10 @@ export function poserAuteurs(afficheur, table) {
 export function suivreAuteurs(contexte, rappel, delai = 1500) {
   let minuterie = null
   let arrete = false
+  let demandes = 0
+  let recue = 0
   async function rafraichir(essai = 0) {
+    const demande = ++demandes
     // Un rejet vaut une absence de réponse : même nouvel essai.
     let attributions = null
     try {
@@ -103,6 +106,9 @@ export function suivreAuteurs(contexte, rappel, delai = 1500) {
       if (essai === 0) minuterie = setTimeout(() => rafraichir(1).catch(() => {}), delai * 4)
       return
     }
+    // Une réponse partie avant une autre et arrivée après elle est plus ancienne : écartée.
+    if (demande < recue) return
+    recue = demande
     rappel(attributions)
   }
   // Seuls les changements des suggestions comptent (d'une autre personne, par
@@ -119,6 +125,22 @@ export function suivreAuteurs(contexte, rappel, delai = 1500) {
     clearTimeout(minuterie)
     contexte.suggestions.doc.off('update', surChangement)
   }
+}
+
+/**
+ * La suggestion `s`, lue dans une liste un peu ancienne, retrouvée dans une liste fraîche : par son contenu
+ * (type, auteur, passage), la plus proche de son ancienne position s'il y en a plusieurs ; à défaut, la ligne du
+ * même rang, si elle est du même type et du même auteur et touche l'ancienne position (une correction qui
+ * grandit sous la frappe). Sinon `null` : elle a été traitée entre-temps, et le geste ne doit pas en viser une
+ * autre (audit complet du 27/12/2026).
+ */
+export function retrouverSuggestion(liste, s, rang) {
+  const memes = liste.filter(
+    (x) => x.type === s.type && x.auteur === s.auteur && x.avant === s.avant && x.apres === s.apres,
+  )
+  if (memes.length) return memes.reduce((a, b) => (Math.abs(b.debut - s.debut) < Math.abs(a.debut - s.debut) ? b : a))
+  const x = liste[rang]
+  return x && x.type === s.type && x.auteur === s.auteur && x.debut <= s.fin && x.fin >= s.debut ? x : null
 }
 
 /** L'auteur d'un morceau proposé, d'après la table de y/hub (`null` : inconnu). */

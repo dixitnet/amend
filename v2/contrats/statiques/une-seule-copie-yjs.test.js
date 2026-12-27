@@ -28,6 +28,18 @@ test('aucun import de Yjs 13 dans le code de la v2', () => {
   assert.deepEqual(fautifs, [])
 })
 
+// Deux copies de Yjs dans une page cassent la collaboration (audit du 27/12/2026).
+for (const paquet of ['@y/y', '@y/protocols'])
+  test(`${paquet} : une seule copie, en version exacte`, () => {
+    const lire = (f) => JSON.parse(readFileSync(join(V2, f), 'utf8'))
+    const verrou = lire('package-lock.json').packages
+    const copies = Object.keys(verrou).filter(
+      (c) => c === `node_modules/${paquet}` || c.endsWith(`/node_modules/${paquet}`),
+    )
+    assert.deepEqual(copies, [`node_modules/${paquet}`], 'une seule copie installée')
+    assert.equal(lire('package.json').dependencies[paquet], verrou[copies[0]].version, 'celle qui est déclarée')
+  })
+
 test('l’expression repère les écritures sans blanc, les sous-chemins et les imports dynamiques', () => {
   for (const code of [
     'import x from"yjs"',

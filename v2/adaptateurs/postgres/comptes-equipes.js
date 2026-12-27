@@ -35,12 +35,12 @@ export function partiesEquipes(sql) {
     async idsDocumentsDeLEquipe(equipe) {
       return (await sql`select id from amend.documents where equipe = ${equipe}`).map((d) => d.id)
     },
-    /** Supprime une équipe dont les documents ont été effacés, avec ses dossiers. */
+    /** Supprime une équipe dont les documents ont été effacés, avec ses dossiers. S'il en reste un (créé au
+     * même instant), la clé étrangère refuse et tout est annulé : jamais d'équipe sans membre (27/12/2026). */
     async supprimerEquipe(id) {
       await sql.begin(async (t) => {
         await t`delete from amend.dossiers where equipe = ${id}`
-        await t`delete from amend.equipes e where e.id = ${id}
-                and not exists (select 1 from amend.documents d where d.equipe = e.id)`
+        await t`delete from amend.equipes where id = ${id}`
       })
     },
 

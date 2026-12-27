@@ -38,3 +38,19 @@ test('courrier sans clé : le texte (et son lien) va au journal en développemen
     console.error = error
   }
 })
+
+test('courrier : le corps de la réponse de Mailgun est annulé, envoi réussi ou refusé (27/12/2026)', async (t) => {
+  let annules = 0
+  let statut = 200
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(new ReadableStream({ cancel: () => void (annules += 1) }), { status: statut }),
+  )
+  const c = creerCourrier({ cle: 'k', domaine: 'd', expediteur: 'e' })
+  const m = { a: 'a@exemple.fr', sujet: 's', texte: 't', html: 'h' }
+  await c.envoyer(m)
+  statut = 500
+  await assert.rejects(c.envoyer(m), { code: 'courrier-non-envoye' })
+  assert.equal(annules, 2)
+})

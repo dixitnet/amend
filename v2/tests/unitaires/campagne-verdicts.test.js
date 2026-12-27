@@ -98,8 +98,33 @@ test('comparaison : un script en panne ou un scénario instable, sur un attendu,
   assert.equal(comparer([releve('chromium', 'L', [joue('A', 0, 3)])], reference).pannes.length, 1)
   assert.equal(comparer([releve('chromium', 'L', [joue('A', 0, 3)])], reference).echec, true)
   assert.equal(comparer([releve('chromium', 'L', [joue('A', 2)])], reference).instables.length, 1)
-  // Sur un défaut connu, ni l'un ni l'autre n'est une régression.
-  assert.equal(comparer([releve('chromium', 'L', [joue('B', 0, 3)])], reference).echec, false)
+  // Sur un défaut connu, un résultat instable n'est pas une régression ; un script en panne se
+  // répare (audit du 27/12/2026), sauf si c'est la panne que la référence a notée.
+  assert.equal(comparer([releve('chromium', 'L', [joue('B', 1)])], reference).echec, false)
+  const panne = comparer([releve('chromium', 'L', [joue('B', 0, 3)])], reference)
+  assert.equal(panne.pannes.length, 1)
+  assert.equal(panne.echec, true)
+  const notee = {
+    qualifiees: ['chromium/L'],
+    scenarios: { [cle('suivi', 'B')]: { statut: 'connu', verdicts: { 'chromium/L': 'panne' } } },
+  }
+  assert.equal(comparer([releve('chromium', 'L', [joue('B', 0, 3)])], notee).echec, false)
+})
+
+test('comparaison : une famille demandée sans aucun relevé fait échouer, et le rapport la nomme (audit du 27/12/2026)', () => {
+  const recu = [releve('chromium', 'L', [joue('A', 3)])]
+  const attendus = [
+    { famille: 'suivi', ou: 'chromium/L' },
+    { famille: 'suivi', ou: 'en ligne' },
+    { famille: 'roles', ou: 'chromium/L' },
+  ]
+  const b = comparer(recu, reference, attendus)
+  assert.deepEqual(b.sansReleve, attendus.slice(1))
+  assert.equal(b.echec, true)
+  const texte = rapport(b, { date: 'x' })
+  assert.match(texte, /Familles sans aucun relevé \(2\).*suivi \(en ligne\), roles \(chromium\/L\)/)
+  assert.doesNotMatch(texte, /Aucune régression/)
+  assert.equal(comparer(recu, reference, attendus.slice(0, 1)).echec, false)
 })
 
 test('comparaison : l’exception d’un navigateur vaut pour lui seul', () => {
@@ -150,6 +175,7 @@ test('référence de départ : attendu si le scénario passe partout, connu sino
     { qualifiees: [], scenarios: { [cle('suivi', 'A')]: { statut: 'connu', note: 'déjà classé' } } },
   )
   assert.deepEqual(r.qualifiees, ['chromium/L', 'webkit/L'])
+  assert.deepEqual(referenceDepuis([], ['firefox/S']).qualifiees, [], 'une combinaison sans relevé n’est pas qualifiée')
   assert.equal(r.scenarios[cle('suivi', 'A')].note, 'déjà classé', 'un scénario déjà classé n’est pas touché')
   assert.equal(r.scenarios[cle('suivi', 'B')].statut, 'connu')
   assert.equal(r.scenarios[cle('suivi', 'H13 (diagnostic de 4) relevé')].statut, 'diagnostic')
@@ -171,16 +197,30 @@ test('bilan : lit les relevés d’un dossier (sous-dossiers compris), écrit le
         JSON.stringify({ famille, navigateur: 'chromium', format: 'L', scenarios: [joue(nom, reussis)] }),
       )
     }
-    const lancer = () =>
-      spawnSync(process.execPath, ['exploitation/campagne/bilan.mjs', dossier, `--rapport=${join(dossier, 'r.md')}`], {
-        encoding: 'utf8',
-      })
+    const lancer = (...options) =>
+      spawnSync(
+        process.execPath,
+        ['exploitation/campagne/bilan.mjs', dossier, `--rapport=${join(dossier, 'r.md')}`, ...options],
+        { encoding: 'utf8' },
+      )
     ecrire(3)
     assert.equal(lancer().status, 0)
     assert.match(readFileSync(join(dossier, 'r.md'), 'utf8'), /Aucune régression/)
     ecrire(0)
     assert.equal(lancer().status, 1, 'un scénario attendu qui ne passe plus')
     assert.match(readFileSync(join(dossier, 'r.md'), 'utf8'), /## Régressions \(1\)/)
+    // Ce qui a été demandé, dit en options : une famille absente fait échouer (audit du 27/12/2026).
+    ecrire(3)
+    const demande = (...o) => lancer(`--familles=${famille}`, '--navigateurs=chromium', '--formats=L', ...o)
+    assert.equal(demande().status, 0)
+    const manque = demande('--en-ligne')
+    assert.equal(manque.status, 1)
+    assert.match(manque.stdout, /Familles sans aucun relevé \(1\)/)
+    // Un relevé sans scénarios est nommé, sans pile brute.
+    writeFileSync(join(dossier, 'campagne-vide.json'), 'null')
+    const illisible = lancer()
+    assert.equal(illisible.status, 2)
+    assert.match(illisible.stderr, /relevé illisible : .*campagne-vide\.json/)
   } finally {
     rmSync(dossier, { recursive: true, force: true })
   }

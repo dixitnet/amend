@@ -12,7 +12,7 @@ La première version de cette décision posait nos propres jetons (variables CSS
 
 1. **Mantine est la source du design**, et rien d'autre. Ses composants (`@mantine/core`) font les composants de présentation de `v2/design/composants/` ; son thème est le seul jeu de jetons.
 2. **Aucune valeur de design inventée.** Mantine et BlockNote sont utilisés tels que leurs auteurs les livrent (installation de référence de BlockNote : `@blocknote/core/fonts/inter.css` et `@blocknote/mantine/style.css`). Pas de feuille de style maison, pas de couleur, taille, police ni réglage de composant (props de style de Mantine) dans le code.
-3. **Seule exception : `v2/design/reglages.js`**, qui ne contient que des réglages décidés par Sylvain, chacun noté dans la table ci-dessous avec sa décision. Un contrat statique (`contrats/statiques/design-decide.test.js`) vérifie que le code et la table concordent.
+3. **Seule exception : `v2/design/reglages.js`**, qui ne contient que des réglages décidés par Sylvain, chacun noté dans la table ci-dessous avec sa décision. Un contrat statique (`contrats/statiques/design-decide.test.js`) vérifie que les clés du code et celles de la table concordent (les valeurs se relisent à la main).
 4. L'éditeur BlockNote est placé dans le fournisseur Mantine de l'application (`CadreDesign`) : il en reprend le contexte au lieu de créer le sien. Il n'a pas de thème à lui.
 5. Garde-fous (lint, `eslint.config.js`) :
    - hors de `v2/design/` : aucune feuille de style, aucun attribut `style` ni `className`, aucune valeur de design dans une chaîne (couleur, variable CSS, taille) ;

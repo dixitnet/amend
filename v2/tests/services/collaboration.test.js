@@ -310,3 +310,16 @@ t2('date de modification : un compactage qui trouve du neuf prévient le serveur
     a.fermer()
   }
 })
+
+t2('routes du serveur (restaurer, revoir les accès) : jamais avec une session ordinaire ni un faux jeton', async () => {
+  const id = docId('routes')
+  for (const route of ['restore-ydoc', 'reset-connections'])
+    for (const entetes of [{ cookie: 'qui=proprietaire-1' }, { 'x-amend-interne': 'faux' }, {}]) {
+      const r = await fetch(`http://127.0.0.1:${PORT}/collaboration/${route}/v1/amend/${id}?branch=main`, {
+        method: 'POST',
+        headers: entetes,
+      })
+      await r.body?.cancel()
+      assert.ok([401, 403].includes(r.status), `${route} ${JSON.stringify(entetes)} : ${r.status}`)
+    }
+})

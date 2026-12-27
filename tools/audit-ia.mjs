@@ -1,5 +1,7 @@
 // Audit du code de la v2 par une IA de Scaleway (règles de la v2, § 6 ;
-// décisions de Sylvain du 08/11/2026 : GLM-5.3 pour les deux audits).
+// décisions de Sylvain du 08/11/2026 : GLM-5.3 pour les deux audits), ou de
+// Mistral quand le modèle s'appelle `mistral-…-…` sans être servi par Scaleway
+// (Mistral 5 Flash, demande de Sylvain du 27/12/2026).
 //
 //   node tools/audit-ia.mjs --modele=glm-5.3 [--depuis=<commit>] [--jusqua=<commit>] [--reflexion=low] [--essai]
 //   (`--jusqua` : auditer un lot trop gros en tranches de commits ; par défaut HEAD)
@@ -15,7 +17,8 @@
 // chaque constat doit citer `fichier:ligne`, et le script vérifie chaque citation.
 // L'avis est écrit dans docs/v2-revues/ (partiel) ou docs/v2-audits/ (complet) ;
 // Claude y répond point par point, Sylvain arbitre. Clé : injectée par le proxy
-// de la session (api.scaleway.ai) ou SCALEWAY_AUDIT_API_KEY ; jamais dans le code.
+// de la session (api.scaleway.ai, api.mistral.ai) ou SCALEWAY_AUDIT_API_KEY,
+// MISTRAL_AUDIT_API_KEY ; jamais dans le code.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -32,7 +35,22 @@ const ESSAI = process.argv.includes('--essai')
 // réflexion de DeepSeek et de GLM épuise la sortie avant toute réponse (essai du 08/11).
 const REFLEXION = arg('reflexion', 'low')
 const PLAFOND_SIGNES = Number(arg('plafond', 400_000))
-const ADRESSE = 'https://api.scaleway.ai/v1/chat/completions'
+// Le service qui sert le modèle : son adresse, sa clé, et la sortie maximale demandée (réflexion comprise).
+const SERVICE = /^mistral-5/.test(MODELE ?? '')
+  ? {
+      nom: 'Mistral',
+      adresse: 'https://api.mistral.ai/v1/chat/completions',
+      cle: process.env.MISTRAL_AUDIT_API_KEY,
+      sortieMax: 64000,
+    }
+  : {
+      nom: 'Scaleway',
+      adresse: 'https://api.scaleway.ai/v1/chat/completions',
+      cle: process.env.SCALEWAY_AUDIT_API_KEY,
+      sortieMax: 16000,
+    }
+// Audit complet : combien de modules à la fois.
+const EN_PARALLELE = 4
 
 if (!MODELE || (COMPLET && !OUTILS)) {
   console.error(
@@ -154,8 +172,8 @@ async function appeler(systeme, dossier) {
     try {
       return await appelerUneFois(systeme, dossier)
     } catch (e) {
-      // Une erreur du serveur (5xx) ou une connexion coupée est retentée ; un refus (4xx) ne l'est pas.
-      const refus = String(e.message).startsWith('Scaleway :') && !/^Scaleway : 5\d\d/.test(e.message)
+      // Une erreur du serveur (5xx), un débit dépassé (429) ou une connexion coupée est retenté ; un refus (4xx) ne l'est pas.
+      const refus = e.statut >= 400 && e.statut < 500 && e.statut !== 429
       if (essai >= 3 || refus) throw e
       console.error(`Connexion coupée (${e.message}), nouvel essai ${essai + 1}/3`)
       await new Promise((ok) => setTimeout(ok, 15000 * essai))
@@ -166,18 +184,19 @@ async function appeler(systeme, dossier) {
 /** Un appel au modèle, en réception progressive. */
 async function appelerUneFois(systeme, dossier) {
   const debut = Date.now()
-  const r = await fetch(ADRESSE, {
+  const r = await fetch(SERVICE.adresse, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      authorization: `Bearer ${process.env.SCALEWAY_AUDIT_API_KEY || 'injectee-par-le-proxy'}`,
+      authorization: `Bearer ${SERVICE.cle || 'injectee-par-le-proxy'}`,
     },
     body: JSON.stringify({
       model: MODELE,
-      temperature: 0.2,
+      // Mistral règle lui-même la température d'un modèle à réflexion, et refuse la nôtre.
+      ...(SERVICE.nom === 'Mistral' ? null : { temperature: 0.2 }),
       // La réflexion compte dans la sortie : sans limite explicite, celle par
       // défaut s'y épuise et la réponse arrive vide. 16 000 jetons : le maximum de GLM-5.3.
-      max_tokens: 16000,
+      max_tokens: SERVICE.sortieMax,
       reasoning_effort: REFLEXION,
       stream: true,
       messages: [
@@ -186,7 +205,10 @@ async function appelerUneFois(systeme, dossier) {
       ],
     }),
   })
-  if (!r.ok) throw new Error(`Scaleway : ${r.status} ${(await r.text()).slice(0, 300)}`)
+  if (!r.ok)
+    throw Object.assign(new Error(`${SERVICE.nom} : ${r.status} ${(await r.text()).slice(0, 300)}`), {
+      statut: r.status,
+    })
   let avis = ''
   let reflexion = 0
   let arret = ''
@@ -201,7 +223,11 @@ async function appelerUneFois(systeme, dossier) {
       const donnees = ligne.slice(5).trim()
       if (!donnees || donnees === '[DONE]') continue
       const choix = JSON.parse(donnees).choices?.[0]
-      avis += choix?.delta?.content || ''
+      // Mistral rend des blocs (`thinking`, `text`), Scaleway une chaîne et la réflexion à part.
+      const contenu = choix?.delta?.content || ''
+      for (const b of Array.isArray(contenu) ? contenu : [{ type: 'text', text: contenu }])
+        if (b.type === 'text') avis += b.text ?? ''
+        else if (b.type === 'thinking') reflexion += (b.thinking ?? []).reduce((n, t) => n + (t.text ?? '').length, 0)
       reflexion += (choix?.delta?.reasoning_content || choix?.delta?.reasoning || '').length
       arret = choix?.finish_reason || arret
     }
@@ -290,7 +316,7 @@ async function auditPartiel() {
     sortie,
     `# Audit partiel avant fusion (${date})
 
-- Auditeur : Scaleway, modèle \`${MODELE}\` ; consommation : ${conso(total + systeme.length, r)}
+- Auditeur : ${SERVICE.nom}, modèle \`${MODELE}\` ; consommation : ${conso(total + systeme.length, r)}
 - Diff audité : \`v2/\` de \`${depuis.slice(0, 7)}\` à \`${commit}\` (${fichiers.length} fichiers)
 - Statut : avis reçu ; réponse de Claude à écrire ; arbitrage de Sylvain à venir.
 
@@ -358,7 +384,8 @@ async function auditComplet() {
   const sections = []
   let envoyesTotal = 0
   let recusTotal = 0
-  for (const [i, [nom, chemins]] of MODULES.entries()) {
+  const auditer = async (i) => {
+    const [nom, chemins] = MODULES[i]
     // Les résultats des outils ne sont joints qu'au dernier module : joints à
     // chacun, l'auditeur répétait les mêmes constats d'outils partout (11/11/2026).
     const dernier = i === MODULES.length - 1
@@ -376,10 +403,10 @@ async function auditComplet() {
       !dernier
     )
     console.log(`${nom} : ${fichiers.length} fichiers, ${total} signes`)
-    if (ESSAI) continue
+    if (ESSAI) return
     // Un avis reçu est gardé sur disque : une panne en cours de route (502 du fournisseur, 10/11 et 16/11/2026)
     // ne fait plus tout recommencer ; la relance reprend où elle en était.
-    const cache = join(tmpdir(), `audit-complet-${commit}-${i}.json`)
+    const cache = join(tmpdir(), `audit-complet-${commit}-${MODELE}-${REFLEXION}-${i}.json`)
     let r
     if (existsSync(cache)) {
       r = JSON.parse(readFileSync(cache, 'utf8'))
@@ -390,7 +417,7 @@ async function auditComplet() {
     }
     envoyesTotal += total + systeme.length
     recusTotal += r.avis.length
-    sections.push(`## ${nom}
+    sections[i] = `## ${nom}
 
 - Fichiers : ${fichiers.map((f) => `\`${f}\``).join(', ')}
 - Consommation : ${conso(total + systeme.length, r)}
@@ -406,8 +433,13 @@ ${verifier(r.avis, fichiers).join('\n') || '(aucun constat numéroté reconnu)'}
 ### Réponse de Claude
 
 (À écrire.)
-`)
+`
   }
+  const file = [...MODULES.keys()]
+  const ouvrier = async () => {
+    while (file.length) await auditer(file.shift())
+  }
+  await Promise.all(Array.from({ length: EN_PARALLELE }, ouvrier))
   if (ESSAI) return
   const sortie = join(RACINE, 'docs/v2-audits', `${horodatage}-audit-complet.md`)
   mkdirSync(dirname(sortie), { recursive: true })
@@ -415,7 +447,7 @@ ${verifier(r.avis, fichiers).join('\n') || '(aucun constat numéroté reconnu)'}
     sortie,
     `# Audit complet de la v2 (${date})
 
-- Auditeur : Scaleway, modèle \`${MODELE}\`, réflexion \`${REFLEXION}\` ; consommation totale : ${envoyesTotal} signes envoyés, ${recusTotal} reçus
+- Auditeur : ${SERVICE.nom}, modèle \`${MODELE}\`, réflexion \`${REFLEXION}\` ; consommation totale : ${envoyesTotal} signes envoyés, ${recusTotal} reçus
 - Code audité : \`v2/\` au commit \`${commit}\`, module par module
 - Outils déterministes : ${outils.map((o) => `\`${o.titre.replace("Résultat d'outil : ", '')}\``).join(', ')}
 - Statut : avis reçus ; réponses de Claude à écrire ; arbitrage de Sylvain à venir.

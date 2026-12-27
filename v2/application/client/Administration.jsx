@@ -176,223 +176,225 @@ export function Administration({ rubrique = null }) {
   /** Ce que dit une ligne dont les données ne sont pas là : l'erreur, ou l'attente. */
   const attente = (code) => (code ? messageErreur(t, code) : t('application.chargement'))
   return (
-    <PageAdministration
-      nomApplication={t('application.nom')}
-      titre={t('admin.titre')}
-      actions={<Bouton libelle={t('document.mesDocuments')} surClic={() => (location.hash = '#')} />}
-      message={message}
-      ligneInitiale={rubrique === 'modeles' || rubrique === 'personnes' ? rubrique : null}
-      chiffres={[
-        { libelle: t('admin.personnes'), valeur: nombre.format(c.personnes) },
-        { libelle: t('admin.documents'), valeur: nombre.format(c.documents) },
-        { libelle: t('admin.equipes'), valeur: nombre.format(c.equipes) },
-        { libelle: t('admin.essai'), valeur: nombre.format(c.essai) },
-      ]}
-      rubriques={[
-        {
-          titre: t('admin.utilisateurs.rubrique'),
-          lignes: [
-            {
-              cle: 'personnes',
-              nom: t('admin.utilisateurs.titre'),
-              resume: personnes ? t('admin.utilisateurs.resume', personnes.resume) : attente(erreurPersonnes),
-              vide: attente(erreurPersonnes),
-              contenu: personnes ? <PersonnesInstance donnees={personnes} /> : null,
-            },
-          ],
-        },
-        {
-          titre: t('admin.rubriques.instance'),
-          lignes: [
-            {
-              cle: 'margo',
-              nom: t('admin.ia'),
-              resume: erreurIa
-                ? messageErreur(t, erreurIa)
-                : t('admin.resume.ia', {
-                    modele: nomDuModele(ia.modele ?? ia.defaut),
-                    plafond: nombre.format(ia.plafond),
-                  }),
-              lignes: [
-                erreurIa
-                  ? { libelle: t('admin.modeleMargo'), valeur: messageErreur(t, erreurIa) }
-                  : {
-                      libelle: t('admin.modeleMargo'),
-                      choix: {
-                        valeur: ia.modele ?? ia.defaut,
-                        surChange: choisirModele,
-                        options: ia.modeles.map((m) => ({
-                          valeur: m.id,
-                          libelle: m.disponible
-                            ? nomDuModele(m.id)
-                            : t('admin.modeleSansCle', { nom: nomDuModele(m.id) }),
-                          desactive: !m.disponible,
-                        })),
+    <>
+      <PageAdministration
+        nomApplication={t('application.nom')}
+        titre={t('admin.titre')}
+        actions={<Bouton libelle={t('document.mesDocuments')} surClic={() => (location.hash = '#')} />}
+        message={message}
+        ligneInitiale={rubrique === 'modeles' || rubrique === 'personnes' ? rubrique : null}
+        chiffres={[
+          { libelle: t('admin.personnes'), valeur: nombre.format(c.personnes) },
+          { libelle: t('admin.documents'), valeur: nombre.format(c.documents) },
+          { libelle: t('admin.equipes'), valeur: nombre.format(c.equipes) },
+          { libelle: t('admin.essai'), valeur: nombre.format(c.essai) },
+        ]}
+        rubriques={[
+          {
+            titre: t('admin.utilisateurs.rubrique'),
+            lignes: [
+              {
+                cle: 'personnes',
+                nom: t('admin.utilisateurs.titre'),
+                resume: personnes ? t('admin.utilisateurs.resume', personnes.resume) : attente(erreurPersonnes),
+                vide: attente(erreurPersonnes),
+                contenu: personnes ? <PersonnesInstance donnees={personnes} /> : null,
+              },
+            ],
+          },
+          {
+            titre: t('admin.rubriques.instance'),
+            lignes: [
+              {
+                cle: 'margo',
+                nom: t('admin.ia'),
+                resume: erreurIa
+                  ? messageErreur(t, erreurIa)
+                  : t('admin.resume.ia', {
+                      modele: nomDuModele(ia.modele ?? ia.defaut),
+                      plafond: nombre.format(ia.plafond),
+                    }),
+                lignes: [
+                  erreurIa
+                    ? { libelle: t('admin.modeleMargo'), valeur: messageErreur(t, erreurIa) }
+                    : {
+                        libelle: t('admin.modeleMargo'),
+                        choix: {
+                          valeur: ia.modele ?? ia.defaut,
+                          surChange: choisirModele,
+                          options: ia.modeles.map((m) => ({
+                            valeur: m.id,
+                            libelle: m.disponible
+                              ? nomDuModele(m.id)
+                              : t('admin.modeleSansCle', { nom: nomDuModele(m.id) }),
+                            desactive: !m.disponible,
+                          })),
+                        },
                       },
-                    },
-                // Le plafond du jour, contre les abus manifestes (Sylvain, 02/12/2026).
-                erreurIa
-                  ? null
-                  : {
-                      libelle: t('admin.plafondMargo'),
-                      nombre: {
-                        valeur: ia.plafond,
-                        min: PLAFOND_MARGO_MIN,
-                        separateur: nombre.formatToParts(1000).find((x) => x.type === 'group')?.value,
-                        surValider: choisirPlafond,
-                        version: refusPlafond,
+                  // Le plafond du jour, contre les abus manifestes (Sylvain, 02/12/2026).
+                  erreurIa
+                    ? null
+                    : {
+                        libelle: t('admin.plafondMargo'),
+                        nombre: {
+                          valeur: ia.plafond,
+                          min: PLAFOND_MARGO_MIN,
+                          separateur: nombre.formatToParts(1000).find((x) => x.type === 'group')?.value,
+                          surValider: choisirPlafond,
+                          version: refusPlafond,
+                        },
                       },
-                    },
-              ].filter(Boolean),
-            },
-            {
-              cle: 'bienvenue',
-              nom: t('admin.bienvenue.titre'),
-              resume: bienvenue
-                ? bienvenue.document
-                  ? bienvenue.document.titre || t('documents.sansTitre')
-                  : t('admin.bienvenue.aucun')
-                : attente(erreurBienvenue),
-              vide: attente(erreurBienvenue),
-              lignes: bienvenue
-                ? [
-                    { libelle: t('admin.bienvenue.explicationLibelle'), valeur: t('admin.bienvenue.explication') },
-                    {
-                      libelle: t('admin.bienvenue.adresse'),
-                      texte: {
-                        valeur: bienvenue.document ? `${location.origin}/#${bienvenue.document.id}` : '',
-                        surValider: choisirBienvenue,
-                        version: refusBienvenue,
+                ].filter(Boolean),
+              },
+              {
+                cle: 'bienvenue',
+                nom: t('admin.bienvenue.titre'),
+                resume: bienvenue
+                  ? bienvenue.document
+                    ? bienvenue.document.titre || t('documents.sansTitre')
+                    : t('admin.bienvenue.aucun')
+                  : attente(erreurBienvenue),
+                vide: attente(erreurBienvenue),
+                lignes: bienvenue
+                  ? [
+                      { libelle: t('admin.bienvenue.explicationLibelle'), valeur: t('admin.bienvenue.explication') },
+                      {
+                        libelle: t('admin.bienvenue.adresse'),
+                        texte: {
+                          valeur: bienvenue.document ? `${location.origin}/#${bienvenue.document.id}` : '',
+                          surValider: choisirBienvenue,
+                          version: refusBienvenue,
+                        },
                       },
-                    },
-                  ]
-                : [],
-            },
-            {
-              cle: 'connecteur',
-              nom: t('admin.connecteur.titre'),
-              resume: connecteur
-                ? connecteur.actif
-                  ? t('admin.connecteur.actif', { date: date.format(connecteur.creeLe) })
-                  : t('admin.connecteur.inactif')
-                : attente(erreurConnecteur),
-              vide: attente(erreurConnecteur),
-              contenu: connecteur ? (
-                <>
-                  <PanneauConnecteur
-                    explication={t('admin.connecteur.explication')}
-                    etat={
-                      connecteur.actif
-                        ? t('admin.connecteur.actif', { date: date.format(connecteur.creeLe) })
-                        : t('admin.connecteur.inactif')
-                    }
-                    actif={connecteur.actif}
-                    adresse={adresseConnecteur}
-                    avertissement={t('admin.connecteur.avertissement')}
-                    libelles={{
-                      creer: t('admin.connecteur.creer'),
-                      renouveler: t('admin.connecteur.renouveler'),
-                      revoquer: t('admin.connecteur.revoquer'),
-                      copier: t('admin.connecteur.copier'),
-                      copie: t('admin.connecteur.copie'),
-                      adresse: t('admin.connecteur.adresse'),
-                    }}
-                    surCreer={creerConnecteur}
-                    surRevoquer={revoquerConnecteur}
-                  />
-                  {fenetreConfirmation}
-                </>
-              ) : null,
-            },
-          ],
-        },
-        {
-          titre: t('admin.rubriques.livres'),
-          lignes: [
-            {
-              cle: 'modeles',
-              nom: t('admin.modelesPdf.titre'),
-              resume: modeles
-                ? t('admin.resume.modeles', {
-                    n: modeles.modeles.length + 1,
-                    defaut: nomDuModeleDeMiseEnPage(
-                      [modeles.modeleCode, ...modeles.modeles].find(
-                        (m) => m.id === (modeles.defaut ?? modeles.modeleCode.id),
+                    ]
+                  : [],
+              },
+              {
+                cle: 'connecteur',
+                nom: t('admin.connecteur.titre'),
+                resume: connecteur
+                  ? connecteur.actif
+                    ? t('admin.connecteur.actif', { date: date.format(connecteur.creeLe) })
+                    : t('admin.connecteur.inactif')
+                  : attente(erreurConnecteur),
+                vide: attente(erreurConnecteur),
+                contenu: connecteur ? (
+                  <>
+                    <PanneauConnecteur
+                      explication={t('admin.connecteur.explication')}
+                      etat={
+                        connecteur.actif
+                          ? t('admin.connecteur.actif', { date: date.format(connecteur.creeLe) })
+                          : t('admin.connecteur.inactif')
+                      }
+                      actif={connecteur.actif}
+                      adresse={adresseConnecteur}
+                      avertissement={t('admin.connecteur.avertissement')}
+                      libelles={{
+                        creer: t('admin.connecteur.creer'),
+                        renouveler: t('admin.connecteur.renouveler'),
+                        revoquer: t('admin.connecteur.revoquer'),
+                        copier: t('admin.connecteur.copier'),
+                        copie: t('admin.connecteur.copie'),
+                        adresse: t('admin.connecteur.adresse'),
+                      }}
+                      surCreer={creerConnecteur}
+                      surRevoquer={revoquerConnecteur}
+                    />
+                  </>
+                ) : null,
+              },
+            ],
+          },
+          {
+            titre: t('admin.rubriques.livres'),
+            lignes: [
+              {
+                cle: 'modeles',
+                nom: t('admin.modelesPdf.titre'),
+                resume: modeles
+                  ? t('admin.resume.modeles', {
+                      n: modeles.modeles.length + 1,
+                      defaut: nomDuModeleDeMiseEnPage(
+                        [modeles.modeleCode, ...modeles.modeles].find(
+                          (m) => m.id === (modeles.defaut ?? modeles.modeleCode.id),
+                        ),
                       ),
-                    ),
-                  })
-                : attente(erreurModeles),
-              vide: attente(erreurModeles),
-              contenu: modeles ? (
-                <>
-                  <ModelesInstance donnees={modeles} confirmer={confirmer} surChangement={chargerModeles} />
-                  {fenetreConfirmation}
-                </>
-              ) : null,
-            },
-            {
-              cle: 'polices',
-              nom: t('admin.polices.titre'),
-              resume: polices
-                ? t('admin.resume.polices', {
-                    n: polices.fournies.length + polices.familles.length,
-                    a: [...polices.fournies, ...polices.familles].filter((f) => f.actif).length,
-                    i: polices.familles.length,
-                  })
-                : attente(erreurPolices),
-              vide: attente(erreurPolices),
-              contenu: polices ? (
-                <PolicesInstance
-                  donnees={polices}
-                  confirmer={confirmer}
-                  surChangement={() => (chargerPolices(), chargerModeles())}
-                />
-              ) : null,
-            },
-            {
-              cle: 'images',
-              nom: t('admin.images.titre'),
-              resume: t('admin.resume.images'),
-              contenu: <ImagesInstance />,
-            },
-          ],
-        },
-        {
-          // Le système (Sylvain, 12/11/2026) : la version, la mémoire des processus, le journal.
-          titre: t('admin.systeme'),
-          lignes: [
-            {
-              cle: 'version',
-              nom: t('admin.version'),
-              resume: v.numero
-                ? t('admin.versionValeur', { numero: v.numero, commit: v.commit, date: date.format(v.date) })
-                : t('admin.versionInconnue'),
-              lignes: [
-                { libelle: t('admin.demarrage'), valeur: date.format(systeme.demarrage) },
-                { libelle: t('admin.node'), valeur: systeme.node },
-              ],
-            },
-            {
-              cle: 'memoire',
-              nom: t('admin.suivi'),
-              resume: t('admin.resume.memoire', { memoire: mo.format(systeme.memoire / 1e6) }),
-              courbes,
-              vide: suivi ? t('admin.memoireAucune') : attente(erreurSuivi),
-            },
-            {
-              cle: 'journal',
-              nom: t('admin.journal'),
-              resume: suivi
-                ? lignesDuJournal.length
-                  ? t('admin.resume.journal', { n: lignesDuJournal.length })
-                  : t('admin.journalVide')
-                : attente(erreurSuivi),
-              vide: suivi ? t('admin.journalVide') : attente(erreurSuivi),
-              lignes: lignesDuJournal,
-            },
-          ],
-        },
-      ]}
-    />
+                    })
+                  : attente(erreurModeles),
+                vide: attente(erreurModeles),
+                contenu: modeles ? (
+                  <>
+                    <ModelesInstance donnees={modeles} confirmer={confirmer} surChangement={chargerModeles} />
+                  </>
+                ) : null,
+              },
+              {
+                cle: 'polices',
+                nom: t('admin.polices.titre'),
+                resume: polices
+                  ? t('admin.resume.polices', {
+                      n: polices.fournies.length + polices.familles.length,
+                      a: [...polices.fournies, ...polices.familles].filter((f) => f.actif).length,
+                      i: polices.familles.length,
+                    })
+                  : attente(erreurPolices),
+                vide: attente(erreurPolices),
+                contenu: polices ? (
+                  <PolicesInstance
+                    donnees={polices}
+                    confirmer={confirmer}
+                    surChangement={() => (chargerPolices(), chargerModeles())}
+                  />
+                ) : null,
+              },
+              {
+                cle: 'images',
+                nom: t('admin.images.titre'),
+                resume: t('admin.resume.images'),
+                contenu: <ImagesInstance />,
+              },
+            ],
+          },
+          {
+            // Le système (Sylvain, 12/11/2026) : la version, la mémoire des processus, le journal.
+            titre: t('admin.systeme'),
+            lignes: [
+              {
+                cle: 'version',
+                nom: t('admin.version'),
+                resume: v.numero
+                  ? t('admin.versionValeur', { numero: v.numero, commit: v.commit, date: date.format(v.date) })
+                  : t('admin.versionInconnue'),
+                lignes: [
+                  { libelle: t('admin.demarrage'), valeur: date.format(systeme.demarrage) },
+                  { libelle: t('admin.node'), valeur: systeme.node },
+                ],
+              },
+              {
+                cle: 'memoire',
+                nom: t('admin.suivi'),
+                resume: t('admin.resume.memoire', { memoire: mo.format(systeme.memoire / 1e6) }),
+                courbes,
+                vide: suivi ? t('admin.memoireAucune') : attente(erreurSuivi),
+              },
+              {
+                cle: 'journal',
+                nom: t('admin.journal'),
+                resume: suivi
+                  ? lignesDuJournal.length
+                    ? t('admin.resume.journal', { n: lignesDuJournal.length })
+                    : t('admin.journalVide')
+                  : attente(erreurSuivi),
+                vide: suivi ? t('admin.journalVide') : attente(erreurSuivi),
+                lignes: lignesDuJournal,
+              },
+            ],
+          },
+        ]}
+      />
+      {/* Une seule fois, hors des lignes : une seule ligne est montée à la fois (audit complet du 27/12/2026). */}
+      {fenetreConfirmation}
+    </>
   )
 }

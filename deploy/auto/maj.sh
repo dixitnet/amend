@@ -38,6 +38,9 @@ ALERTER="$APP/v2/exploitation/prod/alerter.sh"
 ESSAYER="$APP/v2/exploitation/prod/essayer.sh"
 trap '[[ -f "$VEILLER" ]] && bash "$VEILLER" || true' EXIT
 git fetch -q origin main
+# La veille alerte si le dépôt n'a plus pu être lu depuis longtemps (clé retirée, GitHub
+# injoignable) : sans cette date, les déploiements s'arrêteraient sans un mot (audit du 27/12/2026).
+[[ -d /opt/amend/veille-v2 ]] && date -u +%Y-%m-%dT%H:%M:%SZ > /opt/amend/veille-v2/depot-lu || true
 CIBLE=$(git rev-parse origin/main)
 empreinte() { sha256sum "$1" 2>/dev/null | cut -c1-16 || echo absent; }
 ENV1=$(empreinte "$APP/.env")
@@ -74,6 +77,9 @@ a_change '^(client|server|shared)/|^deploy/deploy\.sh$|^package(-lock)?\.json$' 
 # v2 : tout v2/, et le flux de tests qui attend la nouvelle version en ligne.
 a_change '^v2/|^\.github/workflows/v2\.yml$' && V2=1
 [[ -n "$FAIT_ENV2" && "$ENV2" != "$FAIT_ENV2" ]] && V2=1
+# Le passage précédent n'est pas allé au bout (échec, interruption) : ce qu'il devait livrer de la v2
+# ne l'est peut-être pas, même si ce commit-ci n'y touche pas (audit du 27/12/2026). La v1 est figée.
+[[ -n "$FAIT_ETAT" && "$FAIT_ETAT" != fait ]] && V2=1
 
 # Les clients sont construits par GitHub Actions (.github/workflows/livraison.yml,
 # 10/11/2026), sur la branche `livraison` : on attend celle de ce commit, deux
@@ -111,14 +117,19 @@ for u in deploy/auto/amend-maj.service deploy/auto/amend-maj.timer \
   v2/exploitation/prod/amend-v2-essai-restauration.service \
   v2/exploitation/prod/amend-v2-proton.service v2/exploitation/prod/amend-v2-proton.timer \
   v2/exploitation/prod/amend-v2.service v2/exploitation/prod/amend-v2-collab.service; do
-  cmp -s "$APP/$u" "/etc/systemd/system/$(basename "$u")" || A_INSTALLER+=" $(basename "$u")"
+  # Le fichier du commit visé, pas celui d'avant la mise à jour du dépôt (audit du 27/12/2026).
+  git show "$CIBLE:$u" 2>/dev/null | cmp -s - "/etc/systemd/system/$(basename "$u")" || A_INSTALLER+=" $(basename "$u")"
+done
+# De même les scripts que root lance chaque nuit : une copie hors du dépôt, que `amend` ne peut pas écrire.
+for f in restaurer.sh lire-env.sh; do
+  git show "$CIBLE:v2/exploitation/prod/$f" 2>/dev/null | cmp -s - "/usr/local/lib/amend-v2/$f" || A_INSTALLER+=" $f"
 done
 # Une ligne au journal ne suffit pas (audit du 04/12/2026) : un courriel, une fois par commit
 # (ce passage-ci est le seul qui déploie ce commit).
 if [[ -n "$A_INSTALLER" ]]; then
   echo "⚠ services à remettre à jour :$A_INSTALLER : sudo bash deploy/auto/installer.sh (une fois)"
   [[ -f "$ALERTER" ]] && bash "$ALERTER" "des services installés ne sont plus ceux du dépôt ($(git log --format=%h -1 "$CIBLE"))" \
-    "Le déploiement automatique continue, mais ces fichiers de service ont changé dans le dépôt et seul root peut les poser :
+    "Le déploiement automatique continue, mais ces fichiers ont changé dans le dépôt et seul root peut les poser :
 $A_INSTALLER
 
 À faire une fois, sur le VPS :
@@ -158,9 +169,10 @@ if [[ $V1 -eq 1 ]]; then
   lancer v1 "$APP/deploy/deploy.sh" $OPTION
 else
   echo "→ v1 : rien à reconstruire (documentation, v2 ou tests seulement)"
+  # Au commit visé, pas plus loin : une fusion arrivée depuis attend le passage suivant (27/12/2026).
   # Un échec ici (verrou de git resté en place, 21/12/2026) prévient avec le
   # message de git, au lieu d'un « interrompu » au passage suivant.
-  lancer "mise à jour du dépôt" git pull -q --ff-only
+  lancer "mise à jour du dépôt" git merge -q --ff-only "$CIBLE"
 fi
 if [[ $V2 -eq 1 ]]; then
   lancer v2 bash "$APP/v2/exploitation/prod/deployer.sh"

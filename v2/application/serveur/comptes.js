@@ -203,6 +203,16 @@ export function creerComptes({
     await comptes.supprimerDocument(docId)
     await effacerContenu(docId)
   }
+  /** Efface pour de bon un document de la corbeille : y/hub d'abord. S'il échoue, le document reste à la
+   * corbeille et la purge suivante réessaie, au lieu de laisser en base un texte que la personne croit
+   * effacé et que rien ne reprendrait (audit du 27/12/2026). Lève alors `collaboration-indisponible`. */
+  async function effacerDeLaCorbeille(docId) {
+    if (collaboration) await collaboration.supprimerDocument(docId)
+    await commentaires
+      ?.supprimerFilsDuDocument(docId)
+      .catch((e) => console.error(`[serveur] suppression des fils de ${docId} :`, e))
+    await comptes.supprimerDocument(docId)
+  }
   /** Ce qui reste d'un document effacé de la base : ses fils et son texte dans y/hub. */
   async function effacerContenu(docId) {
     await commentaires
@@ -268,6 +278,7 @@ export function creerComptes({
     envoyerLien,
     roleSur,
     effacer,
+    effacerDeLaCorbeille,
     effacerContenu,
     equipeVisee,
     administrateur,
@@ -284,7 +295,10 @@ export function creerComptes({
 
   /** Efface pour de bon les documents restés plus de 30 jours dans la corbeille. */
   async function purger(maintenant = Date.now()) {
-    for (const id of await comptes.corbeilleExpiree(maintenant - DUREE_CORBEILLE_MS)) await effacer(id)
+    for (const id of await comptes.corbeilleExpiree(maintenant - DUREE_CORBEILLE_MS))
+      await effacerDeLaCorbeille(id).catch((e) =>
+        console.error(`[serveur] purge de ${id}, reprise au prochain passage :`, e.code ?? e.message),
+      )
     // Les jetons de connexion expirés ou utilisés et les invitations périmées
     // (la durée d'une invitation est une règle du domaine ; audit du 11/11/2026).
     await comptes.purgerPerimes(maintenant, { invitationsAvant: maintenant - DUREE_INVITATION_MS })
