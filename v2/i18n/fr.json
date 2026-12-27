@@ -119,6 +119,7 @@
     "plafond-invalide": "Le plafond doit être un nombre entier de signes, d’au moins {min}.",
     "margo-occupee": "Margo répond déjà à l’une de vos demandes\u00A0: attendez qu’elle ait fini.",
     "trop-de-flux": "Trop de fenêtres ouvertes sur ce compte\u00A0: fermez-en quelques-unes.",
+    "selection-introuvable": "Le passage sélectionné n’est plus dans le texte. Sélectionnez-le de nouveau.",
     "selection-absente": "Sélectionnez d’abord le passage à corriger.",
     "demande-invalide": "Cette demande est vide, ou trop longue ({max, number} signes, espaces compris, au plus).",
     "image-vide": "Ce fichier est vide.",
@@ -285,7 +286,7 @@
     "inviter": "Inviter",
     "retirer": "Retirer l’accès",
     "annuler": "Annuler l’invitation",
-    "roleDe": "Rôle de {nom}",
+    "roleDe": "{role}, rôle de {nom}",
     "lien": "Accès par le lien",
     "lienFerme": "Personne (lien fermé)",
     "invitationEnvoyee": "Invitation envoyée à {courriel}.",
@@ -295,7 +296,7 @@
     "invitations": "Invitations en attente",
     "personnes": "{n, plural, one {Partagé avec # personne} other {Partagé avec # personnes}}",
     "membres": "{n, plural, one {# membre} other {# membres}}",
-    "optionsInvitation": "Invitation de {courriel}",
+    "optionsInvitation": "{role}, invitation de {courriel}",
     "copierLien": "Copier le lien",
     "ok": "OK"
   },
@@ -731,6 +732,7 @@
     "bilan": "{corrections, plural, =0 {Aucune correction} one {# correction} other {# corrections}}, {commentaires, plural, =0 {aucun commentaire} one {# commentaire} other {# commentaires}}.",
     "arret": {
       "etapes": "Demande arrêtée\u00A0: trop d’étapes. Relancez-la sur un passage plus court.",
+      "accesRetire": "Votre accès à ce document a changé pendant la réponse\u00A0: Margo s’est arrêtée.",
       "refusEnSerie": "Demande arrêtée\u00A0: trop de propositions refusées d’affilée.",
       "longueur": "Réponse coupée\u00A0: elle était trop longue.",
       "refus": "Le modèle a refusé cette demande.",

@@ -19,6 +19,7 @@
     "compteNotes": "avec {notes, plural, =0 {aucune note} one {# note} other {# notes}} : {signes, plural, one {# signe} other {# signes}} de plus, {mots, plural, one {# mot} other {# mots}} ; soit {total, plural, one {# signe} other {# signes}} en tout",
     "compteSuite": "(seuls les {max} premiers textes sont comptés ; redemande pour les suivants)",
     "aucun": "aucun résultat",
+    "rechercheCoupee": "(recherche arrêtée à « {texte} » pour rester courte ; cherche un texte plus précis, ou moins de textes à la fois)",
     "inconnu": "outil inconnu",
     "parametres": "paramètres invalides : {attendu}",
     "indisponible": "le document est momentanément illisible ; réessaie plus tard ou termine en faisant le bilan"

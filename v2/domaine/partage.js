@@ -110,7 +110,8 @@ export function adresseCourriel(brut) {
   if (!c) return { ok: false, code: 'courriel-vide' }
   if (c.length > LONGUEUR_MAX_COURRIEL) return { ok: false, code: 'courriel-trop-long' }
   // Ni contrôle ni signe invisible, comme un nom ou un titre (audit complet du 04/12/2026).
-  if (INVISIBLES.test(c)) return { ok: false, code: 'courriel-invalide' }
+  // Aucun signe de mise en forme non plus (toute la catégorie Cf : pas d'emoji composé ici ; audit du 27/12/2026).
+  if (INVISIBLES.test(c) || /\p{Cf}/u.test(c)) return { ok: false, code: 'courriel-invalide' }
   if (!/^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:".]{2,}$/u.test(c))
     return { ok: false, code: 'courriel-invalide' }
   // Pas de point en tête ou en fin de la partie locale, ni de points consécutifs

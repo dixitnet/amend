@@ -21,9 +21,12 @@ export function cles(catalogue, prefixe = '') {
 }
 
 /** La valeur d'une clé à points (`document.titre`) dans un catalogue, ou `undefined`
+ * — jamais ce qu'un objet hérite, `constructor` ou `__proto__` —
  * (servie aussi aux consignes de Margo : une seule recherche, audit du 21/12/2026). */
 export function chercher(catalogue, cle) {
-  return cle.split('.').reduce((v, k) => (v && typeof v === 'object' ? v[k] : undefined), catalogue)
+  return cle
+    .split('.')
+    .reduce((v, k) => (v && typeof v === 'object' && Object.hasOwn(v, k) ? v[k] : undefined), catalogue)
 }
 
 /** La langue à utiliser parmi celles qu'on a, d'après une liste de préférences. */
@@ -71,14 +74,14 @@ export function messageErreur(t, code, valeurs = {}) {
   return chercher(CATALOGUES[LANGUE_SOURCE], cle) === undefined ? t('application.erreur', { code }) : t(cle, valeurs)
 }
 
+const ROLES = {
+  lecteur: (t) => t('roles.lecteur'),
+  correcteur: (t) => t('roles.correcteur'),
+  editeur: (t) => t('roles.editeur'),
+  proprietaire: (t) => t('roles.proprietaire'),
+}
 /** Le libellé d'un rôle (code du domaine) ; un code inconnu revient tel quel. */
-export const libelleDuRole = (t, role) =>
-  ({
-    lecteur: t('roles.lecteur'),
-    correcteur: t('roles.correcteur'),
-    editeur: t('roles.editeur'),
-    proprietaire: t('roles.proprietaire'),
-  })[role] ?? role
+export const libelleDuRole = (t, role) => (Object.hasOwn(ROLES, role) ? ROLES[role](t) : role)
 
 /** Dans une équipe, le rôle `proprietaire` s'appelle « gestionnaire » (étape 6d). */
 export const libelleDuRoleEquipe = (t, role) =>

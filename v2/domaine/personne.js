@@ -9,10 +9,9 @@ export const INVISIBLES = /[\p{Cc}\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u
 
 /** @returns {{ ok: true, nom: string } | { ok: false, code: string }} */
 export function nomPersonne(brut) {
-  const nom = String(brut ?? '')
-    .normalize('NFC')
-    .replace(/\s+/g, ' ')
-    .trim()
+  // Un nom est une chaîne : un objet ne devient pas « [object Object] » (audit du 27/12/2026).
+  if (typeof brut !== 'string') return { ok: false, code: 'nom-vide' }
+  const nom = brut.normalize('NFC').replace(/\s+/g, ' ').trim()
   if (!nom) return { ok: false, code: 'nom-vide' }
   if (INVISIBLES.test(nom) || /^\p{M}/u.test(nom)) return { ok: false, code: 'nom-caracteres' }
   if ([...nom].length > LONGUEUR_MAX_NOM) return { ok: false, code: 'nom-trop-long' }

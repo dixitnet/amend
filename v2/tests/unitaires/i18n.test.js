@@ -12,6 +12,7 @@ import {
   libelleDuRole,
   libelleDuRoleEquipe,
 } from '../../i18n/index.js'
+import { identifiantDocument, nomPersonne, IMAGES_DOCUMENT_MAX_OCTETS } from '../../domaine/index.js'
 import exceptions from '../../i18n/exceptions.json' with { type: 'json' }
 
 const valeur = (cat, cle) => cle.split('.').reduce((v, k) => v?.[k], cat)
@@ -30,6 +31,23 @@ test('aucun texte d’attente, aucune recopie du français hors exceptions', () 
       if (!exceptions.identiques.includes(cle))
         assert.notEqual(texte, valeur(CATALOGUES[LANGUE_SOURCE], cle), `${l}:${cle} recopie le français`)
     }
+})
+
+test('les limites dites dans les messages sont celles du domaine (audit du 27/12/2026)', () => {
+  // La plus longue valeur acceptée : la limite n'est pas exportée, on la constate.
+  const limite = (accepte) => {
+    let n = 1
+    while (n < 1000 && accepte('a'.repeat(n + 1))) n++
+    return n
+  }
+  const attendues = {
+    'document-trop-long': limite((s) => identifiantDocument(s).ok),
+    'nom-trop-long': limite((s) => nomPersonne(s).ok),
+    'images-document-pleines': IMAGES_DOCUMENT_MAX_OCTETS / 1024 / 1024,
+  }
+  for (const l of LANGUES)
+    for (const [code, n] of Object.entries(attendues))
+      assert.deepEqual(CATALOGUES[l].erreurs[code].match(/\d+/g)?.map(Number), [n], `${l}:${code}`)
 })
 
 test('chaque exception citée existe encore dans le catalogue (audit du 16/11/2026)', () => {
@@ -100,4 +118,12 @@ test('rôles : dans une équipe, « propriétaire » se dit « gestionnaire » (
   for (const role of ['lecteur', 'correcteur', 'editeur'])
     assert.equal(libelleDuRoleEquipe(fr, role), libelleDuRole(fr, role), role)
   assert.equal(libelleDuRoleEquipe(fr, 'inconnu'), 'inconnu', 'un code inconnu revient tel quel')
+})
+
+test('un code ou un rôle portant le nom d’une propriété héritée ne rend ni objet ni exception (27/12/2026)', () => {
+  const t = creerTraducteur('fr')
+  for (const nom of ['constructor', '__proto__']) {
+    assert.equal(libelleDuRole(t, nom), nom)
+    assert.equal(messageErreur(t, nom), t('application.erreur', { code: nom }))
+  }
 })
