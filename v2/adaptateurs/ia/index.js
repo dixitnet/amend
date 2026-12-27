@@ -1,11 +1,14 @@
 // Adaptateur IA (couche 2) : la façade de notre serveur vers les modèles de
-// langage, pour Margo (étape 8, docs/v2-etape-8-plan.md). Deux fournisseurs,
+// langage, pour Margo (étape 8, docs/v2-etape-8-plan.md). Trois fournisseurs,
 // deux façons de parler, une seule interface : une conversation qu'on fait
 // avancer d'un tour, avec des outils.
 //  - Anthropic, par son SDK officiel (`@anthropic-ai/sdk`) : Sonnet 5.5,
 //    Haiku 5.5, Fable 5.2 ;
 //  - Scaleway (Paris), par son API compatible OpenAI : DeepSeek V4.1 Flash,
-//    le modèle qui a bien marché pour Margo dans la v1 (Sylvain, 10/11/2026).
+//    le modèle qui a bien marché pour Margo dans la v1 (Sylvain, 10/11/2026) ;
+//  - Mistral, par la même API (point d'accès par défaut, données hébergées dans
+//    l'UE) : Mistral 5 Flash, en préversion (Sylvain, 27/12/2026 ;
+//    banc docs/v2-tests/2026-12-27-banc-mistral-5-flash.md).
 // L'adaptateur ne décide rien : ni consigne, ni outil, ni limite. Il rend des
 // codes (`fin`, `outils`, `longueur`, `refus`), jamais des phrases.
 import Anthropic from '@anthropic-ai/sdk'
@@ -13,9 +16,11 @@ import Anthropic from '@anthropic-ai/sdk'
 /** Les modèles mobilisables (plan de l'étape 8, point 10).
  * `effort` : la profondeur de réflexion envoyée aux modèles d'Anthropic (leur
  * réflexion ne se coupe pas) ; `reflexion` : celle de Scaleway (`none`, comme la
- * production de la v1). */
+ * production de la v1) et de Mistral (`low`, la plus faible qu'accepte Mistral 5
+ * Flash). */
 export const MODELES = Object.freeze({
   'deepseek-v4.1-flash-1017': { fournisseur: 'scaleway', reflexion: 'none', sortieMax: 16000 },
+  'mistral-5-flash': { fournisseur: 'mistral', reflexion: 'low', sortieMax: 16000 },
   'claude-sonnet-5-5': { fournisseur: 'anthropic', effort: 'medium', sortieMax: 32000 },
   'claude-haiku-5-5': { fournisseur: 'anthropic', effort: 'low', sortieMax: 32000 },
   'claude-fable-5-2': { fournisseur: 'anthropic', effort: 'high', sortieMax: 32000 },
@@ -24,6 +29,7 @@ export const MODELES = Object.freeze({
 export const MODELE_PAR_DEFAUT = 'deepseek-v4.1-flash-1017'
 
 const URL_SCALEWAY = 'https://api.scaleway.ai/v1/chat/completions'
+const URL_MISTRAL = 'https://api.mistral.ai/v1/chat/completions'
 const DELAI_MS = 300_000
 
 const erreur = (code, cause) => Object.assign(new Error(code, cause ? { cause } : undefined), { code })
@@ -33,10 +39,20 @@ const erreur = (code, cause) => Object.assign(new Error(code, cause ? { cause } 
  * @param {string} [o.cleAnthropic]
  * @param {string} [o.cleScaleway]
  * @param {string} [o.urlScaleway]
+ * @param {string} [o.cleMistral]
+ * @param {string} [o.urlMistral]
  * @param {typeof fetch} [o.fetch]   pour les essais
  * @param {any} [o.anthropic]        un client Anthropic déjà fait (essais)
  */
-export function creerIA({ cleAnthropic = '', cleScaleway = '', urlScaleway = URL_SCALEWAY, fetch: f, anthropic } = {}) {
+export function creerIA({
+  cleAnthropic = '',
+  cleScaleway = '',
+  urlScaleway = URL_SCALEWAY,
+  cleMistral = '',
+  urlMistral = URL_MISTRAL,
+  fetch: f,
+  anthropic,
+} = {}) {
   const appeler = f ?? globalThis.fetch
   let client = anthropic ?? null
   const clientAnthropic = () => (client ??= new Anthropic({ apiKey: cleAnthropic, timeout: DELAI_MS, maxRetries: 2 }))
@@ -45,7 +61,8 @@ export function creerIA({ cleAnthropic = '', cleScaleway = '', urlScaleway = URL
   function disponible(modele) {
     const m = MODELES[modele]
     if (!m) return false
-    return m.fournisseur === 'anthropic' ? Boolean(cleAnthropic || anthropic) : Boolean(cleScaleway)
+    if (m.fournisseur === 'anthropic') return Boolean(cleAnthropic || anthropic)
+    return Boolean(m.fournisseur === 'mistral' ? cleMistral : cleScaleway)
   }
 
   /**
@@ -62,7 +79,9 @@ export function creerIA({ cleAnthropic = '', cleScaleway = '', urlScaleway = URL
     if (!m || !disponible(modele)) throw erreur('modele-indisponible')
     return m.fournisseur === 'anthropic'
       ? conversationAnthropic(clientAnthropic(), modele, m, consigne, outils, signal)
-      : conversationScaleway(appeler, urlScaleway, cleScaleway, modele, m, consigne, outils, signal)
+      : m.fournisseur === 'mistral'
+        ? conversationCompatible(appeler, 'Mistral', urlMistral, cleMistral, modele, m, consigne, outils, signal)
+        : conversationCompatible(appeler, 'Scaleway', urlScaleway, cleScaleway, modele, m, consigne, outils, signal)
   }
 
   return { disponible, conversation }
@@ -139,7 +158,8 @@ function arretAnthropic(raison, appels) {
   return 'fin'
 }
 
-function conversationScaleway(appeler, url, cle, modele, m, consigne, outils, signal) {
+/** Scaleway et Mistral : l'API de complétion compatible OpenAI. */
+function conversationCompatible(appeler, service, url, cle, modele, m, consigne, outils, signal) {
   const messages = [{ role: 'system', content: consigne }]
   const tools = outils.map((o) => ({
     type: 'function',
@@ -180,7 +200,7 @@ function conversationScaleway(appeler, url, cle, modele, m, consigne, outils, si
           // Le corps d'une réponse en erreur n'est pas lu : il est annulé, pour rendre la connexion tout de
           // suite au lieu d'attendre le ramasse-miettes (audit complet du 21/12/2026, A9).
           await r.body?.cancel().catch(() => {})
-          throw new Error(`Scaleway : ${r.status}`)
+          throw new Error(`${service} : ${r.status}`)
         }
         corps = await r.json()
       } catch (cause) {
@@ -190,18 +210,20 @@ function conversationScaleway(appeler, url, cle, modele, m, consigne, outils, si
       }
       const choix = corps.choices?.[0] ?? {}
       const message = choix.message ?? {}
-      // La réflexion éventuelle (`reasoning_content`) n'est ni lue ni renvoyée.
+      // La réflexion éventuelle n'est ni lue ni renvoyée : à part chez Scaleway
+      // (`reasoning_content`), en blocs `thinking` dans le contenu chez Mistral.
+      const texte = texteDu(message.content)
       const appelsBruts = message.tool_calls ?? []
       messages.push({
         role: 'assistant',
-        content: message.content ?? '',
+        content: texte,
         ...(appelsBruts.length ? { tool_calls: appelsBruts } : null),
       })
       const appels = appelsBruts.map((a) => ({ id: a.id, nom: a.function?.name, entree: lireArguments(a.function) }))
       const u = corps.usage ?? {}
       const cacheLu = u.prompt_tokens_details?.cached_tokens ?? 0
       return {
-        texte: message.content ?? '',
+        texte,
         appels,
         arret:
           choix.finish_reason === 'length'
@@ -215,6 +237,17 @@ function conversationScaleway(appeler, url, cle, modele, m, consigne, outils, si
       }
     },
   }
+}
+
+/** Le texte d'une réponse : une chaîne, ou chez Mistral des blocs dont seuls
+ * ceux de type `text` sont gardés. */
+function texteDu(contenu) {
+  if (typeof contenu === 'string') return contenu
+  if (!Array.isArray(contenu)) return ''
+  return contenu
+    .filter((b) => b?.type === 'text' && typeof b.text === 'string')
+    .map((b) => b.text)
+    .join('')
 }
 
 /** Les arguments d'un appel d'outil ; illisibles, ils valent `{ illisible: true }`
