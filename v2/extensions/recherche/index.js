@@ -209,7 +209,7 @@ export const extensionRecherche = createExtension(({ options }) => {
     },
     /** Remplace l'occurrence courante et passe à la suivante ; faux si elle touche une correction en attente. */
     remplacer: (texte) => {
-      if (!vue) return false
+      if (!vue?.editable) return false
       refaire(liste[rang]?.de ?? 0)
       const o = liste[rang]
       if (!o) return false
@@ -220,7 +220,7 @@ export const extensionRecherche = createExtension(({ options }) => {
     },
     /** Remplace tout ; ce qui touche une correction en attente est laissé. */
     toutRemplacer: (texte) => {
-      if (!vue) return { remplacees: 0, laissees: 0 }
+      if (!vue?.editable) return { remplacees: 0, laissees: 0 }
       refaire(0)
       const permises = liste.filter((o) => permis(o, texte))
       const laissees = liste.length - permises.length
