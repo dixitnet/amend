@@ -203,16 +203,21 @@ export const REGLAGES = {
     marque: { fz: { base: 'h2', sm: 'h1' }, lh: { base: 'h2', sm: 'h1' } },
     titre: { fz: { base: 'h3', sm: 'h2' }, lh: { base: 'h3', sm: 'h2' } },
   },
+  // Aller d'un résultat ou d'une correction à l'autre : le rang entre les deux flèches (30/12/2026).
+  parcours: { ligne: { gap: 'xs', wrap: 'nowrap' }, texte: { size: 'sm' } },
+  // La barre « Rechercher et remplacer », entre le bandeau et le texte (30/12/2026).
+  recherche: { barre: { gap: 'xs', px: 'md', py: 'xs' }, fermer: { ml: 'auto' } },
+  // « Utiliser « … » », à côté de « Sans titre » : un bouton discret (30/12/2026).
+  propositionTitre: { variant: 'subtle', size: 'compact-sm' },
   suggestions: {
     carte: { withBorder: true, p: 'xs', radius: 'md' },
     // La liste des cartes et le volet qui la porte : l'espacement `xs`, comme les autres volets.
     liste: { gap: 'xs' },
     pile: { gap: 'xs' },
-    entete: { justify: 'space-between', wrap: 'nowrap', gap: 'xs' },
-    auteur: { size: 'sm', truncate: true, miw: 0 },
-    // Le nom et sa pastille, à la couleur de l'auteur dans le texte (Sylvain, 19/11/2026). Le nom rétrécit
-    // (`miw: 0` sur le bouton qui le porte, sur sa ligne et sur le texte) : sans cela, le raccourci ne jouait pas
-    // et un nom long (« Claude (connecteur) ») poussait Refuser hors du volet (23/12/2026).
+    // Le nom de l'auteur en entier : s'il est trop long pour la ligne, les boutons passent dessous (30/12/2026).
+    entete: { justify: 'space-between', gap: 'xs' },
+    auteur: { size: 'sm' },
+    // Le nom et sa pastille, à la couleur de l'auteur dans le texte (Sylvain, 19/11/2026).
     nom: { miw: 0 },
     signature: { gap: 'xs', wrap: 'nowrap', miw: 0 },
     pastille: (couleur) => ({ color: couleur, size: 10, withShadow: false }),

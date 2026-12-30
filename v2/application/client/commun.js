@@ -128,13 +128,13 @@ export function compteDe(personne, config) {
         picto: 'lien',
         surClic: () => window.open(l.adresse, '_blank', 'noopener'),
       })),
-      { cle: 'sortir', libelle: t('documents.deconnexion'), picto: 'deconnexion', surClic: sortir },
       {
-        cle: 'supprimer',
-        libelle: t('compte.supprimer'),
-        picto: 'supprimer',
+        cle: 'compte',
+        libelle: t('compte.titre'),
+        picto: 'moi',
         surClic: () => (location.hash = '#/compte'),
       },
+      { cle: 'sortir', libelle: t('documents.deconnexion'), picto: 'deconnexion', surClic: sortir },
     ],
   }
 }

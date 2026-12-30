@@ -88,6 +88,7 @@ export function PageEditionS({
   panneau,
   editeur,
   alertes,
+  barreRecherche = null,
 }) {
   // Clavier ouvert, Safari fait glisser la zone visible dans la page : un bandeau collé en haut de la page sortait
   // de l'écran, et le faire suivre se voyait (à-coups ; essais de Sylvain sur l'iPhone, 28/11/2026). Montage de
@@ -183,6 +184,7 @@ export function PageEditionS({
           ) : null}
         </header>
       )}
+      {barreRecherche}
       <main>
         {mention ? <Text>{mention}</Text> : null}
         {editeur}

@@ -191,7 +191,22 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
     montrerMessage(t('documents.importEnCours', { nom: fichier.name }))
     agir(async () => {
       try {
-        const { id, imagesEcartees } = await importerFichier(fichier)
+        // Un Word relu ailleurs : dire ce que l'import ne reprend pas, avant de créer le document (30/12/2026).
+        const importe = await importerFichier(fichier, {
+          accepterLesPertes: ({ ajouts, suppressions, commentaires }) =>
+            confirmer({
+              titre: t('documents.importSuiviTitre'),
+              texte: [
+                ajouts || suppressions ? t('documents.importSuivi', { ajouts, suppressions }) : null,
+                commentaires ? t('documents.importCommentaires', { n: commentaires }) : null,
+              ]
+                .filter(Boolean)
+                .join(' '),
+              libelle: t('documents.importQuandMeme'),
+            }),
+        })
+        if (!importe) return
+        const { id, imagesEcartees } = importe
         if (imagesEcartees) montrerMessage(t('documents.importImagesEcartees', { n: imagesEcartees }), { erreur: true })
         location.hash = id
       } catch (e) {

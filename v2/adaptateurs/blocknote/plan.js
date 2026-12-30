@@ -8,6 +8,8 @@
 // s'ouvrirait) ; le titre courant est le premier encore visible en haut de
 // l'écran. Écart : nos titres vont du niveau 1 au niveau 5 (Docs : 1 à 3).
 
+import { TYPE_TITRE } from '../../extensions/titres/index.js'
+
 /** Le texte d'un contenu en ligne de BlockNote (texte et liens). */
 function texteDe(contenu) {
   if (!Array.isArray(contenu)) return ''
@@ -30,6 +32,22 @@ export function titresDe(blocs) {
   }
   parcourir(blocs)
   return titres
+}
+
+/**
+ * Le titre par lequel le texte commence (bloc « Titre », ou titre de section), sur une ligne ; `null` si son
+ * premier bloc écrit est autre chose. Pour proposer un nom à un document sans titre (30/12/2026).
+ * @param {Array<any>} blocs
+ * @returns {string | null}
+ */
+export function premierTitreDe(blocs) {
+  for (const b of blocs ?? []) {
+    const texte = texteDe(b.content).replace(/\s+/g, ' ').trim()
+    if (b.type === 'heading' || b.type === TYPE_TITRE) {
+      if (texte) return texte
+    } else if (texte || b.type !== 'paragraph') return null
+  }
+  return null
 }
 
 /** Le haut de la zone qui fait défiler le texte : celle de la coquille quand

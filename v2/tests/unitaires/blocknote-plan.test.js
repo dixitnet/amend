@@ -2,7 +2,7 @@
 // BlockNote, dans l'ordre, niveaux 1 à 5, texte des liens compris.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { titresDe } from '../../adaptateurs/blocknote/plan.js'
+import { titresDe, premierTitreDe } from '../../adaptateurs/blocknote/plan.js'
 
 const titre = (id, level, content, children = []) => ({ id, type: 'heading', props: { level }, content, children })
 const texte = (t) => ({ type: 'text', text: t, styles: {} })
@@ -29,4 +29,13 @@ test('un titre rangé dans un bloc enfant compte aussi ; un titre vide garde sa 
 test('sans titre, un plan vide ; un document vide ne casse rien', () => {
   assert.deepEqual(titresDe([]), [])
   assert.deepEqual(titresDe(undefined), [])
+})
+
+test('le titre par lequel le texte commence : bloc « Titre » ou titre de section, après des paragraphes vides', () => {
+  const p = (t) => ({ id: 'p', type: 'paragraph', content: t ? [texte(t)] : [], children: [] })
+  assert.equal(premierTitreDe([p(''), titre('a', 1, [texte('La  traversée ')]), p('Suite')]), 'La traversée')
+  assert.equal(premierTitreDe([{ id: 't', type: 'titre', content: [texte('Le carnet')], children: [] }]), 'Le carnet')
+  assert.equal(premierTitreDe([titre('v', 1, []), titre('a', 2, [texte('Un')])]), 'Un', 'un titre vide ne compte pas')
+  assert.equal(premierTitreDe([p('Il pleut.'), titre('a', 1, [texte('Un')])]), null)
+  assert.equal(premierTitreDe(undefined), null)
 })

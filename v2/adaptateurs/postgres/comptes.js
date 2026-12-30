@@ -30,6 +30,7 @@ import { partiesJetons } from './comptes-jetons.js'
 import { partiesReglages } from './comptes-reglages.js'
 import { partiesSuivi } from './comptes-suivi.js'
 import { partiesActivite } from './comptes-activite.js'
+import { partiesResume } from './comptes-resume.js'
 
 /** Ouvre le dépôt ; crée le schéma s'il manque. */
 export async function ouvrirComptes(url) {
@@ -57,6 +58,7 @@ export async function ouvrirComptes(url) {
       partiesReglages(base),
       partiesSuivi(base),
       partiesActivite(base),
+      partiesResume(base),
     )
     return d
   }

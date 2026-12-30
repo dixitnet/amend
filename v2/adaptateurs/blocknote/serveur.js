@@ -9,6 +9,7 @@ import { Transform } from 'prosemirror-transform'
 import * as delta from 'lib0/delta'
 import { schemaLivre } from './schema.js'
 import { ATOME, nfc, typographier } from '../../domaine/index.js'
+import { compterSuggestions, correctionsEnAttente } from './suggestions.js'
 import { TYPE_NOTE } from '../../extensions/note/index.js'
 
 let editeur = null
@@ -319,6 +320,22 @@ function docDesSuggestions(etatTexte, etatSuggestions) {
   if (etatSuggestions?.length) Y.applyUpdate(doc, etatSuggestions)
   Y.applyUpdate(doc, etatTexte)
   return doc
+}
+
+/** Le nombre de corrections proposées dans un document, compté comme dans l'éditeur (`compterSuggestions`). */
+export function nombreDeCorrections(etatTexte, etatSuggestions) {
+  const texte = new Y.Doc()
+  Y.applyUpdate(texte, etatTexte)
+  const cote = docDesSuggestions(etatTexte, etatSuggestions)
+  const afficheur = Y.createDiffRenderer(texte, cote)
+  try {
+    const contexte = { suggestions: { doc: cote, fragment: cote.get('doc') } }
+    return correctionsEnAttente(contexte, afficheur) ? compterSuggestions(contexte, afficheur) : 0
+  } finally {
+    afficheur.destroy()
+    texte.destroy()
+    cote.destroy()
+  }
 }
 
 const publics = (blocs) => blocs.map(({ id, type, niveau, texte, notes }) => ({ id, type, niveau, texte, notes }))

@@ -30,6 +30,7 @@ create table if not exists amend.commentaires (
   metadonnees jsonb
 );
 create index if not exists commentaires_fil on amend.commentaires (fil, cree_le);
+create index if not exists commentaires_cree_le on amend.commentaires (cree_le);
 create table if not exists amend.reactions (
   commentaire uuid not null references amend.commentaires (id) on delete cascade,
   auteur text not null,
@@ -115,6 +116,16 @@ export async function ouvrirCommentaires(url) {
         select c.id, c.auteur from amend.commentaires c join amend.fils f on f.id = c.fil
         where c.id = ${id} and c.fil = ${fil} and f.document = ${document}`
       return c ?? null
+    },
+    /** Les commentaires de tous les documents écrits après `depuis` et jusqu'à `jusqua` (ms), dans des fils non
+     * résolus : le résumé du matin (30/12/2026). */
+    async nouveaux(depuis, jusqua) {
+      return (
+        await sql`
+          select f.document, c.auteur, c.cree_le from amend.commentaires c join amend.fils f on f.id = c.fil
+          where not f.resolu and c.cree_le > ${new Date(depuis)} and c.cree_le <= ${new Date(jusqua)}
+          order by c.cree_le`
+      ).map((c) => ({ document: c.document, auteur: c.auteur, creeLe: c.cree_le.getTime() }))
     },
     /** Crée un fil et son premier commentaire ; rend le fil. */
     async creerFil(document, auteur, corps, metadonnees = null) {

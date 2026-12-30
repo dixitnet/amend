@@ -68,7 +68,8 @@
     "legende": "Légende",
     "legendeDescription": "La légende d’une image ou d’un tableau, hors de la table des matières",
     "bibliographie": "Bibliographie",
-    "bibliographieDescription": "Une référence de bibliographie, en retrait suspendu dans le PDF"
+    "bibliographieDescription": "Une référence de bibliographie, en retrait suspendu dans le PDF",
+    "reprendreTitre": "Utiliser «\u00A0{titre}\u00A0»"
   },
   "erreurs": {
     "modele-impossible": "Ce modèle de mise en page est impossible\u00A0: ses lignes, son numéro de page ou la largeur du texte ne tiennent pas dans la page.",
@@ -176,7 +177,10 @@
     "suppressionNote": "{auteur} supprime une note\u00A0: «\u00A0{avant}\u00A0»",
     "miseEnForme": "Mise en forme modifiée ({formats})\u00A0: «\u00A0{texte}\u00A0»",
     "nomFormat": "{nom, select, bold {gras} italic {italique} underline {souligné} strike {barré} exposant {exposant} surligne {surlignage} link {lien} other {autre}}",
-    "ajoutObjet": "{auteur} ajoute {objet, select, image {une image} divider {un séparateur} pageBreak {un saut de page} tableDesMatieres {une table des matières} other {un élément}}"
+    "ajoutObjet": "{auteur} ajoute {objet, select, image {une image} divider {un séparateur} pageBreak {un saut de page} tableDesMatieres {une table des matières} other {un élément}}",
+    "rang": "{rang, number} sur {n, number}",
+    "precedente": "Correction précédente",
+    "suivante": "Correction suivante"
   },
   "roles": {
     "lecteur": "lecteur",
@@ -207,6 +211,16 @@
       "titre": "Un document a été partagé avec vous",
       "intro": "{qui} vous a donné accès au document «\u00A0{titre}\u00A0», comme {role}.",
       "lien": "Ouvrir le document"
+    },
+    "resume": {
+      "sujet": "{n, plural, one {# nouveau commentaire} other {# nouveaux commentaires}} sur {documents, plural, one {# document} other {# documents}}",
+      "titre": "Le résumé du matin",
+      "intro": "Depuis votre dernière visite\u00A0:",
+      "document": "«\u00A0{titre}\u00A0»\u00A0: {n, plural, one {# commentaire} other {# commentaires}}, de {auteurs}{corrections, plural, =0 {} one {, et # correction proposée dans le texte} other {, et # corrections proposées dans le texte}}.",
+      "lien": "Ouvrir amend.ink",
+      "lienDocument": "Ouvrir le document",
+      "apres": "Vous recevez ce résumé au plus une fois par jour, du lundi au vendredi, quand il y a du nouveau.",
+      "arret": "Ne plus le recevoir"
     },
     "equipe": {
       "acces": {
@@ -277,7 +291,11 @@
     "importer": "Importer",
     "importEnCours": "Import de «\u00A0{nom}\u00A0» en cours…",
     "importImagesEcartees": "{n, plural, one {# image n’a pas pu être reprise} other {# images n’ont pas pu être reprises}}\u00A0: ajoutez-{n, plural, one {la} other {les}} à la main si besoin.",
-    "dossierNotes": "Notes"
+    "dossierNotes": "Notes",
+    "importSuiviTitre": "Ce que l’import ne reprend pas",
+    "importSuivi": "Ce fichier porte un suivi des modifications\u00A0: {ajouts, plural, =0 {aucun ajout} one {# ajout} other {# ajouts}} et {suppressions, plural, =0 {aucune suppression} one {# suppression} other {# suppressions}}. Le texte sera importé comme si tout était accepté.",
+    "importCommentaires": "{n, plural, one {# commentaire ne sera pas importé} other {# commentaires ne seront pas importés}}.",
+    "importQuandMeme": "Importer quand même"
   },
   "partage": {
     "titre": "Partage",
@@ -505,7 +523,8 @@
     "pdf": "PDF",
     "markdown": "Markdown",
     "groupeMaison": "amend.ink",
-    "groupeEquipe": "Équipe «\u00A0{equipe}\u00A0»"
+    "groupeEquipe": "Équipe «\u00A0{equipe}\u00A0»",
+    "enAttente": "{n, plural, =0 {Des corrections en attente ne sont pas prises en compte} one {# correction en attente n’est pas prise en compte} other {# corrections en attente ne sont pas prises en compte}}\u00A0: le fichier reprend le texte sans elles."
   },
   "modeles": {
     "titre": "Modèles de mise en page",
@@ -740,6 +759,12 @@
     }
   },
   "compte": {
+    "titre": "Mon compte",
+    "resume": "Recevoir le résumé du matin par courriel",
+    "resumeAide": "Un seul courriel par jour au plus, du lundi au vendredi, quand d’autres ont commenté vos documents depuis votre dernière visite.",
+    "resumeArrete": "C’est noté\u00A0: vous ne recevrez plus le résumé du matin. Vous pouvez le rétablir dans «\u00A0Mon compte\u00A0».",
+    "resumeLienInvalide": "Ce lien n’est pas valable. Vous pouvez arrêter le résumé du matin dans «\u00A0Mon compte\u00A0».",
+    "ouvrir": "Ouvrir amend.ink",
     "supprimer": "Supprimer mon compte",
     "explication": "Votre compte et votre accès à amend.ink disparaîtront. Vos commentaires et vos corrections restent dans les documents des autres, sans votre nom. Voici ce que deviendront vos documents et vos équipes\u00A0:",
     "rien": "Vous n’avez aucun document ni aucune équipe.",
@@ -767,6 +792,19 @@
     "texte": "Texte de la note {numero}",
     "ajoutProposee": "Ajout proposé",
     "suppressionProposee": "Suppression proposée",
-    "changee": "Cette note a changé entre-temps\u00a0: votre modification n’a pas été enregistrée."
+    "changee": "Cette note a changé entre-temps\u00A0: votre modification n’a pas été enregistrée."
+  },
+  "recherche": {
+    "titre": "Rechercher et remplacer",
+    "rechercher": "Rechercher",
+    "remplacerPar": "Remplacer par",
+    "remplacer": "Remplacer",
+    "toutRemplacer": "Tout remplacer",
+    "precedent": "Résultat précédent",
+    "suivant": "Résultat suivant",
+    "rang": "{rang, number} sur {n, number}",
+    "aucun": "Aucun résultat",
+    "remplacees": "{n, plural, =0 {Aucun remplacement} one {# remplacement} other {# remplacements}}.",
+    "laissees": "{n, plural, one {# passage laissé tel quel, car il touche} other {# passages laissés tels quels, car ils touchent}} une correction en attente."
   }
 }

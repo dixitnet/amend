@@ -7,7 +7,7 @@ import { identifiantDocument } from '../../domaine/index.js'
 import { sessionRetrouvee } from './commentaires.js'
 import { t, lireJson, envoyerJson } from './commun.js'
 import { Connexion } from './Connexion.jsx'
-import { SupprimerCompte } from './Compte.jsx'
+import { ArretResume, MonCompte, SupprimerCompte } from './Compte.jsx'
 import { Accueil } from './Accueil.jsx'
 import { Administration } from './Administration.jsx'
 import { Document } from './Document.jsx'
@@ -18,6 +18,7 @@ import { useAlertes } from './ligneAlertes.js'
  * de mes dossiers ; `#/partages`, Partagé avec moi ; `#/equipes/id` et
  * `#/equipes/id/dossiers/id`, une équipe et ses dossiers ; `#/equipes/id/modeles/id`, le réglage d'un modèle de mise en page de l'équipe (`#/admin/modeles` et `#/admin/modeles/id` au back-office ; `#/admin/personnes`, les personnes) ; `#/admin`, le
  * back-office (administrateurs de l'instance) ; `#!code`, un message ;
+ * `#/compte`, mon compte ; `#/resume/arret/jeton`, ne plus recevoir le résumé du matin ;
  * `#/connexion/jeton`, un lien de connexion reçu par courriel ;
  * `#id`, un document (jamais de `/` dans son identifiant) ; `null` si
  * l'adresse est mal encodée (`#%`). */
@@ -37,6 +38,10 @@ function viseeDansAdresse() {
   const am = h.match(/^\/admin\/modeles\/([^/]+)$/)
   if (am) return { pageModele: { equipe: null, modele: am[1] } }
   if (h === '/compte') return { compte: true }
+  if (h === '/compte/suppression') return { suppression: true }
+  // Le lien du résumé du matin, pour ne plus le recevoir (sans connexion).
+  const ar = h.match(/^\/resume\/arret\/([A-Za-z0-9_.-]+)$/)
+  if (ar) return { arretResume: ar[1] }
   // Le lien de connexion reçu par courriel.
   const c = h.match(/^\/connexion\/([A-Za-z0-9_-]+)$/)
   if (c) return { connexion: c[1] }
@@ -136,6 +141,7 @@ function useEcran() {
   // reçoivent d'ici.
   const autre = (ecran) => ({ ecran, avecLigne: false })
   const avecSaLigne = (ecran) => ({ ecran, avecLigne: true })
+  if (visee?.arretResume) return autre(<ArretResume jeton={visee.arretResume} />)
   if (etat.phase === 'chargement') return autre(<EcranMessage texte={t('application.chargement')} />)
   if (etat.phase === 'erreur') return autre(<EcranMessage texte={messageErreur(t, etat.code)} />)
   if (etat.phase === 'connexion')
@@ -155,7 +161,8 @@ function useEcran() {
   if (visee.message) return autre(<EcranMessage texte={messageErreur(t, visee.message)} />)
   if (visee.pageModele) return autre(<PageModele equipe={visee.pageModele.equipe} modele={visee.pageModele.modele} />)
   if (visee.admin) return autre(<Administration rubrique={visee.rubrique} />)
-  if (visee.compte) return autre(<SupprimerCompte />)
+  if (visee.compte) return autre(<MonCompte />)
+  if (visee.suppression) return autre(<SupprimerCompte />)
   if (visee.liste) return avecSaLigne(<Accueil config={etat.config} personne={etat.personne} />)
   // Une adresse illisible a le même message qu'un nom refusé, sans dépendre du domaine.
   const doc = identifiantDocument(visee.document)

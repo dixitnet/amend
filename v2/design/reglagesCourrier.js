@@ -24,5 +24,6 @@ export const COURRIER = {
   adresse: 'margin:0 0 24px;font-size:13px;word-break:break-all;',
   trait: `border:0;border-top:1px solid ${TRAIT};margin:0 0 16px;`,
   apres: `margin:0;font-size:13px;line-height:1.5;color:${DISCRET};`,
+  arret: `color:${DISCRET};`,
   marque: `max-width:${LARGEUR};margin:14px auto 0;font-size:12px;color:${DISCRET};text-align:center;`,
 }

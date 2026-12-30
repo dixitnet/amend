@@ -10,8 +10,10 @@ import { groupesDeModeles } from './Modeles.jsx'
 /** La fenêtre « Exporter » d'un document, comme ModalExport de Docs : le
  * format, et pour le PDF le modèle de mise en page (celui retenu pour le
  * document, présélectionné). Le modèle d'un export réussi devient celui du
- * document pour qui peut le choisir : le dernier retenu (Sylvain, 12/11/2026). */
-export function useExport({ docId, controle, titre, auteur }) {
+ * document pour qui peut le choisir : le dernier retenu (Sylvain, 12/11/2026).
+ * `enAttente` : le nombre de corrections en attente, que le fichier ne prend pas en compte et que la fenêtre dit
+ * (30/12/2026 ; 0 : il y en a, sans qu'on sache combien) ; `null` : aucune, ou la personne ne les voit pas. */
+export function useExport({ docId, controle, titre, auteur, enAttente = null }) {
   const [ouverte, setOuverte] = useState(false)
   const [format, setFormat] = useState('pdf')
   const [liste, setListe] = useState(null)
@@ -91,6 +93,7 @@ export function useExport({ docId, controle, titre, auteur }) {
           surModele={setModele}
           enCours={enCours}
           message={message}
+          avertissement={enAttente === null ? null : t('export.enAttente', { n: enAttente })}
           surExporter={exporter}
           surAnnuler={() => setOuverte(false)}
         />

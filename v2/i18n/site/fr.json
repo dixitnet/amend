@@ -248,7 +248,7 @@
   "confidentialite": {
     "titrePage": "Politique de confidentialité — amend.ink",
     "titre": "Politique de confidentialité",
-    "maj": "Dernière mise à jour\u00A0: 21 décembre 2026",
+    "maj": "Dernière mise à jour\u00A0: 30 décembre 2026",
     "sections": [
       {
         "titre": "Qui est responsable de vos données",
@@ -267,6 +267,7 @@
               "**Votre nom d’affichage et votre couleur** — pour montrer qui a écrit, modifié ou commenté quoi, aux autres personnes d’un même document.",
               "**Le contenu des documents** — textes, commentaires, historique des versions et modifications proposées. Un document n’est lisible que par les personnes qui y ont accès.",
               "**Votre activité** — pour suivre l’usage du service et prévenir les abus\u00A0: le jour de votre dernière visite, les documents ouverts, le nombre de demandes à Margo et le nombre de signes qu’elle a lus. Jamais le contenu de vos documents.",
+              "**La date de votre dernière visite de chaque document** — pour ne vous signaler, dans le résumé du matin, que les commentaires que vous n’avez pas encore vus. Vous pouvez arrêter ce résumé à tout moment.",
               "**Des journaux techniques** — pour faire fonctionner et protéger le service. Ils ne contiennent pas le texte de vos documents."
             ]
           }
@@ -286,7 +287,7 @@
           {
             "liste": [
               "**Gandi** — hébergement du service et de ses données, à Paris.",
-              "**Mailgun** — envoi des courriers (invitations, liens de connexion), depuis sa zone européenne."
+              "**Mailgun** — envoi des courriers (invitations, liens de connexion, résumé du matin), depuis sa zone européenne."
             ]
           },
           {
@@ -304,7 +305,7 @@
         "titre": "Combien de temps",
         "blocs": [
           {
-            "p": "Les documents et les accès sont conservés tant que le document existe et que l’accès n’est pas retiré. Son propriétaire peut supprimer le document. Le détail de votre activité est effacé au bout de 30 jours\u00A0; seul reste le jour de votre dernière visite."
+            "p": "Les documents et les accès sont conservés tant que le document existe et que l’accès n’est pas retiré. Son propriétaire peut supprimer le document. Le détail de votre activité est effacé au bout de 30 jours\u00A0; seul reste le jour de votre dernière visite. La date de votre dernière visite de chaque document est remplacée à chaque visite, et effacée avec le document ou avec votre compte."
           },
           {
             "p": "Un document supprimé reste 30 jours dans la corbeille, puis il est effacé. Vous pouvez supprimer votre compte vous-même, depuis la page de votre compte."

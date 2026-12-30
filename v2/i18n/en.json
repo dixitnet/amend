@@ -68,7 +68,8 @@
     "legende": "Caption",
     "legendeDescription": "The caption of an image or a table, outside the table of contents",
     "bibliographie": "Bibliography",
-    "bibliographieDescription": "A bibliography reference, with a hanging indent in the PDF"
+    "bibliographieDescription": "A bibliography reference, with a hanging indent in the PDF",
+    "reprendreTitre": "Use “{titre}”"
   },
   "erreurs": {
     "modele-impossible": "This layout template is impossible: its lines, page number or text width do not fit on the page.",
@@ -176,7 +177,10 @@
     "suppressionNote": "{auteur} deletes a footnote: “{avant}”",
     "miseEnForme": "Formatting changed ({formats}): “{texte}”",
     "nomFormat": "{nom, select, bold {bold} italic {italic} underline {underline} strike {strikethrough} exposant {superscript} surligne {highlight} link {link} other {other}}",
-    "ajoutObjet": "{auteur} adds {objet, select, image {an image} divider {a divider} pageBreak {a page break} tableDesMatieres {a table of contents} other {an element}}"
+    "ajoutObjet": "{auteur} adds {objet, select, image {an image} divider {a divider} pageBreak {a page break} tableDesMatieres {a table of contents} other {an element}}",
+    "rang": "{rang, number} of {n, number}",
+    "precedente": "Previous correction",
+    "suivante": "Next correction"
   },
   "roles": {
     "lecteur": "reader",
@@ -207,6 +211,16 @@
       "titre": "A document was shared with you",
       "intro": "{qui} gave you access to the document “{titre}” as {role}.",
       "lien": "Open the document"
+    },
+    "resume": {
+      "sujet": "{n, plural, one {# new comment} other {# new comments}} on {documents, plural, one {# document} other {# documents}}",
+      "titre": "Your morning summary",
+      "intro": "Since your last visit:",
+      "document": "“{titre}”: {n, plural, one {# comment} other {# comments}}, from {auteurs}{corrections, plural, =0 {} one {, and # correction proposed in the text} other {, and # corrections proposed in the text}}.",
+      "lien": "Open amend.ink",
+      "lienDocument": "Open the document",
+      "apres": "You receive this summary at most once a day, Monday to Friday, when there is something new.",
+      "arret": "Stop receiving it"
     },
     "equipe": {
       "acces": {
@@ -277,7 +291,11 @@
     "importer": "Import",
     "importEnCours": "Importing “{nom}”…",
     "importImagesEcartees": "{n, plural, one {# image could not be imported} other {# images could not be imported}}: add {n, plural, one {it} other {them}} by hand if needed.",
-    "dossierNotes": "Notes"
+    "dossierNotes": "Notes",
+    "importSuiviTitre": "What the import leaves out",
+    "importSuivi": "This file has tracked changes: {ajouts, plural, =0 {no insertions} one {# insertion} other {# insertions}} and {suppressions, plural, =0 {no deletions} one {# deletion} other {# deletions}}. The text will be imported as if all were accepted.",
+    "importCommentaires": "{n, plural, one {# comment} other {# comments}} will not be imported.",
+    "importQuandMeme": "Import anyway"
   },
   "partage": {
     "titre": "Sharing",
@@ -505,7 +523,8 @@
     "pdf": "PDF",
     "markdown": "Markdown",
     "groupeMaison": "amend.ink",
-    "groupeEquipe": "Team “{equipe}”"
+    "groupeEquipe": "Team “{equipe}”",
+    "enAttente": "{n, plural, =0 {Pending corrections are} one {# pending correction is} other {# pending corrections are}} not included: the file contains the text without them."
   },
   "modeles": {
     "titre": "Layout templates",
@@ -740,6 +759,12 @@
     }
   },
   "compte": {
+    "titre": "My account",
+    "resume": "Receive the morning summary by email",
+    "resumeAide": "At most one email a day, Monday to Friday, when others have commented on your documents since your last visit.",
+    "resumeArrete": "Noted: you will no longer receive the morning summary. You can turn it back on in “My account”.",
+    "resumeLienInvalide": "This link is not valid. You can stop the morning summary in “My account”.",
+    "ouvrir": "Open amend.ink",
     "supprimer": "Delete my account",
     "explication": "Your account and your access to amend.ink will disappear. Your comments and corrections stay in other people’s documents, without your name. Here is what will happen to your documents and teams:",
     "rien": "You have no documents and no teams.",
@@ -768,5 +793,18 @@
     "ajoutProposee": "Suggested addition",
     "suppressionProposee": "Suggested deletion",
     "changee": "This note has changed in the meantime: your edit was not saved."
+  },
+  "recherche": {
+    "titre": "Find and replace",
+    "rechercher": "Find",
+    "remplacerPar": "Replace with",
+    "remplacer": "Replace",
+    "toutRemplacer": "Replace all",
+    "precedent": "Previous result",
+    "suivant": "Next result",
+    "rang": "{rang, number} of {n, number}",
+    "aucun": "No results",
+    "remplacees": "{n, plural, =0 {No replacements} one {# replacement} other {# replacements}}.",
+    "laissees": "{n, plural, one {# passage left as is because it touches} other {# passages left as is because they touch}} a pending correction."
   }
 }

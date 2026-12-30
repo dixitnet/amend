@@ -46,6 +46,27 @@
   cursor: text;
 }
 
+/* réglage : css.coquille.propositionTitre */
+/* « Utiliser « … » » se tient contre « Sans titre » : le titre ne prend alors que sa largeur (Sylvain, 30/12/2026) ;
+   la proposition se coupe par « … » quand la place manque : le bandeau ne s'élargit pas pour elle. */
+.amend-coquille-cadre .mantine-AppShell-header {
+  min-width: 0;
+}
+.amend-coquille-titre:has(+ .amend-coquille-proposition) {
+  flex: none;
+}
+/* (Elle cède sa place avant les modes et les boutons, d'où ce grand facteur.) */
+.amend-coquille-proposition {
+  flex: 0 1000 auto;
+  min-width: 0;
+}
+.amend-coquille-proposition .mantine-Button-label {
+  display: block;
+  height: auto;
+  line-height: var(--mantine-line-height);
+  text-overflow: ellipsis;
+}
+
 /* réglage : css.coquille.onglets */
 .amend-coquille-onglets {
   display: flex;
@@ -225,6 +246,23 @@
     height: 100%;
     overflow-y: auto;
   }
+}
+
+/* réglage : css.coquille.barreRecherche */
+/* La barre « Rechercher et remplacer » (Sylvain, 30/12/2026) prend sa place entre le bandeau et le texte, qu'elle
+   ne recouvre pas : le texte défile dans la hauteur qui reste. */
+@media (min-width: 48em) {
+  .amend-coquille-cadre > .mantine-AppShell-root > .mantine-AppShell-main {
+    display: flex;
+    flex-direction: column;
+  }
+  .amend-coquille-defilement {
+    flex: 1;
+    min-height: 0;
+  }
+}
+.amend-recherche {
+  border-block-end: 1px solid var(--mantine-color-default-border);
 }
 
 /* réglage : css.coquille.compteur */

@@ -75,6 +75,7 @@ export function Coquille({
   compteur,
   children,
   zoneTexte,
+  barreRecherche = null,
 }) {
   const resize = useAppShellResize({
     navbar: { min: C.voletGauche.min, max: C.voletGauche.max, label: libelleRedimension },
@@ -109,6 +110,7 @@ export function Coquille({
         ) : null}
         {/* `zoneTexte` : rappel de référence vers la zone centrale, où l'éditeur reçoit les clics dans le blanc. */}
         <AppShell.Main ref={zoneTexte}>
+          {barreRecherche}
           {/* Le texte défile seul, son ascenseur le long de la colonne (comme
             Docs) : le bandeau et les volets ne bougent pas. Les tests de la
             pile font défiler le texte par cette classe. */}
@@ -259,6 +261,7 @@ export function Bandeau({
   actions,
   compte,
   voletDroit,
+  propositionTitre = null,
 }) {
   return (
     <div className="amend-coquille-bandeau">
@@ -267,6 +270,17 @@ export function Bandeau({
       </ActionIcon>
       {favori ? <Etoile favori={favori} /> : null}
       <TitreModifiable titre={titre} renommer={renommer} />
+      {/* Un document sans titre qui commence par un titre : le reprendre, d'un clic (Sylvain, 30/12/2026). */}
+      {propositionTitre ? (
+        <Button
+          className="amend-coquille-proposition"
+          title={propositionTitre.libelle}
+          {...REGLAGES.propositionTitre}
+          onClick={propositionTitre.surClic}
+        >
+          {propositionTitre.libelle}
+        </Button>
+      ) : null}
       {mention ? <Badge>{mention}</Badge> : null}
       {/* La présence des autres personnes, au milieu du bandeau, chacune de sa couleur
           (celle de son curseur ; Sylvain, 17/11/2026). */}

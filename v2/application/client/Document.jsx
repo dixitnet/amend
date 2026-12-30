@@ -37,6 +37,19 @@ export function Document({ config, personne, docId }) {
       actif = false
     }
   }, [config, docId, lecture])
+  // La dernière visite, pour le résumé du matin (30/12/2026) : en ouvrant le document, en le quittant et en y revenant.
+  const lisible = Boolean(droits && !droits.code)
+  useEffect(() => {
+    if (!lisible) return
+    const noter = () =>
+      fetch(`/api/documents/${encodeURIComponent(docId)}/visite`, { method: 'POST', keepalive: true }).catch(() => {})
+    noter()
+    document.addEventListener('visibilitychange', noter)
+    return () => {
+      document.removeEventListener('visibilitychange', noter)
+      noter()
+    }
+  }, [docId, lisible])
   if (!droits) return <EcranMessage texte={t('application.chargement')} />
   if (droits.code) return <EcranMessage texte={messageErreur(t, droits.code)} />
   return (

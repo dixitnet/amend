@@ -125,3 +125,44 @@ test('le contenu importé : jamais par-dessus un texte', async () => {
   assert.equal(await p.locator('.bn-editor').getByText('Écrasé').count(), 0)
   await p.context().close()
 })
+
+test('un Word relu ailleurs : ce que l’import ne reprend pas est dit avant ; renoncer ne crée rien (30/12/2026)', async () => {
+  const { default: JSZip } = await import('jszip')
+  const zip = await JSZip.loadAsync(WORD)
+  const xml = await zip.file('word/document.xml').async('string')
+  const suivi =
+    '<w:p><w:ins w:id="901" w:author="A"><w:r><w:t>Phrase ajoutée.</w:t></w:r></w:ins>' +
+    '<w:del w:id="902" w:author="A"><w:r><w:delText>Phrase retirée.</w:delText></w:r></w:del></w:p>'
+  zip.file('word/document.xml', xml.replace('<w:body>', `<w:body>${suivi}`))
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+  zip.file('word/comments.xml', `<w:comments ${W}><w:comment w:id="1"/><w:comment w:id="2"/></w:comments>`)
+  const fichier = {
+    name: 'Relu.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: await zip.generateAsync({ type: 'nodebuffer' }),
+  }
+  const p = await ouvrirSur(nav, pile.url, 'Iris', `t5-import-suivi-${Date.now().toString(36)}`)
+  const avant = p.url()
+  const deposer = async () => {
+    await boutonNouveau(p).click()
+    const choix = p.waitForEvent('filechooser')
+    await p.getByRole('menuitem', { name: 'Importer' }).click()
+    await (await choix).setFiles(fichier)
+    const fenetre = p.getByRole('dialog', { name: 'Ce que l’import ne reprend pas' })
+    await fenetre.waitFor()
+    return fenetre
+  }
+  const nombre = () => p.evaluate(async () => (await (await fetch('/api/documents')).json()).documents.length)
+  const total = await nombre()
+  const fenetre = await deposer()
+  assert.match(await fenetre.innerText(), /1 ajout et 1 suppression.*2 commentaires ne seront pas importés/s)
+  await fenetre.getByRole('button', { name: 'Annuler' }).click()
+  await fenetre.waitFor({ state: 'hidden' })
+  assert.equal(p.url(), avant)
+  assert.equal(await nombre(), total, 'rien de créé')
+  await (await deposer()).getByRole('button', { name: 'Importer quand même' }).click()
+  await p.waitForFunction((a) => location.href !== a, avant, { timeout: 30000 })
+  await p.locator('.bn-editor').getByText('Phrase ajoutée.').waitFor()
+  assert.doesNotMatch(await p.locator('.bn-editor').innerText(), /retirée/)
+  await p.context().close()
+})
