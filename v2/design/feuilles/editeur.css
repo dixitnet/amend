@@ -183,6 +183,17 @@ nav[data-amend-bloc='tableDesMatieres'] select {
   background-color: var(--mantine-primary-color-light-hover);
 }
 
+/* réglage : css.editeur.recherche */
+/* Les résultats d'une recherche (30/12/2026) : tous à la teinte de la sélection, celui où l'on est à la couleur
+   principale de l'éditeur (le bleu de la sélection), texte contrasté. Couleurs de Mantine ; à confirmer à l'usage. */
+::highlight(amend-recherche) {
+  background-color: var(--mantine-primary-color-light-hover);
+}
+::highlight(amend-recherche-courante) {
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+}
+
 /* réglage : css.editeur.surligne */
 /* Le surlignage (Sylvain, 26/11/2026 : « citron vert ») : le citron vert de Mantine, teinte laissée libre
    par les commentaires (jaune), Margo et Claude (vert) et les huit couleurs des auteurs. Nuance claire en

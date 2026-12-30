@@ -11,11 +11,14 @@
 // (un texte et un bouton) remplace la liste. `actionsGlobales` : « Tout
 // accepter », « Tout refuser » même sans carte. Sans `surAccepter`, la liste
 // se consulte seulement : ni Accepter, ni Refuser, ni leurs variantes « Tout »
-// (le correcteur voit tout, sans arbitrer ; Sylvain, 12/11/2026).
+// (le correcteur voit tout, sans arbitrer ; Sylvain, 12/11/2026). `parcours` : « 2 sur 7 » et ses flèches
+// (`Parcours`), sous « Tout accepter » et « Tout refuser »,
+// qui restent en haut quand la liste défile.
 import { Stack, Group, Text, Button, Paper, UnstyledButton, ColorSwatch } from '@mantine/core'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { useCarteActive } from '../carteActive.js'
+import { Parcours } from './Parcours.jsx'
 
 /** Le passage : ce qui est supprimé, puis ce qui est ajouté. */
 const Passage = ({ passage }) => (
@@ -38,6 +41,7 @@ export function PanneauSuggestions({
   surToutRefuser,
   invitation,
   actionsGlobales = false,
+  parcours,
 }) {
   const { carte, liste, pile, entete, auteur, nom, signature, pastille, boutons, accepter, refuser } =
     REGLAGES.suggestions
@@ -46,6 +50,18 @@ export function PanneauSuggestions({
   // (22/11/2026).
   const racine = useRef(null)
   useCarteActive(racine, active)
+  // Une correction traitée, la suivante prend sa place : son bouton reprend le focus, pour enchaîner au clavier
+  // (30/12/2026). Pas si la personne est déjà passée ailleurs.
+  const aReprendre = useRef(null)
+  const cles = lignes.map((l) => l.cle).join(' ')
+  useEffect(() => {
+    const action = aReprendre.current
+    if (!action || active === null || active === undefined) return
+    aReprendre.current = null
+    const foyer = document.activeElement
+    if (foyer && foyer !== document.body && !racine.current?.contains(foyer)) return
+    racine.current?.querySelector(`[data-active] [data-amend-action="${action}"]`)?.focus({ preventScroll: true })
+  }, [cles, active])
   return (
     <Stack component="section" aria-label={titre} ref={racine} {...liste}>
       {/* Pas de titre visible (« 45 suggestions » : le nombre est sur l'onglet ;
@@ -62,14 +78,19 @@ export function PanneauSuggestions({
           ) : null}
         </>
       ) : null}
-      {arbitre && (lignes.length || actionsGlobales) ? (
+      {(arbitre && (lignes.length || actionsGlobales)) || parcours ? (
         <Group className="amend-suggestions-actions">
-          <Button {...accepter} onClick={surToutAccepter}>
-            {libelles.toutAccepter}
-          </Button>
-          <Button {...refuser} onClick={surToutRefuser}>
-            {libelles.toutRefuser}
-          </Button>
+          {arbitre && (lignes.length || actionsGlobales) ? (
+            <>
+              <Button {...accepter} onClick={surToutAccepter}>
+                {libelles.toutAccepter}
+              </Button>
+              <Button {...refuser} onClick={surToutRefuser}>
+                {libelles.toutRefuser}
+              </Button>
+            </>
+          ) : null}
+          {parcours ? <Parcours {...parcours} /> : null}
         </Group>
       ) : null}
       <Stack component="ol" className="amend-suggestions-liste" {...liste}>
@@ -105,16 +126,16 @@ export function PanneauSuggestions({
                     <Button
                       {...accepter}
                       aria-label={libelles.accepterDe(l.texte)}
-                      data-amend-action
-                      onClick={() => surAccepter(i)}
+                      data-amend-action="accepter"
+                      onClick={() => ((aReprendre.current = 'accepter'), surAccepter(i))}
                     >
                       {libelles.accepter}
                     </Button>
                     <Button
                       {...refuser}
                       aria-label={libelles.refuserDe(l.texte)}
-                      data-amend-action
-                      onClick={() => surRefuser(i)}
+                      data-amend-action="refuser"
+                      onClick={() => ((aReprendre.current = 'refuser'), surRefuser(i))}
                     >
                       {libelles.refuser}
                     </Button>

@@ -50,6 +50,7 @@ export function PanneauExport({
   surModele,
   enCours,
   message,
+  avertissement,
   surExporter,
   surAnnuler,
 }) {
@@ -59,6 +60,8 @@ export function PanneauExport({
       {modeles ? (
         <Select label={libelles.modele} data={modeles} value={modele} onChange={surModele} allowDeselect={false} />
       ) : null}
+      {/* Ce que le fichier ne contiendra pas : les corrections en attente (30/12/2026). */}
+      {avertissement ? <Text>{avertissement}</Text> : null}
       {message ? <Text role="status">{message}</Text> : null}
       <Group>
         <Button {...REGLAGES.boutonSecondaire} onClick={surAnnuler}>
