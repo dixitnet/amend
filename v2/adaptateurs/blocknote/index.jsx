@@ -76,7 +76,7 @@ import {
   correctionsEnAttente,
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
-import { titresDe, titreCourant, allerAuTitre } from './plan.js'
+import { titresDe, premierTitreDe, titreCourant, allerAuTitre } from './plan.js'
 import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs, textesDuDocument } from './export.js'
 import { TYPE_TABLE, EVENEMENT_REGLAGE } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
@@ -85,7 +85,8 @@ import { TYPE_NOTE, EVENEMENT_NOTE } from '../../extensions/note/index.js'
 import { notesDe, identifierNotes, rangDeLAppel, allerALaNote, ecrireLaNote } from './notes.js'
 import { extensionTypographie } from '../../extensions/typographie/index.js'
 import { extensionLimitesDuSuivi } from '../../extensions/limites-du-suivi/index.js'
-import { extensionGardeSuggestions } from '../../extensions/garde-suggestions/index.js'
+import { extensionGardeSuggestions, changeUneSuggestion } from '../../extensions/garde-suggestions/index.js'
+import { extensionRecherche } from '../../extensions/recherche/index.js'
 import { extensionSelectionGardee } from '../../extensions/selection-gardee/index.js'
 import { extensionSurligne, STYLE_SURLIGNE } from '../../extensions/surligne/index.js'
 
@@ -597,6 +598,11 @@ export function EditeurCollaboratif({
           actif: () => modeMaintenant.current === 'editer' && avecSuggestions,
           refuser: (code) => surRefusDuSuivi.current?.(code),
         }),
+        // Rechercher et remplacer (30/12/2026) : en Éditer, ce que le garde-fou refuserait est laissé.
+        extensionRecherche({
+          refuse: (tr) => modeMaintenant.current === 'editer' && avecSuggestions && changeUneSuggestion(tr),
+          propose: () => modeMaintenant.current === 'corriger',
+        }),
         ...(magasin ? [CommentsExtension({ threadStore: magasin, resolveUsers: nomsDe })] : []),
         extensionHistorique(contexte, peutRestaurer, dictionnaire(langue).versioning.before_restore),
       ],
@@ -915,10 +921,11 @@ export function EditeurCollaboratif({
         editeur.domElement,
         titres.map((x) => ({ cle: x.id })),
       )
-      const empreinte = JSON.stringify([titres, courant])
+      const premierTitre = premierTitreDe(editeur.document)
+      const empreinte = JSON.stringify([titres, courant, premierTitre])
       if (empreinte === precedent) return
       precedent = empreinte
-      surPlan({ titres, courant, allerA })
+      surPlan({ titres, courant, allerA, premierTitre })
     }
     const auDefilement = () => {
       clearTimeout(attente)
@@ -1032,7 +1039,16 @@ export function EditeurCollaboratif({
     }
   }, [editeur, avecCompte, historique])
   useEffect(() => {
-    if (controle) controle.current = { terminer, exporter, allerAuBloc, allerAuCurseur, compter }
+    if (controle)
+      controle.current = {
+        terminer,
+        exporter,
+        allerAuBloc,
+        allerAuCurseur,
+        compter,
+        // Rechercher et remplacer : surEtat, selection, chercher, aller, remplacer, toutRemplacer, fermer.
+        recherche: editeur.getExtension('recherche'),
+      }
     // Au démontage : plus de fonctions tenant un éditeur détruit (audit du 16/11/2026).
     return () => {
       if (controle) controle.current = null
