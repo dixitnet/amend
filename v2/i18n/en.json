@@ -212,6 +212,16 @@
       "intro": "{qui} gave you access to the document “{titre}” as {role}.",
       "lien": "Open the document"
     },
+    "resume": {
+      "sujet": "{n, plural, one {# new comment} other {# new comments}} on {documents, plural, one {# document} other {# documents}}",
+      "titre": "Your morning summary",
+      "intro": "Since your last visit:",
+      "document": "“{titre}”: {n, plural, one {# comment} other {# comments}}, from {auteurs}{corrections, plural, =0 {} one {, and # correction proposed in the text} other {, and # corrections proposed in the text}}.",
+      "lien": "Open amend.ink",
+      "lienDocument": "Open the document",
+      "apres": "You receive this summary at most once a day, Monday to Friday, when there is something new.",
+      "arret": "Stop receiving it"
+    },
     "equipe": {
       "acces": {
         "sujet": "{auteur} added you to the team “{equipe}”",
@@ -749,6 +759,12 @@
     }
   },
   "compte": {
+    "titre": "My account",
+    "resume": "Receive the morning summary by email",
+    "resumeAide": "At most one email a day, Monday to Friday, when others have commented on your documents since your last visit.",
+    "resumeArrete": "Noted: you will no longer receive the morning summary. You can turn it back on in “My account”.",
+    "resumeLienInvalide": "This link is not valid. You can stop the morning summary in “My account”.",
+    "ouvrir": "Open amend.ink",
     "supprimer": "Delete my account",
     "explication": "Your account and your access to amend.ink will disappear. Your comments and corrections stay in other people’s documents, without your name. Here is what will happen to your documents and teams:",
     "rien": "You have no documents and no teams.",

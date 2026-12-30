@@ -212,6 +212,16 @@
       "intro": "{qui} vous a donné accès au document «\u00A0{titre}\u00A0», comme {role}.",
       "lien": "Ouvrir le document"
     },
+    "resume": {
+      "sujet": "{n, plural, one {# nouveau commentaire} other {# nouveaux commentaires}} sur {documents, plural, one {# document} other {# documents}}",
+      "titre": "Le résumé du matin",
+      "intro": "Depuis votre dernière visite\u00A0:",
+      "document": "«\u00A0{titre}\u00A0»\u00A0: {n, plural, one {# commentaire} other {# commentaires}}, de {auteurs}{corrections, plural, =0 {} one {, et # correction proposée dans le texte} other {, et # corrections proposées dans le texte}}.",
+      "lien": "Ouvrir amend.ink",
+      "lienDocument": "Ouvrir le document",
+      "apres": "Vous recevez ce résumé au plus une fois par jour, du lundi au vendredi, quand il y a du nouveau.",
+      "arret": "Ne plus le recevoir"
+    },
     "equipe": {
       "acces": {
         "sujet": "{auteur} vous a ajouté à l’équipe «\u00A0{equipe}\u00A0»",
@@ -749,6 +759,12 @@
     }
   },
   "compte": {
+    "titre": "Mon compte",
+    "resume": "Recevoir le résumé du matin par courriel",
+    "resumeAide": "Un seul courriel par jour au plus, du lundi au vendredi, quand d’autres ont commenté vos documents depuis votre dernière visite.",
+    "resumeArrete": "C’est noté\u00A0: vous ne recevrez plus le résumé du matin. Vous pouvez le rétablir dans «\u00A0Mon compte\u00A0».",
+    "resumeLienInvalide": "Ce lien n’est pas valable. Vous pouvez arrêter le résumé du matin dans «\u00A0Mon compte\u00A0».",
+    "ouvrir": "Ouvrir amend.ink",
     "supprimer": "Supprimer mon compte",
     "explication": "Votre compte et votre accès à amend.ink disparaîtront. Vos commentaires et vos corrections restent dans les documents des autres, sans votre nom. Voici ce que deviendront vos documents et vos équipes\u00A0:",
     "rien": "Vous n’avez aucun document ni aucune équipe.",

@@ -79,6 +79,7 @@ export {
   gabaritEnLignes,
   STYLES_MESURES,
 } from './miseEnPageLignes.js'
+export { heureDuResume, recoitLeResume, commentairesAAnnoncer } from './resume.js'
 export { SIGNES_DE_SEPARATEUR } from './ecritureTypst.js'
 export {
   AUTEUR_MARGO,
