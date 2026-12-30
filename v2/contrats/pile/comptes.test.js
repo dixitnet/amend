@@ -368,6 +368,10 @@ test('favoris : l’étoile du bandeau met le document dans le groupe « Favoris
 test('supprimer son compte (lots du 11/11/2026) : par le menu du compte, l’aperçu, la confirmation par l’adresse', async () => {
   const nom = `Sacha ${randomUUID().slice(0, 6)}`
   const page = await ouvrirSur(nav, pile.url, nom, `t5-compte-${Date.now().toString(36)}`)
+  // Un document ouvert note sa visite, et la note encore quand on y revient (le résumé du matin, 30/12/2026).
+  const visite = page.waitForResponse((r) => /\/api\/documents\/[^/]+\/visite$/.test(r.url()))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  assert.equal((await visite).status(), 200)
   await page.getByRole('button', { name: 'Compte' }).click()
   // Mon compte (30/12/2026) : le résumé du matin, reçu sauf refus ; le choix tient à la réouverture.
   await page.getByRole('menuitem', { name: 'Mon compte' }).click()

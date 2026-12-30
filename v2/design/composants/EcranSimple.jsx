@@ -80,7 +80,7 @@ export function EcranCompte({ titre, resume, retour, suppression }) {
           <Button {...REGLAGES.boutonSecondaire} onClick={retour.surClic}>
             {retour.libelle}
           </Button>
-          <Button {...REGLAGES.boutonDanger} onClick={suppression.surClic}>
+          <Button {...REGLAGES.boutonSecondaire} onClick={suppression.surClic}>
             {suppression.libelle}
           </Button>
         </Group>

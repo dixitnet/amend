@@ -323,13 +323,13 @@ function docDesSuggestions(etatTexte, etatSuggestions) {
 }
 
 /** Le nombre de corrections proposées dans un document, compté comme dans l'éditeur (`compterSuggestions`). */
-export function nombreDeCorrections(etatTexte, etatSuggestions, racine = 'doc') {
+export function nombreDeCorrections(etatTexte, etatSuggestions) {
   const texte = new Y.Doc()
   Y.applyUpdate(texte, etatTexte)
   const cote = docDesSuggestions(etatTexte, etatSuggestions)
   const afficheur = Y.createDiffRenderer(texte, cote)
   try {
-    const contexte = { suggestions: { doc: cote, fragment: cote.get(racine) } }
+    const contexte = { suggestions: { doc: cote, fragment: cote.get('doc') } }
     return correctionsEnAttente(contexte, afficheur) ? compterSuggestions(contexte, afficheur) : 0
   } finally {
     afficheur.destroy()
