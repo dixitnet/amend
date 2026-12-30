@@ -32,8 +32,9 @@ export function avatarEnImage(nom, couleur) {
     .toUpperCase()
     .replace(/[&<>]/g, (c) => `&#${c.codePointAt(0)};`)
   const { nuance, fond, corps, graisse } = REGLAGES.avatarEnImage
-  const [, famille] = /--mantine-color-([a-z]+)-/.exec(couleur) ?? []
-  const teinte = (DEFAULT_THEME.colors[famille] ?? DEFAULT_THEME.colors.gray)[nuance]
+  // La nuance dite par la variable (celle des agents), ou celle de `filled`.
+  const [, famille, chiffre] = /--mantine-color-([a-z]+)-(\d)?/.exec(couleur) ?? []
+  const teinte = (DEFAULT_THEME.colors[famille] ?? DEFAULT_THEME.colors.gray)[chiffre ?? nuance]
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><rect width="26" height="26" fill="${teinte}" fill-opacity="${fond}"/><text x="13" y="${13 + corps * 0.36}" text-anchor="middle" font-family="sans-serif" font-weight="${graisse}" font-size="${corps}" fill="${teinte}">${initiales}</text></svg>`
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`
 }

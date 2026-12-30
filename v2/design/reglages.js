@@ -163,7 +163,7 @@ export const REGLAGES = {
   // curseur, une couleur de Mantine donnée par l'application (Sylvain, 17/11/2026).
   couleurDePersonne: (couleur) => ({ color: couleur }),
   // Le même rond en image, pour les commentaires de BlockNote (30/12/2026) : la nuance `filled` de sa couleur sur un
-  // fond de cette couleur à 15 %, les initiales en gras, au corps 10 pour un rond de 26 px (`sm`, celui de BlockNote).
+  // fond de cette couleur à 15 %, les initiales en gras (police du système : une image n'a pas celle de la page), au corps 10 pour un rond de 26 px (`sm`, celui de BlockNote).
   avatarEnImage: { nuance: 7, fond: 0.15, corps: 10, graisse: 700 },
   // Les polices du back-office (13/11/2026) : le nom de la famille en gras ;
   // le bouton de suppression d'un fichier, petit.

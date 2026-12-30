@@ -340,6 +340,8 @@ test('couleur d’auteur : stable, prise dans la palette de Mantine, ni grise ni
   }
   const image = decodeURIComponent(design.avatarEnImage('Carla <Petit>', design.couleurAuteur('x')))
   assert.match(image, /^data:image\/svg\+xml.*>C&#60;<\/text>/, 'les initiales, échappées, dans une image')
+  const agent = decodeURIComponent(design.avatarEnImage('Margo', design.COULEUR_AGENTS))
+  assert.match(agent, /fill="#2f9e44"/, 'le vert des agents, le même que leur curseur')
   const teintes = new Set(Array.from({ length: 400 }, (_, i) => design.couleurAuteur(`personne-${i}`)))
   assert.equal(teintes.size, 8, 'huit teintes pour les personnes')
   assert.equal(design.COULEUR_AGENTS, 'var(--mantine-color-green-8)', 'le vert du picto pour Margo et Claude')
