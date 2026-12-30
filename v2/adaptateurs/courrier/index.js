@@ -19,13 +19,18 @@ const echapper = (s) =>
  * Un courrier à un geste : un titre, une phrase, un lien, l'adresse en texte, une note. La
  * partie texte est écrite ici ; l'apparence de la partie HTML est celle du design : `gabarit`
  * (`design/courrier.js`) la compose, sans lui un HTML nu (essais).
- * @param {{ titre?: string, intro: string, libelleLien: string, lien: string, copier: string,
- *   apres: string, gabarit?: (o: object) => string }} o
+ * `lignes` : des lignes sous la phrase ; `arret` : un second lien, discret, pour ne plus recevoir ce courrier
+ * (le résumé du matin, 30/12/2026 ; aucun des deux n'ouvre alors de session).
+ * @param {{ titre?: string, intro: string, lignes?: string[], libelleLien: string, lien: string,
+ *   copier?: string, apres: string, arret?: { libelle: string, lien: string },
+ *   gabarit?: (o: object) => string }} o
  */
-export function courrierAvecLien({ titre, intro, libelleLien, lien, copier, apres, gabarit }) {
-  const texte = `${titre ? `${titre}\n\n` : ''}${intro}\n\n${lien}\n\n${apres}`
+export function courrierAvecLien({ titre, intro, lignes = [], libelleLien, lien, copier, apres, arret, gabarit }) {
+  const texte = [titre, intro, lignes.join('\n'), lien, apres, arret && `${arret.libelle} ${arret.lien}`]
+    .filter(Boolean)
+    .join('\n\n')
   const html = gabarit
-    ? gabarit({ titre: titre ?? '', intro, libelleLien, lien, copier, apres })
+    ? gabarit({ titre: titre ?? '', intro, lignes, libelleLien, lien, copier, apres, arret })
     : `<!doctype html><html><body>
 <p>${echapper(intro)}</p>
 <p><a href="${echapper(lien)}">${echapper(libelleLien)}</a></p>
@@ -44,7 +49,8 @@ export function creerCourrier({ cle, domaine, expediteur, journalComplet = true 
   const envoyes = []
   return {
     envoyes,
-    /** @param {{ a: string, sujet: string, texte: string, html: string }} m */
+    /** @param {{ a: string, sujet: string, texte: string, html: string, arret?: string }} m  `arret` : l'adresse où
+     * la messagerie désabonne en un geste (en-têtes `List-Unsubscribe`, RFC 8058). */
     async envoyer(m) {
       // Une adresse en .invalid (comptes de développement et d'essai) ne reçoit
       // jamais rien, même avec une clé : rien ne part vers Mailgun.
@@ -60,6 +66,10 @@ export function creerCourrier({ cle, domaine, expediteur, journalComplet = true 
         return
       }
       const corps = new URLSearchParams({ from: expediteur, to: m.a, subject: m.sujet, text: m.texte, html: m.html })
+      if (m.arret) {
+        corps.set('h:List-Unsubscribe', `<${m.arret}>`)
+        corps.set('h:List-Unsubscribe-Post', 'List-Unsubscribe=One-Click')
+      }
       const r = await fetch(`https://api.eu.mailgun.net/v3/${encodeURIComponent(domaine)}/messages`, {
         method: 'POST',
         headers: { authorization: `Basic ${Buffer.from(`api:${cle}`).toString('base64')}` },

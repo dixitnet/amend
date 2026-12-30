@@ -213,6 +213,16 @@ create table if not exists amend.activite (
 );
 create index if not exists activite_personne on amend.activite (personne, jour);
 alter table amend.personnes add column if not exists derniere_activite timestamptz;
+-- Le résumé du matin (Sylvain, 30/12/2026) : la dernière visite d'une personne sur un document (une date par
+-- couple, remplacée à chaque visite), et si elle veut le recevoir (oui, sauf refus).
+create table if not exists amend.visites (
+  personne uuid not null references amend.personnes (id) on delete cascade,
+  document text not null references amend.documents (id) on delete cascade,
+  vu_le timestamptz not null default now(),
+  primary key (personne, document)
+);
+create index if not exists visites_document on amend.visites (document);
+alter table amend.personnes add column if not exists resume boolean not null default true;
 -- Les polices de l'instance (13/11/2026) : les fichiers qu'un administrateur
 -- envoie, pour les modèles de mise en page ; dans la base, comme les images,
 -- que la sauvegarde de la nuit emporte. La famille et le style sont lus dans
