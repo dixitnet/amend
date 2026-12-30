@@ -343,9 +343,9 @@ test('ajustements du 30/12/2026 : rien ne se chevauche dans le bandeau, onglets 
         e.getBoundingClientRect(),
       ])
       const presence = document.querySelector('.amend-coquille-presence')
-      const autres = boites.filter(([c]) => !presence.className.includes(c))
+      const freres = boites.filter(([c]) => !presence.className.includes(c))
       return ronds.flatMap(([, a]) =>
-        autres.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1).map(([c]) => c),
+        freres.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1).map(([c]) => c),
       )
     })
   const droite = p.locator(DROITE)

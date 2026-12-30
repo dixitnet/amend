@@ -277,7 +277,11 @@ function verifier(avis, fichiers) {
   })
 }
 
-const dossierDe = (pieces) => {
+/** Sans les espaces d'alignement des tableaux Markdown : ils faisaient l'essentiel du poids de l'ADR 0008. */
+const sansAlignement = (texte) => texte.replace(/ {2,}\|/g, ' |')
+
+const dossierDe = (brutes) => {
+  const pieces = brutes.map((p) => ({ ...p, texte: sansAlignement(p.texte) }))
   const total = pieces.reduce((n, p) => n + p.texte.length, 0)
   if (total > PLAFOND_SIGNES) throw new Error(`dossier trop gros (${total} signes) : découper`)
   for (const p of pieces)
