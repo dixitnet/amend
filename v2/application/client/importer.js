@@ -24,6 +24,14 @@ export const FICHIERS_IMPORTABLES = EXTENSIONS_IMPORT.join(',')
 
 const erreur = (code) => Object.assign(new Error(code), { code })
 
+/** Ce que le Word porte et que l'import ne reprend pas (suivi, commentaires) ; `null` s'il n'y a rien à dire. */
+async function pertesDuFichier(fichier, format) {
+  if (format !== 'word') return null
+  const { suiviDuWord } = await import('../../adaptateurs/word/index.js')
+  const pertes = await suiviDuWord(await fichier.arrayBuffer())
+  return pertes.ajouts || pertes.suppressions || pertes.commentaires ? pertes : null
+}
+
 /** Le fichier, en blocs (adaptateurs chargés à la demande : ni mammoth ni l'éditeur sans vue au démarrage). */
 async function blocsDuFichier(fichier, format) {
   const { blocsImportes } = await import('../../adaptateurs/blocknote/import.js')
@@ -52,9 +60,11 @@ function fichierDeDonnees(url) {
  * d'images laissées de côté. Lève une erreur à code (`import-format`,
  * `import-trop-lourd`, `import-illisible`, ou celui d'une route).
  * @param {File} fichier
- * @returns {Promise<{ id: string, imagesEcartees: number }>}
+ * @param {{ accepterLesPertes?: (p: { ajouts: number, suppressions: number, commentaires: number }) => Promise<boolean> }} [o]
+ *   demandé quand le Word porte un suivi ou des commentaires, qui ne sont pas repris (30/12/2026)
+ * @returns {Promise<{ id: string, imagesEcartees: number } | null>}  `null` : la personne a renoncé, rien n'est créé
  */
-export async function importerFichier(fichier) {
+export async function importerFichier(fichier, { accepterLesPertes } = {}) {
   const format = formatImport(fichier.name)
   if (!format) throw erreur('import-format')
   if (fichier.size > IMPORT_FICHIER_MAX_OCTETS) throw erreur('import-trop-lourd')
@@ -64,6 +74,8 @@ export async function importerFichier(fichier) {
   } catch {
     throw erreur('import-illisible')
   }
+  const pertes = accepterLesPertes ? await pertesDuFichier(fichier, format) : null
+  if (pertes && !(await accepterLesPertes(pertes))) return null
   const { imagesDesBlocs, sansBlocs } = await import('../../adaptateurs/blocknote/import.js')
   const { id } = await envoyerJson('POST', '/api/documents', {
     equipe: null,

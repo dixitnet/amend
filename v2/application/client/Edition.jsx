@@ -24,6 +24,7 @@ import { REGLAGES } from '../../design/reglages.js'
 import { messageErreur } from '../../i18n/index.js'
 import {
   LANGUE_DOCUMENT_PAR_DEFAUT,
+  titreDocument,
   MARGO_DEMANDE_MAX_SIGNES,
   IMAGE_MAX_OCTETS,
   IMAGE_ENTREE_MAX_OCTETS,
@@ -47,6 +48,7 @@ import {
 import { MARGO_EN_COURS, MARGO_ARRET, morceauxDeMargo } from './textesMargo.js'
 import { useSaisie, useConfirmation } from './fenetres.jsx'
 import { useExport } from './useExport.jsx'
+import { useRecherche } from './useRecherche.jsx'
 import { exporterDocument, modeleComplet } from './exports.js'
 import { Partage } from './Partage.jsx'
 import { noterDernier, useVoletDocuments } from './voletDocuments.jsx'
@@ -61,6 +63,9 @@ import {
   TEXTES_EDITEUR,
   FiletDeLEditeur,
 } from './aidesEdition.jsx'
+
+/** La suite d'une correction traitée : au-delà, la liste a changé pour une autre raison. */
+const SUITE_MAX_MS = 5000
 
 export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // L'interface suit les capacités, jamais le nom du rôle.
@@ -142,7 +147,21 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const surNote = useCallback((n) => surNoteActuel.current?.(n), [])
   // La liste a changé (suggestion traitée ou arrivée) : plus de carte active.
   const empreinteListe = (suggestions?.liste ?? []).map((x) => `${x.debut}-${x.type}`).join(' ')
-  useEffect(() => setSuggestionActive(null), [empreinteListe])
+  // Sauf quand on vient d'en traiter une : la suivante prend sa place, et le texte y va (30/12/2026).
+  const traitee = useRef(null)
+  const traiter = (geste) => (i) => {
+    traitee.current = { rang: i, le: Date.now() }
+    geste(suggestions.liste[i])
+  }
+  useEffect(() => {
+    const { rang, le } = traitee.current ?? {}
+    traitee.current = null
+    const reste = suggestions?.liste.length ?? 0
+    if (rang === undefined || !reste || Date.now() - le > SUITE_MAX_MS) return setSuggestionActive(null)
+    const suivante = Math.min(rang, reste - 1)
+    setSuggestionActive(suivante)
+    suggestions.montrer(suggestions.liste[suivante])
+  }, [empreinteListe])
   // L'onglet « Commentaires » : l'élément où l'éditeur place la liste des fils, et son filtre.
   const [cibleFils, setCibleFils] = useState(null)
   const [filtreFils, setFiltreFils] = useState('open')
@@ -219,7 +238,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     demanderNom({
       titre: t('document.renommer'),
       libelle: t('document.nomDuDocument'),
-      valeur: titre ?? '',
+      valeur: titre ?? titrePropose ?? '',
       // La fenêtre dit elle-même un refus, et garde le texte tapé.
       valider: changerTitre,
     })
@@ -323,7 +342,22 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const peutRenommer = caps.includes('ecrire')
   // Exports Markdown et PDF du texte de base (étape 7), préparés dans le
   // navigateur comme chez Docs, depuis la fenêtre « Exporter ».
-  const [fenetreExport, ouvrirExport] = useExport({ docId, controle, titre: titreAffiche, auteur: moi.nom })
+  const [fenetreExport, ouvrirExport] = useExport({
+    docId,
+    controle,
+    titre: titreAffiche,
+    auteur: moi.nom,
+    enAttente: suggestions?.enAttente ? nombreSuggestions + suggestions.horsListe : null,
+  })
+  const [barreRecherche, ouvrirRecherche] = useRecherche({
+    controle,
+    peutRemplacer: mode !== 'lire' && !formatS,
+    possible: !(historique && !formatS),
+  })
+  // Un document sans titre dont le texte commence par un titre : le reprendre, si la personne le veut (Sylvain,
+  // 30/12/2026). Docs garde « Sans titre » ; jamais repris d'office. En L et M, un bouton à côté du titre ; au
+  // format S, la fenêtre « Renommer » le propose dans son champ.
+  const titrePropose = !titre && peutRenommer && titreDocument(plan.premierTitre).ok ? plan.premierTitre : null
   // La mention du mode, pour qui n'a pas le choix (le lecteur).
   const mention = modesPermis.length > 1 ? null : t('document.lectureSeule')
   const MODES = {
@@ -375,6 +409,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     ...(caps.includes('inviter')
       ? [{ cle: 'partager', libelle: t('document.partager'), picto: 'partager', surClic: () => setPartage(true) }]
       : []),
+    { cle: 'rechercher', libelle: t('recherche.titre'), picto: 'rechercher', surClic: ouvrirRecherche },
     // (« Renommer » : en L et M, d'un clic sur le titre du bandeau ; Sylvain, 10/11/2026.)
     {
       cle: 'historique',
@@ -409,6 +444,12 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // « Tout accepter » et « Tout refuser » les traitent quand même.
   const invisibles =
     arbitre && !!suggestions?.enAttente && (suggestions.liste.length === 0 || suggestions.horsListe > 0)
+  const montrerCorrection = (i) => {
+    setSuggestionActive(i)
+    suggestions.montrer(suggestions.liste[i])
+    // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie le passage.
+    if (formatS) setVolet(null)
+  }
   const modifications = suggestions ? (
     <PanneauSuggestions
       titre={t('suggestions.titre', { n: suggestions.liste.length })}
@@ -435,12 +476,22 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
               },
       }))}
       active={suggestionActive}
-      surMontrer={(i) => {
-        setSuggestionActive(i)
-        suggestions.montrer(suggestions.liste[i])
-        // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie le passage.
-        if (formatS) setVolet(null)
-      }}
+      surMontrer={montrerCorrection}
+      parcours={
+        suggestions.liste.length > 1
+          ? {
+              texte:
+                suggestionActive === null
+                  ? t('suggestions.titre', { n: suggestions.liste.length })
+                  : t('suggestions.rang', { rang: suggestionActive + 1, n: suggestions.liste.length }),
+              libelles: { precedent: t('suggestions.precedente'), suivant: t('suggestions.suivante') },
+              surAller: (pas) => {
+                const n = suggestions.liste.length
+                montrerCorrection(suggestionActive === null ? (pas > 0 ? 0 : n - 1) : (suggestionActive + pas + n) % n)
+              },
+            }
+          : null
+      }
       libelles={{
         accepter: t('suggestions.accepter'),
         refuser: t('suggestions.refuser'),
@@ -449,8 +500,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         toutAccepter: t('suggestions.toutAccepter'),
         toutRefuser: t('suggestions.toutRefuser'),
       }}
-      surAccepter={arbitre ? (i) => suggestions.accepter(suggestions.liste[i]) : undefined}
-      surRefuser={arbitre ? (i) => suggestions.refuser(suggestions.liste[i]) : undefined}
+      surAccepter={arbitre ? traiter(suggestions.accepter) : undefined}
+      surRefuser={arbitre ? traiter(suggestions.refuser) : undefined}
       surToutAccepter={arbitre ? suggestions.toutAccepter : undefined}
       surToutRefuser={arbitre ? suggestions.toutRefuser : undefined}
     />
@@ -835,6 +886,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     return (
       <PageEditionS
         alertes={alertes}
+        barreRecherche={barreRecherche}
         titre={titreAffiche}
         surTitre={peutRenommer ? renommer : undefined}
         libelles={{
@@ -898,6 +950,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   return (
     <Coquille
       zoneTexte={setZoneTexte}
+      barreRecherche={barreRecherche}
       connexion={connexion}
       gaucheOuvert={volets.gauche}
       droiteOuvert={volets.droite}
@@ -915,6 +968,14 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         <Bandeau
           voletGauche={boutonGauche(volets)}
           titre={titreAffiche}
+          propositionTitre={
+            titrePropose
+              ? {
+                  libelle: t('document.reprendreTitre', { titre: titrePropose }),
+                  surClic: () => enregistrerTitre(titrePropose),
+                }
+              : null
+          }
           favori={favori}
           renommer={
             peutRenommer

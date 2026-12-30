@@ -139,6 +139,7 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
       'Partager',
       'Exporter…',
       'Dupliquer',
+      'Rechercher et remplacer',
       '100\u202F%',
       '150\u202F%',
       '200\u202F%',
@@ -149,9 +150,10 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
   await p.getByRole('dialog', { name: 'Partage' }).getByLabel('Adresse de courriel').waitFor()
   await p.keyboard.press('Escape')
   await p.getByRole('dialog', { name: 'Partage' }).waitFor({ state: 'hidden' })
-  // Le titre, dans le bandeau, se renomme d'un appui.
+  // Le titre, dans le bandeau, se renomme d'un appui ; sans titre, le premier titre du texte est proposé (30/12/2026).
   // (fenêtre de saisie, comme en L et M, plutôt que la boîte du navigateur).
   await p.getByTitle('Renommer').click()
+  assert.equal(await p.getByRole('textbox', { name: 'Titre du document' }).inputValue(), 'Chapitre un')
   await p.getByRole('textbox', { name: 'Titre du document' }).fill('Mon livre')
   await p.getByRole('button', { name: 'Valider' }).click()
   await p.getByRole('banner').getByText('Mon livre').waitFor()
