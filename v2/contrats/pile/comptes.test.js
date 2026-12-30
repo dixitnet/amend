@@ -369,7 +369,18 @@ test('supprimer son compte (lots du 11/11/2026) : par le menu du compte, l’ape
   const nom = `Sacha ${randomUUID().slice(0, 6)}`
   const page = await ouvrirSur(nav, pile.url, nom, `t5-compte-${Date.now().toString(36)}`)
   await page.getByRole('button', { name: 'Compte' }).click()
-  await page.getByRole('menuitem', { name: 'Supprimer mon compte' }).click()
+  // Mon compte (30/12/2026) : le résumé du matin, reçu sauf refus ; le choix tient à la réouverture.
+  await page.getByRole('menuitem', { name: 'Mon compte' }).click()
+  const resume = page.getByRole('switch', { name: 'Recevoir le résumé du matin par courriel' })
+  await resume.waitFor()
+  assert.equal(await resume.isChecked(), true)
+  const note = page.waitForResponse((r) => r.url().endsWith('/api/moi/resume') && r.request().method() === 'PUT')
+  await resume.click()
+  assert.equal((await note).status(), 200)
+  await page.reload()
+  await resume.waitFor()
+  assert.equal(await resume.isChecked(), false)
+  await page.getByRole('button', { name: 'Supprimer mon compte' }).click()
   await page.getByRole('heading', { name: 'Supprimer mon compte' }).waitFor()
   // Le document qu'elle vient de créer, qu'elle porte seule, sera supprimé.
   await page.getByText('Supprimés définitivement', { exact: false }).waitFor()

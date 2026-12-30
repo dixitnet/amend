@@ -21,6 +21,7 @@ import { creerPolices } from './polices.js'
 import { creerImagesOrphelines } from './images-orphelines.js'
 import { REGLES_MODELES } from '../../design/livre.js'
 import { adresseSansSecret } from './adresse.js'
+import { creerResume } from './resume.js'
 import { clientCollaboration } from '../../adaptateurs/yhub/client.js'
 import { creerIA, MODELES, MODELE_PAR_DEFAUT } from '../../adaptateurs/ia/index.js'
 import {
@@ -648,6 +649,17 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
     json,
     lireCorps,
   })
+  const resume = creerResume({
+    CONF,
+    comptes,
+    commentaires: depotCommentaires,
+    courrier,
+    collaboration,
+    personneDe: identite.personneDe,
+    roleSur,
+    json,
+    lireCorps,
+  })
   const partage = creerComptes({
     CONF,
     administrateur,
@@ -697,6 +709,7 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
       if (await images(req, res, url)) return
       if (await polices(req, res, url)) return
       if (await imagesOrphelines(req, res, url)) return
+      if (await resume(req, res, url)) return
       if (await partage(req, res, url)) return
       if (Object.keys(routes).some((r) => r.endsWith(` ${url.pathname}`)))
         return json(res, 405, { code: 'methode-refusee' })
@@ -715,6 +728,8 @@ export function creerServeur(CONF = confDepuisEnv(), services = {}) {
   })
   /** Efface les documents restés plus de 30 jours dans la corbeille. */
   serveur.purgerCorbeille = partage.purger
+  /** Envoie le résumé du matin, si c'est l'heure. */
+  serveur.envoyerResume = resume.envoyer
   /** Reprend les modèles qui ont quitté le code (une fois ; sans effet ensuite). */
   serveur.reprendreModeles = partage.reprendreModeles
   return serveur
@@ -747,6 +762,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const purger = () => serveur.purgerCorbeille().catch((e) => console.error('[serveur] corbeille :', e))
   setTimeout(purger, 60_000).unref()
   setInterval(purger, 6 * 3600 * 1000).unref()
+  // Le résumé du matin : l'heure est vérifiée tous les quarts d'heure (le domaine décide).
+  const resumer = () => serveur.envoyerResume().catch((e) => console.error('[resume]', e.code ?? e.message))
+  setTimeout(resumer, 60_000).unref()
+  setInterval(resumer, 15 * 60_000).unref()
   // La mémoire du serveur, relevée pour le back-office.
   const mesurer = () =>
     services.comptes

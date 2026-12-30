@@ -1,8 +1,54 @@
-// La suppression du compte de la personne connectée.
+// Mon compte (30/12/2026) : le résumé du matin, et la suppression du compte de la personne connectée.
 import { useEffect, useState } from 'react'
-import { EcranMessage, EcranSuppressionCompte, montrerMessage } from '../../design/index.js'
+import { EcranMessage, EcranCompte, EcranSuppressionCompte, montrerMessage } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
 import { t, envoyerJson } from './commun.js'
+
+/** Mon compte : recevoir ou non le résumé du matin (Sylvain, 30/12/2026), et de là, supprimer son compte. */
+export function MonCompte() {
+  const [voulu, setVoulu] = useState(null)
+  const [erreur, setErreur] = useState(null)
+  useEffect(() => {
+    envoyerJson('GET', '/api/moi/resume')
+      .then((r) => setVoulu(r.voulu))
+      .catch((e) => setErreur(e.code || 'reseau'))
+  }, [])
+  if (voulu === null) return <EcranMessage texte={erreur ? messageErreur(t, erreur) : t('application.chargement')} />
+  return (
+    <EcranCompte
+      titre={t('compte.titre')}
+      resume={{
+        libelle: t('compte.resume'),
+        aide: t('compte.resumeAide'),
+        actif: voulu,
+        surChange: async (v) => {
+          setVoulu(v)
+          try {
+            await envoyerJson('PUT', '/api/moi/resume', { voulu: v })
+          } catch (e) {
+            setVoulu(!v)
+            montrerMessage(messageErreur(t, e.code || 'reseau'), { erreur: true })
+          }
+        },
+      }}
+      retour={{ libelle: t('compte.ouvrir'), surClic: () => (location.hash = '#') }}
+      suppression={{ libelle: t('compte.supprimer'), surClic: () => (location.hash = '#/compte/suppression') }}
+    />
+  )
+}
+
+/** Le lien « Ne plus le recevoir » du résumé : la page envoie le jeton, sans connexion, et dit que c'est fait. */
+export function ArretResume({ jeton }) {
+  const [texte, setTexte] = useState(t('application.chargement'))
+  useEffect(() => {
+    envoyerJson('POST', `/api/resume/arret/${encodeURIComponent(jeton)}`)
+      .then(() => setTexte(t('compte.resumeArrete')))
+      .catch((e) =>
+        setTexte(e.code === 'lien-invalide' ? t('compte.resumeLienInvalide') : messageErreur(t, e.code || 'reseau')),
+      )
+  }, [jeton])
+  return <EcranMessage texte={texte} />
+}
 
 /** Supprimer mon compte (lots du 11/11/2026, lot D ; règle de la v1) :
  * l'aperçu du serveur, groupé, puis la confirmation par l'adresse. */
