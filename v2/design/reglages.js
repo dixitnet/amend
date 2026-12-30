@@ -26,6 +26,8 @@ export const REGLAGES = {
       Tabs: { defaultProps: { variant: 'pills' } },
       // Les menus avec l'ombre `md` de Mantine (13/12/2026).
       Menu: { defaultProps: { shadow: 'md' } },
+      // Le titre d'une fenêtre plus fort que les étiquettes de ses champs (30/12/2026).
+      Modal: { styles: { title: { fontWeight: 600 } } },
       // Les champs « filled » de Mantine, sans bordure (13/12/2026).
       TextInput: { defaultProps: { variant: 'filled' } },
       Textarea: { defaultProps: { variant: 'filled' } },
@@ -84,20 +86,26 @@ export const REGLAGES = {
   // Le menu « Nouveau » : l'action principale de l'écran, bouton plein (variante par défaut de Mantine) sur
   // toute la largeur du volet (Sylvain, 13/12/2026).
   boutonNouveau: { fullWidth: true },
+  // Son menu, à la largeur du bouton (30/12/2026).
+  menuNouveau: { width: 'target' },
+  // Le pied d'une fenêtre : « Annuler », puis l'action, à droite, comme Docs ; un retrait (« Supprimer la note »), à
+  // gauche (30/12/2026).
+  fenetre: { pied: { justify: 'flex-end' }, retirer: { mr: 'auto' } },
+  // La page « Mon compte » : la marge de la page de connexion ; la suppression en rouge, discrète (30/12/2026).
+  compte: { page: { py: 'xl' }, suppression: { color: 'red', variant: 'light' } },
   // Son propre avatar dans le bandeau : ses initiales sur le gris de Mantine (13/12/2026).
   avatarCompte: { color: 'gray' },
   // La fenêtre de partage, au dessin de celle de Docs (Sylvain, 14/12/2026, « 1, 2, 3, 4 et 5 ok ») : titres de
-  // groupe en petit et en gris ; avatar aux initiales de Mantine (en gris pour une invitation, comme Docs) ; le nom,
+  // groupe en petit et en gris ; l'avatar à la couleur de la personne, celle du bandeau (30/12/2026 ; en gris pour une
+  // invitation, comme Docs) ; le nom,
   // l'adresse dessous en plus petit et en gris ; à droite, le rôle en bouton discret avec un chevron ; en pied,
   // « Copier le lien » et « OK » alignés à droite.
   partage: {
     titreGroupe: { size: 'sm', c: 'dimmed' },
-    avatar: { color: 'initials' },
     avatarInvitation: { color: 'gray' },
     nom: { size: 'sm' },
     adresse: { size: 'xs', c: 'dimmed' },
     boutonRole: { variant: 'subtle', color: 'gray' },
-    pied: { justify: 'flex-end' },
   },
   // Le bouton d'une action qui détruit (supprimer, retirer) : rouge, comme Docs.
   boutonDanger: { color: 'red' },
@@ -154,6 +162,9 @@ export const REGLAGES = {
   // Le rond d'une personne (présence, compte) prend sa couleur : celle de son
   // curseur, une couleur de Mantine donnée par l'application (Sylvain, 17/11/2026).
   couleurDePersonne: (couleur) => ({ color: couleur }),
+  // Le même rond en image, pour les commentaires de BlockNote (30/12/2026) : la nuance `filled` de sa couleur sur un
+  // fond de cette couleur à 15 %, les initiales en gras, au corps 10 pour un rond de 26 px (`sm`, celui de BlockNote).
+  avatarEnImage: { nuance: 7, fond: 0.15, corps: 10, graisse: 700 },
   // Les polices du back-office (13/11/2026) : le nom de la famille en gras ;
   // le bouton de suppression d'un fichier, petit.
   // La page des polices (15/11/2026) : un tableau, une famille par ligne ; ses fichiers
@@ -193,8 +204,8 @@ export const REGLAGES = {
   // Les cartes des suggestions : une carte de Mantine bordée par suggestion ;
   // Accepter en vert, Refuser en rouge, tous deux discrets (variante « light »),
   // petits (Sylvain, 12/11/2026, variante vert / rouge). Cartes resserrées
-  // (Sylvain, 12/11/2026 : « trop hautes ») : l'auteur et les boutons sur une
-  // ligne, le passage dessous, espacements `xs`.
+  // (Sylvain, 12/11/2026 : « trop hautes ») : espacements `xs` ; l'auteur, le
+  // passage, puis les boutons (30/12/2026).
   // La page de connexion (Sylvain, 21/11/2026, « 1, 2, 3, 4 ok ») : une colonne étroite, des marges en haut et
   // en bas, des titres plus petits au format S (sous le seuil `sm`, celui du format S).
   connexion: {
@@ -214,8 +225,6 @@ export const REGLAGES = {
     // La liste des cartes et le volet qui la porte : l'espacement `xs`, comme les autres volets.
     liste: { gap: 'xs' },
     pile: { gap: 'xs' },
-    // Le nom de l'auteur en entier : s'il est trop long pour la ligne, les boutons passent dessous (30/12/2026).
-    entete: { justify: 'space-between', gap: 'xs' },
     auteur: { size: 'sm' },
     // Le nom et sa pastille, à la couleur de l'auteur dans le texte (Sylvain, 19/11/2026).
     nom: { miw: 0 },
@@ -259,7 +268,10 @@ export const REGLAGES = {
   // Les pictos ajoutés aux boutons de BlockNote (exposant dans la palette,
   // table des matières dans le menu « / ») : à la taille des siens (16 px dans
   // la palette, 18 px dans le menu), au lieu des 24 px de Tabler.
+  // Ceux de l'interface à 20 px et d'un trait plus fin, au lieu des 24 px et du trait de 2 de Tabler, trop forts à côté
+  // d'un texte de 14 px (30/12/2026) ; 18 px dans les menus, les onglets et les boutons (css.coquille.pictos).
   pictos: {
+    interface: { size: 20, stroke: 1.75 },
     editeur: {
       exposant: 16,
       surligne: 16,

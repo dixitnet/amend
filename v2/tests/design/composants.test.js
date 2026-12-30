@@ -338,6 +338,8 @@ test('couleur d’auteur : stable, prise dans la palette de Mantine, ni grise ni
     // Réservées (Sylvain, 19/11/2026) : le jaune aux commentaires, le vert à Margo et Claude, avec ses voisins.
     assert.doesNotMatch(c, /-(yellow|green|lime|teal)-/)
   }
+  const image = decodeURIComponent(design.avatarEnImage('Carla <Petit>', design.couleurAuteur('x')))
+  assert.match(image, /^data:image\/svg\+xml.*>C&#60;<\/text>/, 'les initiales, échappées, dans une image')
   const teintes = new Set(Array.from({ length: 400 }, (_, i) => design.couleurAuteur(`personne-${i}`)))
   assert.equal(teintes.size, 8, 'huit teintes pour les personnes')
   assert.equal(design.COULEUR_AGENTS, 'var(--mantine-color-green-8)', 'le vert du picto pour Margo et Claude')
@@ -486,7 +488,12 @@ test('coquille d’un document : bandeau, volets, alerte et texte, dans chaque l
     assert.ok(
       html.indexOf(echapper(t('interface.horsLigne'))) < html.indexOf(echapper(t('interface.rechargerMaintenant'))),
     )
-    assert.match(html, />3</, 'le nombre de suggestions sur le bouton du volet droit')
+    assert.doesNotMatch(html, />3</, 'volet droit ouvert : pas de pastille sur son bouton, ses onglets la portent')
+    assert.match(
+      rendre(coquilleDocument(t, { droite: false })),
+      />3</,
+      'volet fermé : le nombre de suggestions sur le bouton du volet droit',
+    )
     assert.ok(html.includes(echapper(t('document.lectureSeule'))), `${l} : mention du mode`)
     assert.match(html, /data-connexion="connecte"/, 'l’état de la connexion, en attribut')
   }

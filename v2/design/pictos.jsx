@@ -1,6 +1,6 @@
 // Les pictos de l'interface (Tabler, ADR 0008), désignés par un nom de rôle :
 // la technique dit « lien », « historique »… et le design choisit le dessin.
-// Taille et trait de Tabler par défaut.
+// Taille et trait : réglage pictos.interface (18 px dans les menus, les onglets et les boutons : css.coquille.pictos).
 import {
   IconListTree,
   IconPencilCheck,
@@ -131,5 +131,5 @@ export function PictoDe({ role }) {
   // Les pictos qui s'ajoutent aux boutons de BlockNote (palette, menu « / »)
   // prennent leur taille, pour ne pas paraître plus gras (réglage pictos.editeur).
   const size = REGLAGES.pictos.editeur[role]
-  return Dessin ? <Dessin aria-hidden="true" {...(size ? { size } : null)} /> : null
+  return Dessin ? <Dessin aria-hidden="true" {...(size ? { size } : REGLAGES.pictos.interface)} /> : null
 }

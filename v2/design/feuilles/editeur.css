@@ -126,12 +126,18 @@ nav[data-amend-bloc='tableDesMatieres'] select {
 }
 
 /* réglage : css.editeur.notes */
+/* La couleur de l'interface est lue sur `.amend-texte`, dans le thème de l'application : l'éditeur a son propre thème,
+   où la couleur principale est le bleu de BlockNote (30/12/2026). L'appel n'écarte pas sa ligne. */
+.amend-texte {
+  --amend-appel-de-note: var(--mantine-primary-color-filled);
+}
 .bn-editor {
   counter-reset: amend-note;
 }
 .bn-editor [data-amend-note] {
   cursor: pointer;
-  color: var(--mantine-primary-color-filled);
+  line-height: 0;
+  color: var(--amend-appel-de-note, var(--mantine-primary-color-filled));
 }
 .bn-editor [data-amend-note]::after {
   counter-increment: amend-note;
@@ -166,6 +172,12 @@ nav[data-amend-bloc='tableDesMatieres'] select {
 }
 [data-mantine-color-scheme='dark'] .bn-container .bn-editor .bn-suggestion-mark--delete {
   text-decoration-color: var(--user-color-dark);
+}
+
+/* réglage : css.editeur.curseurs */
+/* Le nom porté par le curseur d'une autre personne : la police de l'interface, pas celle du texte (30/12/2026). */
+.bn-editor .bn-collaboration-cursor__label {
+  font-family: var(--mantine-font-family);
 }
 
 /* réglage : css.editeur.legendesImages */

@@ -31,7 +31,7 @@ export function MenuNouveau({ nouveau }) {
   // `keepMounted` : le champ de fichier d'« Importer » reste dans la page quand le menu se ferme, sans quoi
   // le choix du fichier ne remonterait pas (18/12/2026).
   return (
-    <Menu keepMounted>
+    <Menu keepMounted {...REGLAGES.menuNouveau}>
       <Menu.Target>
         <Button {...REGLAGES.boutonNouveau} leftSection={<PictoDe role="nouveau" />}>
           {nouveau.libelle}
@@ -191,7 +191,7 @@ export function FenetreChoix({
           allowDeselect={false}
           data-autofocus
         />
-        <Group>
+        <Group {...REGLAGES.fenetre.pied}>
           <Button {...REGLAGES.boutonSecondaire} onClick={surFermer}>
             {libelleAnnuler}
           </Button>

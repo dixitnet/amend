@@ -22,6 +22,11 @@
     position: absolute;
     inset: min(0px, calc((100% - 44px) / 2));
   }
+  /* Les boutons du volet des corrections aussi (30/12/2026 : 30 px). */
+  :is(.amend-suggestions-liste, .amend-suggestions-actions) :is(.mantine-Button-root, .mantine-ActionIcon-root) {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .amend-bandeau-titre > button,
   .amend-coquille-titre > button,
   .mantine-Menu-item,

@@ -59,7 +59,7 @@ export function EcranConnexion({ nomApplication, titre, explication, libelleNom,
 
 /**
  * Mon compte (30/12/2026) : un interrupteur pour le résumé du matin, et la suppression du compte, qui a son
- * écran. Mantine tel quel.
+ * écran.
  * @param {{ titre: string,
  *   resume: { libelle: string, aide: string, actif: boolean, surChange: (actif: boolean) => void },
  *   retour: { libelle: string, surClic: () => void },
@@ -67,7 +67,7 @@ export function EcranConnexion({ nomApplication, titre, explication, libelleNom,
  */
 export function EcranCompte({ titre, resume, retour, suppression }) {
   return (
-    <Container>
+    <Container className="amend-compte" {...REGLAGES.compte.page}>
       <Stack>
         <Title order={1}>{titre}</Title>
         <Switch
@@ -80,7 +80,7 @@ export function EcranCompte({ titre, resume, retour, suppression }) {
           <Button {...REGLAGES.boutonSecondaire} onClick={retour.surClic}>
             {retour.libelle}
           </Button>
-          <Button {...REGLAGES.boutonSecondaire} onClick={suppression.surClic}>
+          <Button {...REGLAGES.compte.suppression} onClick={suppression.surClic}>
             {suppression.libelle}
           </Button>
         </Group>
@@ -116,7 +116,7 @@ export function EcranSuppressionCompte({
     surConfirmer(String(new FormData(e.currentTarget).get('courriel') || '').trim())
   }
   return (
-    <Container>
+    <Container {...REGLAGES.compte.page}>
       <Stack>
         <Title order={1}>{titre}</Title>
         <Text>{explication}</Text>
