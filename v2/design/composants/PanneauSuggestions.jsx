@@ -56,8 +56,8 @@ export function PanneauSuggestions({
   const cles = lignes.map((l) => l.cle).join(' ')
   useEffect(() => {
     const action = aReprendre.current
-    if (!action || active === null || active === undefined) return
     aReprendre.current = null
+    if (!action || active === null || active === undefined) return
     const foyer = document.activeElement
     if (foyer && foyer !== document.body && !racine.current?.contains(foyer)) return
     racine.current?.querySelector(`[data-active] [data-amend-action="${action}"]`)?.focus({ preventScroll: true })

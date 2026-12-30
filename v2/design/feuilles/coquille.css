@@ -248,7 +248,7 @@
   }
 }
 
-/* réglage : css.coquille.recherche */
+/* réglage : css.coquille.barreRecherche */
 /* La barre « Rechercher et remplacer » (Sylvain, 30/12/2026) prend sa place entre le bandeau et le texte, qu'elle
    ne recouvre pas : le texte défile dans la hauteur qui reste. */
 @media (min-width: 48em) {
