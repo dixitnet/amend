@@ -9,21 +9,36 @@ const echapper = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 /**
- * @param {{ langue?: string, titre: string, intro: string, libelleLien: string, lien: string,
- *   copier: string, apres: string, marque: string }} o
+ * `lignes`, sous le message ; sans `copier`, l'adresse n'est pas recopiée ; `arret` : un lien discret à la fin de
+ * la note, pour ne plus recevoir ce courrier (le résumé du matin, 30/12/2026).
+ * @param {{ langue?: string, titre: string, intro: string, lignes?: string[], libelleLien: string,
+ *   lien: string, copier?: string, apres: string, arret?: { libelle: string, lien: string }, marque: string }} o
  * @returns {string}
  */
-export function htmlDuCourrier({ langue = 'fr', titre, intro, libelleLien, lien, copier, apres, marque }) {
+export function htmlDuCourrier({
+  langue = 'fr',
+  titre,
+  intro,
+  lignes = [],
+  libelleLien,
+  lien,
+  copier,
+  apres,
+  arret,
+  marque,
+}) {
+  const adresse = copier
+    ? `<p style="${C.copier}">${echapper(copier)}</p>\n<p style="${C.adresse}">${echapper(lien)}</p>\n`
+    : ''
+  const fin = arret ? ` <a href="${echapper(arret.lien)}" style="${C.arret}">${echapper(arret.libelle)}</a>` : ''
   return `<!doctype html>
 <html lang="${echapper(langue)}"><body style="${C.page}">
 <div style="${C.carte}">
 <p style="${C.titre}">${echapper(titre)}</p>
-<p style="${C.intro}">${echapper(intro)}</p>
+${[intro, ...lignes].map((l) => `<p style="${C.intro}">${echapper(l)}</p>`).join('\n')}
 <p style="${C.paragrapheBouton}"><a href="${echapper(lien)}" style="${C.bouton}">${echapper(libelleLien)}</a></p>
-<p style="${C.copier}">${echapper(copier)}</p>
-<p style="${C.adresse}">${echapper(lien)}</p>
-<hr style="${C.trait}">
-<p style="${C.apres}">${echapper(apres)}</p>
+${adresse}<hr style="${C.trait}">
+<p style="${C.apres}">${echapper(apres)}${fin}</p>
 </div>
 <p style="${C.marque}">${echapper(marque)}</p>
 </body></html>`

@@ -2,7 +2,7 @@
 // développement), faits de composants Mantine sans réglage. Ils n'appellent
 // rien : la connexion remonte par `surEntrer`. L'écran de connexion porte la
 // marque en grand (`nomApplication`, facultatif), comme l'accueil de Docs.
-import { Container, Stack, Title, Text, TextInput, Button, List, Alert, Group } from '@mantine/core'
+import { Container, Stack, Title, Text, TextInput, Button, List, Alert, Group, Switch } from '@mantine/core'
 import { Marque } from './Picto.jsx'
 import { REGLAGES } from '../reglages.js'
 
@@ -54,6 +54,38 @@ export function EcranConnexion({ nomApplication, titre, explication, libelleNom,
         </Stack>
       </form>
     </Stack>
+  )
+}
+
+/**
+ * Mon compte (30/12/2026) : un interrupteur pour le résumé du matin, et la suppression du compte, qui a son
+ * écran. Mantine tel quel.
+ * @param {{ titre: string,
+ *   resume: { libelle: string, aide: string, actif: boolean, surChange: (actif: boolean) => void },
+ *   retour: { libelle: string, surClic: () => void },
+ *   suppression: { libelle: string, surClic: () => void } }} p
+ */
+export function EcranCompte({ titre, resume, retour, suppression }) {
+  return (
+    <Container>
+      <Stack>
+        <Title order={1}>{titre}</Title>
+        <Switch
+          label={resume.libelle}
+          description={resume.aide}
+          checked={resume.actif}
+          onChange={(e) => resume.surChange(e.currentTarget.checked)}
+        />
+        <Group>
+          <Button {...REGLAGES.boutonSecondaire} onClick={retour.surClic}>
+            {retour.libelle}
+          </Button>
+          <Button {...REGLAGES.boutonDanger} onClick={suppression.surClic}>
+            {suppression.libelle}
+          </Button>
+        </Group>
+      </Stack>
+    </Container>
   )
 }
 

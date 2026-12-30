@@ -40,6 +40,8 @@ test('chaque message de chaque langue se formate (pseudo-langue comprise)', () =
     objet: 'image',
     code: 'test',
     auteur: 'Carla',
+    auteurs: 'Carla et Marc',
+    documents: 2,
     avant: 'loin',
     apres: 'à l’écart',
     formats: 'gras et lien',
@@ -170,6 +172,8 @@ test('la pseudo-langue allonge d’au moins 30 % et encadre chaque texte', () =>
       taille: 1,
       largeur: 1,
       hauteur: 1,
+      auteurs: 'x',
+      documents: 2,
       police: 'P',
       auteur: 'A',
       avant: 'b',
@@ -1014,6 +1018,23 @@ test('courrier : une carte, un bouton, un seul lien ; les textes et l’adresse 
   assert.match(html, /message » &amp; plus/)
   assert.match(html, /a=1&amp;b=&quot;2&quot;/)
   assert.doesNotMatch(html, /<b>/)
+})
+
+test('le résumé du matin : ses lignes, et le lien d’arrêt, discret, en plus du bouton', () => {
+  const html = htmlDuCourrier({
+    titre: 'Résumé',
+    intro: 'Depuis',
+    lignes: ['La <gare>', 'Le carnet'],
+    libelleLien: 'Ouvrir',
+    lien: 'https://amend.ink/',
+    apres: 'Note.',
+    arret: { libelle: 'Ne plus le recevoir', lien: 'https://amend.ink/api/resume/arret/x"y' },
+    marque: 'amend.ink',
+  })
+  assert.equal((html.match(/<a /g) || []).length, 2)
+  assert.match(html, /La &lt;gare&gt;/)
+  assert.match(html, /x&quot;y/)
+  assert.doesNotMatch(html, /undefined/)
 })
 
 test('back-office, personnes (02/12/2026) : une recherche étiquetée, une ligne par personne, sinon un état', () => {

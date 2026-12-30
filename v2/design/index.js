@@ -1,7 +1,13 @@
 // La couche design (couche 6) : ce que l'application peut afficher. Mantine
 // tel quel ; les seuls réglages permis sont ceux décidés (reglages.js).
 export { CadreDesign } from './Cadre.jsx'
-export { EcranMessage, EcranConnexion, CadreConnexion, EcranSuppressionCompte } from './composants/EcranSimple.jsx'
+export {
+  EcranMessage,
+  EcranConnexion,
+  CadreConnexion,
+  EcranCompte,
+  EcranSuppressionCompte,
+} from './composants/EcranSimple.jsx'
 export { PanneauSuggestions } from './composants/PanneauSuggestions.jsx'
 export { BarreRecherche } from './composants/BarreRecherche.jsx'
 export { PanneauNotes } from './composants/PanneauNotes.jsx'
