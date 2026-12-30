@@ -424,6 +424,22 @@ test('config : les pages légales (02/12/2026), seulement si leurs adresses sont
   assert.deepEqual([mentions, confidentialite], ['https://www.amend.ink/mentions-legales.html', null])
 })
 
+test('la politique de confidentialité est servie par l’application avec sa feuille ; ses autres liens mènent au site (30/12/2026)', async () => {
+  const page = await fetch(`${dev}/confidentialite.html`)
+  assert.equal(page.status, 200)
+  assert.match(page.headers.get('content-type'), /text\/html/)
+  assert.match(page.headers.get('content-security-policy'), /default-src 'none'.*style-src 'self'/)
+  assert.match(await page.text(), /<h1>Politique de confidentialité<\/h1>/)
+  const feuille = await fetch(`${dev}/site.css`)
+  assert.equal(feuille.status, 200)
+  assert.match(feuille.headers.get('content-type'), /text\/css/)
+  await feuille.text()
+  for (const chemin of ['/aide/', '/mentions-legales.html']) {
+    const r = await fetch(`${dev}${chemin}`, { redirect: 'manual' })
+    assert.deepEqual([r.status, r.headers.get('location')], [302, `https://www.amend.ink${chemin}`])
+  }
+})
+
 test('comptes d’essai : seulement avec la clé (assez longue), seulement en @essai.amend.invalid', async () => {
   const CLE = 'e'.repeat(40)
   const enLigne = await demarrer({ dev: false, jetonEssai: CLE })
