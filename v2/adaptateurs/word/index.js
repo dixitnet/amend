@@ -12,6 +12,7 @@
 // l'extension des notes) ; les notes de fin aussi. Les styles Titre,
 // Sous-titre et Légende deviennent les blocs du même nom.
 import mammoth from 'mammoth'
+import JSZip from 'jszip'
 
 // Les styles de paragraphe du Word qui ont leur bloc dans amend.ink (Sylvain, 19/12/2026) : Titre,
 // Sous-titre, Légende. Un Word enregistre ses styles intégrés sous leur nom anglais ; les noms français
@@ -43,6 +44,52 @@ export async function htmlDuWord(octets, { DOMParser: Analyseur = globalThis.DOM
     throw Object.assign(new Error('fichier Word illisible', { cause }), { code: 'import-illisible' })
   }
   return notesEnLigne(html, Analyseur)
+}
+
+const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+/** Ce qui sépare parfois deux morceaux d'une même modification (repères de Word, sans contenu). */
+const REPERES = new Set(['proofErr', 'bookmarkStart', 'bookmarkEnd', 'commentRangeStart', 'commentRangeEnd'])
+
+/** Les modifications d'un genre (`ins`, `del`) dans un XML de Word : deux morceaux voisins d'un même auteur en font une. */
+function modifications(xml, genre) {
+  const estElle = (n, auteur) =>
+    n?.localName === genre && n.namespaceURI === WORD && n.getAttributeNS(WORD, 'author') === auteur
+  return [...xml.getElementsByTagNameNS(WORD, genre)].filter((n) => {
+    // Une marque de paragraphe ajoutée ou retirée, une ligne de tableau : pas un passage du texte.
+    if (!n.getElementsByTagNameNS(WORD, 'r').length) return false
+    let avant = n.previousElementSibling
+    while (avant && REPERES.has(avant.localName)) avant = avant.previousElementSibling
+    return !estElle(avant, n.getAttributeNS(WORD, 'author'))
+  }).length
+}
+
+/**
+ * Ce que l'import d'un Word ne reprend pas (Sylvain, 30/12/2026), à dire avant : mammoth prend un ajout suivi comme
+ * accepté, une suppression suivie comme faite, et laisse les commentaires. Un fichier illisible ici n'arrête rien :
+ * la conversion dira ce qu'il en est.
+ * @param {ArrayBuffer} octets
+ * @param {{ DOMParser?: typeof DOMParser }} [o]
+ * @returns {Promise<{ ajouts: number, suppressions: number, commentaires: number }>}
+ */
+export async function suiviDuWord(octets, { DOMParser: Analyseur = globalThis.DOMParser } = {}) {
+  const total = { ajouts: 0, suppressions: 0, commentaires: 0 }
+  try {
+    const archive = await JSZip.loadAsync(octets)
+    const lire = async (nom) => {
+      const texte = await archive.file(`word/${nom}.xml`)?.async('string')
+      return texte ? new Analyseur().parseFromString(texte, 'application/xml') : null
+    }
+    for (const nom of ['document', 'footnotes', 'endnotes']) {
+      const xml = await lire(nom)
+      if (!xml) continue
+      total.ajouts += modifications(xml, 'ins')
+      total.suppressions += modifications(xml, 'del')
+    }
+    total.commentaires = (await lire('comments'))?.getElementsByTagNameNS(WORD, 'comment').length ?? 0
+  } catch {
+    // Rien à annoncer.
+  }
+  return total
 }
 
 /** Les notes de mammoth en appels de note ; les blocs à nous marqués ; ses ancres vides retirées. */

@@ -189,3 +189,30 @@ test('HTML relu : un texte sans son paragraphe, ou une marque inconnue, donne un
   assert.deepEqual(types('<p data-amend-bloc="inconnu">Gardé.</p>'), [['paragraph', 'Gardé.']])
   assert.deepEqual(types('<p data-amend-bloc="titre">Mon livre</p>'), [['titre', 'Mon livre']])
 })
+
+test('Word : le suivi et les commentaires que l’import ne reprend pas sont comptés', async () => {
+  const { suiviDuWord } = await import('../../adaptateurs/word/index.js')
+  const { default: JSZip } = await import('jszip')
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+  const ins = (qui, t) => `<w:ins w:author="${qui}"><w:r><w:t>${t}</w:t></w:r></w:ins>`
+  const del = (qui, t) => `<w:del w:author="${qui}"><w:r><w:delText>${t}</w:delText></w:r></w:del>`
+  const zip = new JSZip()
+  zip.file(
+    'word/document.xml',
+    `<w:document ${W}><w:body>` +
+      `<w:p>${ins('A', 'un ')}<w:proofErr/>${ins('A', 'mot')}${ins('B', 'autre')}${del('A', 'vieux')}</w:p>` +
+      `<w:p><w:pPr><w:rPr><w:ins w:author="A"/></w:rPr></w:pPr><w:r><w:t>Rien.</w:t></w:r></w:p>` +
+      `</w:body></w:document>`,
+  )
+  zip.file(
+    'word/footnotes.xml',
+    `<w:footnotes ${W}><w:footnote><w:p>${ins('A', 'note')}</w:p></w:footnote></w:footnotes>`,
+  )
+  zip.file('word/comments.xml', `<w:comments ${W}><w:comment w:id="0"/><w:comment w:id="1"/></w:comments>`)
+  const octets = await zip.generateAsync({ type: 'arraybuffer' })
+  assert.deepEqual(await suiviDuWord(octets), { ajouts: 3, suppressions: 1, commentaires: 2 })
+  const rien = { ajouts: 0, suppressions: 0, commentaires: 0 }
+  const essai = readFileSync(WORD)
+  assert.deepEqual(await suiviDuWord(essai.buffer.slice(essai.byteOffset, essai.byteOffset + essai.length)), rien)
+  assert.deepEqual(await suiviDuWord(new ArrayBuffer(8)), rien, 'un fichier illisible n’arrête rien')
+})

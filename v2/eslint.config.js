@@ -33,7 +33,8 @@ const FONDATIONS = {
   // Le SDK d'Anthropic : réservé à l'adaptateur IA (étape 8).
   ia: '@anthropic-ai/.*',
   // La conversion d'un Word (import, 18/12/2026) : réservée à l'adaptateur Word.
-  word: 'mammoth(/.*)?',
+  // (jszip, déjà embarqué par mammoth, y lit ce que mammoth écarte : le suivi et les commentaires.)
+  word: 'mammoth(/.*)?|jszip',
 }
 const COUCHES = ['domaine', 'adaptateurs', 'extensions', 'application', 'design', 'i18n']
 
