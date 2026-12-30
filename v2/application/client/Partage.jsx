@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { EcranMessage, PanneauPartage } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
-import { t, envoyerJson, nomDuRole, copierLienDuDocument } from './commun.js'
+import { t, envoyerJson, nomDuRole, copierLienDuDocument, couleurDe } from './commun.js'
 
 /** Le partage d'un document : accès, invitations, lien (pour qui invite). */
 export function Partage({ docId, surFermer }) {
@@ -63,6 +63,7 @@ export function Partage({ docId, surFermer }) {
           cle: a.personne,
           nom: a.nom || a.courriel,
           courriel: a.courriel,
+          couleur: couleurDe(a.personne),
           role: a.role,
           roles: options([...new Set([...donnees.rolesDonnables, a.role])]),
         }))}

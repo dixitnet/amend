@@ -322,3 +322,70 @@ test('le texte, d’après « Épure » (25/11/2026), seul modèle depuis le 13/
   )
   await s.context().close()
 })
+
+test('ajustements du 30/12/2026 : rien ne se chevauche dans le bandeau, onglets entiers, compteur sous le texte, appel de note', async () => {
+  const doc = docTest('ajustements')
+  const p = await ouvrir('Paule Martin', doc)
+  await p.click('.bn-editor')
+  await p.keyboard.type('# Une longue traversée du port')
+  await p.keyboard.press('Enter')
+  await p.keyboard.type('Le texte.')
+  await attendre(500)
+  const autres = [await ouvrir('Carla Petit', doc), await ouvrir('Ines Colin', doc), await ouvrir('Tom Costa', doc)]
+  await p.getByRole('button', { name: 'Aller au curseur de Tom Costa' }).waitFor()
+  const bandeau = () =>
+    p.evaluate(() => {
+      const boites = [...document.querySelector('.amend-coquille-bandeau').children]
+        .map((e) => [e.className, e.getBoundingClientRect()])
+        .filter(([, r]) => r.width > 1)
+      const ronds = [...document.querySelectorAll('.amend-coquille-presence .mantine-Avatar-root')].map((e) => [
+        'rond',
+        e.getBoundingClientRect(),
+      ])
+      const presence = document.querySelector('.amend-coquille-presence')
+      const autres = boites.filter(([c]) => !presence.className.includes(c))
+      return ronds.flatMap(([, a]) =>
+        autres.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1).map(([c]) => c),
+      )
+    })
+  const droite = p.locator(DROITE)
+  const ouvrirDroite = async () => {
+    if (await inactif(p, DROITE))
+      await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
+    await attendre(400)
+  }
+  await ouvrirDroite()
+  for (const width of [1440, 1180, 1024, 820]) {
+    await p.setViewportSize({ width, height: 850 })
+    await attendre(400)
+    assert.ok((await p.locator('.amend-coquille-presence .mantine-Avatar-root').count()) >= 1)
+    assert.deepEqual(await bandeau(), [], `les ronds ne couvrent rien à ${width} px`)
+  }
+  await p.setViewportSize({ width: 1440, height: 900 })
+  // Une note : quatre onglets dans le volet, son appel à la couleur de l'interface.
+  await p.locator('.bn-inline-content', { hasText: 'Le texte.' }).click()
+  await p.keyboard.press('End')
+  await p.keyboard.type(' /note')
+  await p.waitForSelector('.bn-suggestion-menu-item')
+  await p.keyboard.press('Enter')
+  await p.getByRole('dialog').getByRole('textbox').fill('Une note.')
+  await p.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
+  const appel = p.locator('.bn-editor [data-amend-note]')
+  await appel.waitFor()
+  await ouvrirDroite()
+  assert.equal(await appel.evaluate((e) => getComputedStyle(e).color), 'rgb(201, 56, 31)')
+  await droite.getByRole('tab', { name: 'Notes' }).waitFor()
+  for (const nom of ['Corrections', 'Commentaires', 'Margo (IA)', 'Notes']) {
+    await droite.getByRole('tab', { name: nom }).click()
+    const [vu, entier] = await droite
+      .locator('[data-active] .mantine-Tabs-tabLabel')
+      .evaluate((e) => [e.clientWidth, e.scrollWidth])
+    assert.ok(entier <= vu, `« ${nom} » en entier (${entier} px pour ${vu})`)
+  }
+  const [bas, haut] = await p.evaluate(() => [
+    document.querySelector('.amend-coquille-defilement').getBoundingClientRect().bottom,
+    document.querySelector('.amend-coquille-compteur').getBoundingClientRect().top,
+  ])
+  assert.ok(bas <= haut + 1, `le compteur sous le texte (${bas}, ${haut})`)
+  for (const x of [p, ...autres]) await x.context().close()
+})
