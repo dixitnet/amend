@@ -427,8 +427,20 @@ test('format S : la barre basse s’efface quand on descend, revient quand on re
   await p.mouse.move(200, 400)
   await p.mouse.wheel(0, 600)
   await p.locator('.amend-barre-basse[data-effacee]').waitFor({ state: 'attached' })
+  // La descente finie d'abord : sous WebKit, deux molettes rapprochées se fondent en un seul défilement.
+  const position = () => main.evaluate((m) => m.scrollTop)
+  const immobile = async () => {
+    for (let avant = -1, y = await position(); y !== avant; y = await position()) {
+      avant = y
+      await attendre(300)
+    }
+    return position()
+  }
+  const bas = await immobile()
   await p.mouse.wheel(0, -100)
-  await p.locator('.amend-barre-basse:not([data-effacee])').waitFor()
+  const remonte = await immobile()
+  assert.ok(remonte < bas, `le texte est remonté (de ${bas} à ${remonte} px)`)
+  await p.locator('.amend-barre-basse:not([data-effacee])').waitFor({ timeout: 5000 })
   await attendre(600) // la position se note au repos
   const enHaut = () =>
     p.evaluate(() => {
