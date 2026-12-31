@@ -46,9 +46,16 @@ test('règle 1 révisée : les extensions importent ce qu’exigent les points d
     'extensions/x.js',
     "import { inputRules } from '@handlewithcare/prosemirror-inputrules'\nexport const x = inputRules",
   )
+  // Les décorations (31/12/2026).
+  await accepte('extensions/x.js', "import { Decoration } from 'prosemirror-view'\nexport const x = Decoration")
   await refuse(
     'extensions/x.js',
-    "import { EditorView } from 'prosemirror-view'\nexport const x = EditorView",
+    "import { undo } from 'prosemirror-history'\nexport const x = undo",
+    /fondation importée/,
+  )
+  await refuse(
+    'adaptateurs/blocknote/x.js',
+    "import { Decoration } from 'prosemirror-view'\nexport const x = Decoration",
     /fondation importée/,
   )
   await refuse(
@@ -188,7 +195,7 @@ test('import dynamique : chaque couche se voit refuser ce que import … from lu
   await refuse('application/serveur/x.js', dyn('@y/hub'), /fondation importée/)
   await refuse('application/client/x.js', dyn('@blocknote/core'), /fondation importée/)
   await refuse('extensions/x/index.js', dyn('@y/y'), /fondation importée/)
-  await refuse('extensions/x/index.js', dyn('prosemirror-view'), /fondation importée/)
+  await refuse('extensions/x/index.js', dyn('prosemirror-history'), /fondation importée/)
   await refuse('design/x.js', dyn('@blocknote/core'), /fondation importée/)
   await refuse('i18n/x.js', dyn('@mantine/core'), /fondation importée/)
   await refuse('adaptateurs/yjs/x.js', dyn('@blocknote/core'), /fondation importée/)

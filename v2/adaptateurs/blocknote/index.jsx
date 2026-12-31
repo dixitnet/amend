@@ -87,6 +87,7 @@ import { extensionTypographie } from '../../extensions/typographie/index.js'
 import { extensionLimitesDuSuivi } from '../../extensions/limites-du-suivi/index.js'
 import { extensionGardeSuggestions, changeUneSuggestion } from '../../extensions/garde-suggestions/index.js'
 import { extensionRecherche } from '../../extensions/recherche/index.js'
+import { extensionDecisionVisible } from '../../extensions/decision-visible/index.js'
 import { extensionSelectionGardee } from '../../extensions/selection-gardee/index.js'
 import { extensionSurligne, STYLE_SURLIGNE } from '../../extensions/surligne/index.js'
 
@@ -619,6 +620,8 @@ export function EditeurCollaboratif({
           refuse: (tr) => modeMaintenant.current === 'editer' && avecSuggestions && changeUneSuggestion(tr),
           propose: () => modeMaintenant.current === 'corriger',
         }),
+        // Format S : la décision qui attend se voit dans le texte (31/12/2026).
+        extensionDecisionVisible(),
         ...(magasin ? [CommentsExtension({ threadStore: magasin, resolveUsers: nomsDe })] : []),
         extensionHistorique(contexte, peutRestaurer, dictionnaire(langue).versioning.before_restore),
       ],
@@ -716,6 +719,11 @@ export function EditeurCollaboratif({
       accepter: surLaFraiche((s) => ext.applySuggestion(s.plage.debut, s.plage.fin)),
       refuser: surLaFraiche((s) => ext.revertSuggestion(s.plage.debut, s.plage.fin)),
       montrer: surLaFraiche((s) => montrerPosition(editeur, s.debut)),
+      // Le résultat d'une décision qui attend, dans le texte seulement ; sans argument, plus rien.
+      apercu: (geste, s) => {
+        const f = s && retrouverSuggestion(listeDesSuggestions(editeur, auteurs), s, donnee.indexOf(s))
+        editeur.getExtension('decisionVisible').montrer(f ? { geste, debut: f.plage.debut, fin: f.plage.fin } : null)
+      },
       toutAccepter: () => ext.applyAllSuggestions(),
       toutRefuser: () => ext.revertAllSuggestions(),
       // Une suggestion d'une liste d'avant, dans celle du moment (`null` : traitée entre-temps).

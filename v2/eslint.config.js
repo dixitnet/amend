@@ -16,14 +16,15 @@ const FONDATIONS = {
   yhub: '@y/hub(/.*)?',
   // Les sous-chemins aussi (`yjs/dist/…`) : le paquet, ou le paquet suivi d'une barre.
   yjs13: '(yjs|y-prosemirror|y-protocols|y-websocket)(/.*)?',
-  prosemirror: '(?!(?:prosemirror-state|prosemirror-model|prosemirror-transform)$)prosemirror-.*|@tiptap/.*',
+  prosemirror:
+    '(?!(?:prosemirror-state|prosemirror-model|prosemirror-transform|prosemirror-view)$)prosemirror-.*|@tiptap/.*',
   // Ce qu'exige la pose d'une ancre de commentaire par le serveur (règle 1,
   // seconde révision, 09/11/2026) : permis à la partie serveur de
   // l'adaptateur BlockNote seulement.
   transformation: 'prosemirror-transform',
   // Ce qu'exigent les points d'extension publics de BlockNote (règle 1
-  // révisée le 08/11/2026) : permis aux seules extensions.
-  pointsExtension: 'prosemirror-state|prosemirror-model|@handlewithcare/prosemirror-inputrules',
+  // révisée le 08/11/2026, puis le 31/12/2026 pour les décorations, `prosemirror-view`) : permis aux seules extensions.
+  pointsExtension: 'prosemirror-state|prosemirror-model|prosemirror-view|@handlewithcare/prosemirror-inputrules',
   mantine: '@mantine/.*',
   // Les pictos de l'interface (ADR 0008) : réservés au design.
   tabler: '@tabler/.*',
