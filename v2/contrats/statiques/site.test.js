@@ -28,11 +28,11 @@ test('site : l’aide commitée est celle du catalogue', () => {
 test('site : les pages légales commitées sont celles du catalogue, aux adresses où l’application renvoie (21/12/2026)', () => {
   assert.equal(net(commis('mentions-legales.html')), net(pageLegale('mentions', 'fr')))
   assert.equal(net(commis('confidentialite.html')), net(pageLegale('confidentialite', 'fr')))
-  // L'application renvoie à ces deux adresses de www (application/serveur/index.js, CONF) : le site
-  // qui le remplacera à la bascule doit les servir.
+  // L'application renvoie aux mentions de www, que le site doit servir à la bascule, et sert elle-même la
+  // politique de confidentialité (application/serveur/index.js, CONF et PAGES_DU_SITE ; 30/12/2026).
   const serveur = readFileSync(new URL('../../application/serveur/index.js', import.meta.url), 'utf8')
   assert.match(serveur, /'https:\/\/www\.amend\.ink\/mentions-legales\.html'/)
-  assert.match(serveur, /'https:\/\/www\.amend\.ink\/confidentialite\.html'/)
+  assert.match(serveur, /'https:\/\/app\.amend\.ink\/confidentialite\.html'/)
   for (const html of [accueil('fr'), aide('fr'), pageLegale('mentions', 'fr'), pageLegale('confidentialite', 'fr')]) {
     assert.match(html, /<a href="\/mentions-legales\.html">/, 'chaque pied renvoie aux mentions')
     assert.match(html, /<a href="\/confidentialite\.html">/, 'et à la confidentialité')

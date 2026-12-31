@@ -8,6 +8,7 @@ import {
   APRES_EXPOSANT,
   boutonsGardes,
   boutonsGardesEnSuggestion,
+  partagerLesStyles,
 } from '../../adaptateurs/blocknote/palette.js'
 import { schemaLivre } from '../../adaptateurs/blocknote/schema.js'
 
@@ -73,4 +74,24 @@ test('format S : la barre garde le choix du style, comme les autres formats ; en
   const sugg = cles(boutonsGardesEnSuggestion(getFormattingToolbarItems()))
   for (const cle of ['blockTypeSelect', 'boldStyleButton', 'createLinkButton']) assert.ok(!sugg.includes(cle), cle)
   assert.ok(sugg.includes('addCommentButton'))
+})
+
+test('« Aa » : cinq styles d’abord, sous un nom court ; les autres ensuite, rien ne se perd (31/12/2026)', () => {
+  const types = [
+    { name: 'Paragraphe', type: 'paragraph' },
+    { name: 'Titre 1', type: 'heading', props: { level: 1, isToggleable: false } },
+    { name: 'Titre 3', type: 'heading', props: { level: 3, isToggleable: false } },
+    { name: 'Titre 1 dépliable', type: 'heading', props: { level: 1, isToggleable: true } },
+    { name: 'Citation', type: 'quote' },
+    { name: 'Liste à puces', type: 'bulletListItem' },
+  ]
+  const { premiers, autres } = partagerLesStyles(types, { texte: 'Texte', liste: 'Liste' })
+  assert.deepEqual(
+    premiers.map((p) => p.nom),
+    ['Texte', 'Titre 1', 'Citation', 'Liste'],
+  )
+  assert.deepEqual(
+    autres.map((a) => a.nom),
+    ['Titre 3', 'Titre 1 dépliable'],
+  )
 })

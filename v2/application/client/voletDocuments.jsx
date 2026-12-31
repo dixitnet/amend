@@ -666,21 +666,22 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
       { cle: 'equipe', libelle: t('documents.nouvelleEquipe'), picto: 'equipe', surClic: creerEquipe },
     ],
   }
+  const champDeRecherche = { libelle: t('documents.rechercher'), valeur: recherche, surChange: setRecherche }
+  const vide = donnees
+    ? recherche.trim()
+      ? t('documents.rienTrouve')
+      : t('documents.aucun')
+    : erreur
+      ? messageErreur(t, erreur)
+      : t('application.chargement')
+  const libelleActions = (nom) => t('documents.actionsDe', { nom })
   const liste = (avecNouveau) => (
     <VoletDocuments
-      recherche={{ libelle: t('documents.rechercher'), valeur: recherche, surChange: setRecherche }}
+      recherche={champDeRecherche}
       nouveau={avecNouveau ? nouveau : null}
       entrees={entrees}
-      vide={
-        donnees
-          ? recherche.trim()
-            ? t('documents.rienTrouve')
-            : t('documents.aucun')
-          : erreur
-            ? messageErreur(t, erreur)
-            : t('application.chargement')
-      }
-      libelleActions={(nom) => t('documents.actionsDe', { nom })}
+      vide={vide}
+      libelleActions={libelleActions}
     />
   )
   // Les fenêtres vivent hors de la liste : un onglet ou un tiroir fermé ne les emporte pas.
@@ -746,6 +747,12 @@ export function useVoletDocuments(docId, { actif = true, essayerModele = null } 
       </>
     ),
     liste: liste(false),
+    // De quoi composer l'accueil du format S (31/12/2026).
+    recherche: champDeRecherche,
+    entrees,
+    vide,
+    libelleActions,
+    creerNote,
     nouveau,
     fenetres,
     donnees,

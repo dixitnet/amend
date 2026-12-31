@@ -18,7 +18,10 @@ import {
   montrerMessage,
   useFormat,
   PageEditionS,
+  PlanDuDocument,
+  CorrectionSeule,
   useFormatS,
+  useAppliInstallee,
 } from '../../design/index.js'
 import { REGLAGES } from '../../design/reglages.js'
 import { messageErreur } from '../../i18n/index.js'
@@ -52,6 +55,8 @@ import { useRecherche } from './useRecherche.jsx'
 import { exporterDocument, modeleComplet } from './exports.js'
 import { Partage } from './Partage.jsx'
 import { noterDernier, useVoletDocuments } from './voletDocuments.jsx'
+import { useDecisions } from './decisions.js'
+import { useLecture } from './lecture.js'
 import { annoncer, retirer, garder, useAlertes } from './ligneAlertes.js'
 import { equipeDesModelesOuverts } from './Modeles.jsx'
 import {
@@ -120,6 +125,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   )
   const { etroit, tactile } = useFormat()
   const formatS = useFormatS()
+  const appli = useAppliInstallee()
   // Le mode du moment : celui choisi s'il est permis (les droits peuvent
   // changer en cours de route), sinon celui de l'ouverture.
   const mode = modesPermis.includes(modeChoisi) ? modeChoisi : modesPermis[0]
@@ -137,6 +143,10 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [nombreFils, setNombreFils] = useState(0)
   const nombreSuggestions = suggestions?.nombre ?? 0
   const [suggestionActive, setSuggestionActive] = useState(null)
+  // Format S : une correction à la fois, sa décision annulable quelques secondes ; `rang`, celle de la feuille, et
+  // `vue`, qui change à chaque fois que le texte doit aller au passage (31/12/2026).
+  const decisions = useDecisions(suggestions, REGLAGES.messages.annulation)
+  const [feuilleCorrections, setFeuilleCorrections] = useState({ rang: 0, vue: 0 })
   // La note de bas de page ouverte (lue, écrite ou nouvelle), et sa fenêtre.
   const [note, setNote] = useState(null)
   // Les notes du document, pour l'onglet « Notes » du volet droit (Sylvain, 06/12/2026) : l'onglet n'est là
@@ -167,13 +177,19 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [filtreFils, setFiltreFils] = useState('open')
   const [plan, setPlan] = useState({ titres: [], courant: null, allerA: () => {} })
   const [titre, setTitre] = useState(droits.titre ?? null)
+  // Format S : l'outil ouvert dans la feuille du bas (`plan`, `modifications`, `commentaires`, `margo`, `notes`).
   const [volet, setVolet] = useState(null)
   const [enModification, setEnModification] = useState(false)
-  // « Terminer » ou le clavier fermé finit la modification, sans changer de mode (13/11/2026).
-  const surModification = useCallback((enCours) => setEnModification(enCours), [])
+  // « Terminer » ou le clavier fermé finit la modification, sans changer de mode (13/11/2026) ; commencer à écrire
+  // ferme la feuille du format S, dont la place va au texte.
+  const surModification = useCallback((enCours) => {
+    setEnModification(enCours)
+    if (enCours) setVolet(null)
+  }, [])
   // Format S : la place que le bandeau fait à la barre de mise en forme pendant qu'on écrit ; l'éditeur l'y pose.
   const [emplacementBarre, setEmplacementBarre] = useState(null)
   const controle = useRef(null)
+  const surLecture = useLecture({ docId, controle, actif: formatS })
   const [noms, setNoms] = useState({})
   // Margo (étape 8) : l'onglet du volet droit et le bouton « Corriger ».
   const peutMargo = caps.includes('utiliserMargo')
@@ -365,7 +381,13 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     corriger: [t('document.modeCorriger'), t('document.passerCorriger')],
     lire: [t('document.modeLire'), t('document.passerLire')],
   }
-  // Dans les menus (formats M et S) : passer à l'un des autres modes permis.
+  const choisirMode = (m) => {
+    // En Lire, plus de corrections à arbitrer : celle qui attend est appliquée avant.
+    decisions.appliquer()
+    setVolet(null)
+    setModeChoisi(m)
+  }
+  // Dans le menu « … » du format M : passer à l'un des autres modes permis.
   const autresModes = (champ) =>
     modesPermis.length > 1
       ? modesPermis
@@ -374,7 +396,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             cle: `mode-${m}`,
             libelle: MODES[m][1],
             [champ]: 'modifications',
-            surClic: () => setModeChoisi(m),
+            surClic: () => choisirMode(m),
           }))
       : []
   // « Copier le lien », le même dans tous les formats (audit du 10/11/2026) :
@@ -447,9 +469,22 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const montrerCorrection = (i) => {
     setSuggestionActive(i)
     suggestions.montrer(suggestions.liste[i])
-    // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie le passage.
-    if (formatS) setVolet(null)
   }
+  // Une correction, telle que les volets la montrent.
+  const carteDe = (s) => ({
+    cle: `${s.debut}-${s.type}`,
+    texte: ligne(s),
+    auteur: noms[s.auteur] ?? t('suggestions.auteurInconnu'),
+    couleur: s.auteur ? couleurDe(s.auteur) : null,
+    // Une mise en forme n'a ni texte supprimé ni texte ajouté : la carte dit ce qui change.
+    passage:
+      s.type === 'format'
+        ? null
+        : {
+            avant: s.type === 'ajout' ? '' : s.avant.trim(),
+            apres: s.type === 'suppression' ? '' : s.apres.trim(),
+          },
+  })
   const modifications = suggestions ? (
     <PanneauSuggestions
       titre={t('suggestions.titre', { n: suggestions.liste.length })}
@@ -461,20 +496,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
             : { texte: t('interface.modificationsCorrecteur') }
       }
       actionsGlobales={invisibles}
-      lignes={suggestions.liste.map((s) => ({
-        cle: `${s.debut}-${s.type}`,
-        texte: ligne(s),
-        auteur: noms[s.auteur] ?? t('suggestions.auteurInconnu'),
-        couleur: s.auteur ? couleurDe(s.auteur) : null,
-        // Une mise en forme n'a ni texte supprimé ni texte ajouté : la carte dit ce qui change.
-        passage:
-          s.type === 'format'
-            ? null
-            : {
-                avant: s.type === 'ajout' ? '' : s.avant.trim(),
-                apres: s.type === 'suppression' ? '' : s.apres.trim(),
-              },
-      }))}
+      lignes={suggestions.liste.map(carteDe)}
       active={suggestionActive}
       surMontrer={montrerCorrection}
       parcours={
@@ -513,8 +535,9 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // onglet « Commentaires » (plus de bulle ; Sylvain, 12/11/2026).
   const ouvrirRelecture = (onglet) => {
     setOngletRelecture(onglet)
-    if (formatS) setVolet('droite')
-    else volets.ouvrirDroite()
+    if (!formatS) return volets.ouvrirDroite()
+    // Au format S, pendant qu'on écrit, toucher une correction ou un passage commenté y met le curseur, rien d'autre.
+    if (!enModification) setVolet(onglet)
   }
   const ouvrirCommentaires = () => ouvrirRelecture('commentaires')
   // Un clic sur un appel de note : le volet s'ouvre sur « Notes », sa carte est choisie ; une note nouvelle
@@ -551,8 +574,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         surMontrer={(i) => {
           setNoteActive(i)
           notes.allerA(i)
-          // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie l'appel.
-          if (formatS) setVolet(null)
         }}
         surEnregistrer={(i, texte, lue) => {
           // La note a changé entre-temps (une autre personne) : rien n'est écrit, on le dit ; le texte tapé reste
@@ -563,12 +584,35 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         }}
       />
     )
-  }, [notes, noteActive, formatS])
+  }, [notes, noteActive])
   // Un clic dans le texte sur une correction : le volet s'ouvre sur « Corrections », sa carte est choisie
   // (la liste défile jusqu'à elle), comme pour un passage commenté (Sylvain, 22/11/2026).
   const ouvrirCorrection = (indice) => {
     setSuggestionActive(indice)
+    // Celle dont la décision attend n'est plus dans la feuille, qui propose de l'annuler : on n'en bouge pas.
+    const rang = decisions.liste.indexOf(suggestions.liste[indice])
+    if (formatS && rang >= 0) allerALaCorrection(rang)
     ouvrirRelecture('modifications')
+  }
+  // Format S : la correction du rang donné dans la feuille, et le texte à son passage.
+  const allerALaCorrection = (rang) => setFeuilleCorrections(({ vue }) => ({ rang: Math.max(rang, 0), vue: vue + 1 }))
+  const rangS = Math.min(feuilleCorrections.rang, decisions.liste.length - 1)
+  const correctionS = decisions.liste[rangS] ?? null
+  useEffect(() => {
+    if (formatS && volet === 'modifications' && correctionS) suggestions.montrer(correctionS)
+  }, [volet, feuilleCorrections.vue])
+  // La feuille des corrections fermée, plus d'« Annuler » à l'écran : la décision qui attend est appliquée.
+  useEffect(() => {
+    if (volet !== 'modifications') decisions.appliquer()
+  }, [volet])
+  const decider = (geste) => () => {
+    decisions.decider(geste, correctionS)
+    allerALaCorrection(rangS)
+  }
+  // « Tout accepter » et « Tout refuser » ne reviennent pas sur la décision qui attend.
+  const toutTraiter = (geste) => () => {
+    decisions.appliquer()
+    geste()
   }
   // Le geste de « Corriger » change à chaque rendu ; le bouton, lui, reste le
   // même (la palette de l'éditeur ne se reconstruit pas).
@@ -630,10 +674,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     () => (peutMargo ? { libelle: t('margo.corriger'), surClic: (choisie) => surCorriger.current(choisie) } : null),
     [peutMargo],
   )
-  const allerAuBloc = (id) => {
-    if (formatS) setVolet(null)
-    controle.current?.allerAuBloc(id)
-  }
+  const allerAuBloc = (id) => controle.current?.allerAuBloc(id)
   const envoyerMargo = () => {
     const demande = demandeMargo.trim()
     if (!demande) return
@@ -671,7 +712,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           : null
       }
       // Le volet montre Margo : la fin de l'échange vient à l'écran.
-      visible={ongletRelecture === 'margo' && (formatS ? volet === 'droite' : volets.droite)}
+      visible={formatS ? volet === 'margo' : ongletRelecture === 'margo' && volets.droite}
     />
   ) : null
   const listeFils = commentaires ? (
@@ -720,8 +761,6 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           nomsDe={nomsPourLEditeur}
           commentaires={commentaires}
           surSuggestions={avecSuggestions ? setSuggestions : undefined}
-          // Au format S, un clic sur une carte de commentaire mène au passage : le tiroir se ferme pour qu'on le voie (Sylvain, 15/11/2026).
-          surCarteDeFil={formatS ? () => setVolet(null) : undefined}
           surNombreFils={commentaires ? setNombreFils : undefined}
           surFilChoisi={ouvrirCommentaires}
           surSuggestionChoisie={ouvrirCorrection}
@@ -753,6 +792,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
           lectureAuDepart={formatS || tactile}
           barreDansLaPage={formatS}
           emplacementBarre={formatS ? emplacementBarre : null}
+          panneauAuClavier={appli}
+          positionDeLecture={formatS ? surLecture : undefined}
           controle={controle}
           surModification={surModification}
           surPlan={setPlan}
@@ -840,21 +881,18 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       },
     })),
   }
+  const titresDuPlan = plan.titres.map((x) => ({
+    cle: x.id,
+    niveau: x.niveau,
+    libelle: x.texte,
+    actif: x.id === plan.courant,
+  }))
   const voletGauche = (
     <VoletPlanDocuments
       ongletInitial={ongletInitial}
       onglets={{ plan: t('telephone.plan'), documents: t('telephone.documents') }}
-      plan={plan.titres.map((x) => ({
-        cle: x.id,
-        niveau: x.niveau,
-        libelle: x.texte,
-        actif: x.id === plan.courant,
-      }))}
-      // Au format S, le tiroir recouvre le texte : il se ferme pour qu'on voie le titre choisi.
-      surTitre={(cle) => {
-        if (formatS) setVolet(null)
-        plan.allerA(cle)
-      }}
+      plan={titresDuPlan}
+      surTitre={plan.allerA}
       videPlan={t('telephone.planVide')}
       documents={voletDocs.liste}
       nouveau={voletDocs.nouveau}
@@ -880,51 +918,204 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     />
   ) : null
 
-  // Format S (téléphone) : la maquette validée (docs/v2-format-S.md), avec le bandeau, le menu « … » et les
-  // volets de L (Sylvain, 17/12/2026, étape 1). Comme Docs sur téléphone, pas d'historique dans le menu.
-  if (formatS)
+  // Format S (téléphone), refait le 31/12/2026 (Sylvain, « 1 a 8 », docs/v2-revues/2026-12-30-format-S-appli-claude-mistral.md).
+  // Comme Docs sur téléphone, pas d'historique dans le menu.
+  if (formatS) {
+    const outils = [
+      { cle: 'plan', libelle: t('telephone.plan'), picto: 'plan' },
+      ...(relecture
+        ? [
+            {
+              cle: 'modifications',
+              libelle: t('telephone.modifications'),
+              picto: 'modifications',
+              nombre: nombreSuggestions,
+            },
+            ...(listeFils
+              ? [
+                  {
+                    cle: 'commentaires',
+                    libelle: t('commentaires.titre'),
+                    picto: 'commentaires',
+                    nombre: nombreFils,
+                  },
+                ]
+              : []),
+            ...(peutMargo
+              ? [{ cle: 'margo', libelle: t('interface.margo'), picto: 'margo', occupe: Boolean(margo.enCours) }]
+              : []),
+          ]
+        : []),
+    ]
+    const n = decisions.liste.length
+    const contenus = {
+      plan: () => (
+        <PlanDuDocument
+          plan={titresDuPlan}
+          vide={t('telephone.planVide')}
+          // On y va : la feuille a fini son office.
+          surTitre={(cle) => {
+            setVolet(null)
+            plan.allerA(cle)
+          }}
+        />
+      ),
+      modifications: () => (
+        <CorrectionSeule
+          correction={correctionS ? carteDe(correctionS) : null}
+          vide={t('suggestions.titre', { n: 0 })}
+          invitation={
+            invisibles
+              ? t('suggestions.invisibles')
+              : caps.includes('ecrire')
+                ? null
+                : t('interface.modificationsCorrecteur')
+          }
+          parcours={
+            n
+              ? {
+                  texte: t('telephone.rangCorrection', { rang: rangS + 1, n }),
+                  libelles: { precedent: t('suggestions.precedente'), suivant: t('suggestions.suivante') },
+                  vide: n === 1,
+                  surAller: (pas) => allerALaCorrection((rangS + pas + n) % n),
+                }
+              : null
+          }
+          decision={
+            decisions.enAttente
+              ? {
+                  texte:
+                    decisions.enAttente.geste === 'accepter'
+                      ? t('telephone.correctionAcceptee')
+                      : t('telephone.correctionRefusee'),
+                  libelle: t('interface.annuler'),
+                  surAnnuler: () => {
+                    const rendue = suggestions.retrouver(decisions.enAttente.s)
+                    decisions.annuler()
+                    // Son rang parmi celles qui restent : combien la précèdent dans le texte.
+                    const avant = suggestions.liste.slice(0, Math.max(suggestions.liste.indexOf(rendue), 0))
+                    allerALaCorrection(avant.filter((s) => decisions.liste.includes(s)).length)
+                  },
+                }
+              : null
+          }
+          toutes={
+            arbitre && (n || invisibles)
+              ? {
+                  libelle: t('telephone.toutesLesCorrections'),
+                  elements: [
+                    {
+                      cle: 'accepter',
+                      libelle: t('suggestions.toutAccepter'),
+                      surClic: toutTraiter(suggestions.toutAccepter),
+                    },
+                    {
+                      cle: 'refuser',
+                      libelle: t('suggestions.toutRefuser'),
+                      surClic: toutTraiter(suggestions.toutRefuser),
+                    },
+                  ],
+                }
+              : null
+          }
+          libelles={{
+            accepter: t('suggestions.accepter'),
+            refuser: t('suggestions.refuser'),
+            accepterDe: (texte) => t('suggestions.accepterDe', { texte }),
+            refuserDe: (texte) => t('suggestions.refuserDe', { texte }),
+          }}
+          surAccepter={arbitre ? decider('accepter') : undefined}
+          surRefuser={arbitre ? decider('refuser') : undefined}
+        />
+      ),
+      commentaires: () => listeFils,
+      margo: () => panneauMargo,
+      notes: () => panneauNotes,
+    }
+    const permis = [...outils.map((o) => o.cle), ...(avecNotes ? ['notes'] : [])]
+    const ouvert = permis.includes(volet) ? volet : null
+    const titres = { notes: t('notes.titre'), ...Object.fromEntries(outils.map((o) => [o.cle, o.libelle])) }
+    // Le menu « … » : quatre actions en grand, puis les autres (les modes sont dans le bandeau).
+    const action = (cle) => actions.find((a) => a.cle === cle)
+    const grande = (cle, libelle) => (action(cle) ? [{ ...action(cle), nom: libelle, libelle }] : [])
+    const ouvrirOutil = (cle) => {
+      if (cle === 'modifications') allerALaCorrection(0)
+      setVolet(cle)
+    }
     return (
       <PageEditionS
         alertes={alertes}
         barreRecherche={barreRecherche}
         titre={titreAffiche}
         surTitre={peutRenommer ? renommer : undefined}
+        retour={{
+          libelle: t('telephone.retourDocuments'),
+          surClic: () => {
+            decisions.appliquer()
+            location.hash = ''
+          },
+        }}
         libelles={{
-          gauche: t('telephone.planEtDocuments'),
-          droite: t('telephone.relecture'),
           actions: t('telephone.autresActions'),
           terminer: t('telephone.terminer'),
           titre: t('document.renommer'),
+          outils: t('telephone.outils'),
+          agrandir: t('telephone.agrandir'),
+          reduire: t('telephone.reduire'),
+          fermer: t('interface.fermer'),
         }}
         etat={t('document.etat', { etat: connexion })}
         connexion={connexion}
         mention={mention}
+        modes={
+          modesPermis.length > 1
+            ? {
+                nom: t('telephone.mode', { mode: MODES[mode][0] }),
+                valeur: mode,
+                options: modesPermis.map((m) => ({ valeur: m, libelle: MODES[m][0] })),
+                surChange: choisirMode,
+              }
+            : null
+        }
         enModification={enModification}
         surTerminer={() => controle.current?.terminer()}
+        surLeClavier={appli}
         surEmplacementBarre={setEmplacementBarre}
-        menu={[
-          // Les favoris dans le menu, plus devant le titre (13/11/2026) ; le reste, le menu de L et M.
-          {
-            cle: 'favori',
-            libelle: favori.libelle,
-            picto: favori.actif ? 'favoriActif' : 'favori',
-            surClic: favori.surBasculer,
+        surOuvrirActions={compterAuMenu}
+        actions={{
+          grandes: [
+            ...grande('partager', t('document.partager')),
+            ...grande('exporter', t('telephone.exporter')),
+            ...grande('rechercher', t('recherche.rechercher')),
+            {
+              cle: 'favori',
+              nom: t('telephone.favori'),
+              libelle: t('telephone.favori'),
+              actif: favori.actif,
+              picto: favori.actif ? 'favoriActif' : 'favori',
+              surClic: favori.surBasculer,
+            },
+          ],
+          taille: {
+            libelle: t('document.zoom'),
+            valeur: String(zoomAffiche),
+            options: paliersDuZoom.map((z) => ({ valeur: String(z), libelle: t('document.zoomPalier', { zoom: z }) })),
+            surChange: (z) => choisirZoom(Number(z)),
           },
-          ...actions.filter((a) => a.cle !== 'historique'),
-        ]}
-        piedMenu={piedMenu}
-        surOuvrirMenu={compterAuMenu}
-        presence={presence}
-        compte={compteDe(personne, config)}
-        voletGauche={voletGauche}
-        voletDroit={voletDroit}
-        // En Lire, le texte seul : pas de nombre sur le bouton du volet droit, comme aux autres formats.
-        indicateurDroit={{
-          nombre: relecture ? nombreSuggestions + nombreFils : 0,
-          occupe: relecture && Boolean(margo.enCours),
+          autres: [
+            action('lien'),
+            ...(avecNotes
+              ? [{ cle: 'notes', libelle: t('notes.titre'), picto: 'note', surClic: () => setVolet('notes') }]
+              : []),
+            action('dupliquer'),
+            ...(action('supprimer') ? [{ ...action('supprimer'), danger: true }] : []),
+          ],
+          pied: piedMenu,
         }}
-        volet={volet}
-        surVolet={setVolet}
+        presence={presence}
+        outils={outils}
+        feuille={ouvert ? { cle: ouvert, titre: titres[ouvert], contenu: contenus[ouvert]() } : null}
+        surOutil={(cle) => (cle ? ouvrirOutil(cle) : setVolet(null))}
         panneau={
           partage
             ? {
@@ -946,6 +1137,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
         }
       />
     )
+  }
 
   return (
     <Coquille
@@ -991,7 +1183,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
                   libelle: t('document.modes'),
                   valeur: mode,
                   options: modesPermis.map((m) => ({ valeur: m, libelle: MODES[m][0] })),
-                  surChange: setModeChoisi,
+                  surChange: choisirMode,
                 }
               : null
           }

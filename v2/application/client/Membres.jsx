@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { PanneauPartage } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
-import { t, envoyerJson, nomDuRoleEquipe } from './commun.js'
+import { t, envoyerJson, nomDuRoleEquipe, couleurDe } from './commun.js'
 
 export function Membres({ vue, surChangement }) {
   const [message, setMessage] = useState(null)
@@ -42,6 +42,7 @@ export function Membres({ vue, surChangement }) {
         cle: m.personne,
         nom: m.nom || m.courriel,
         courriel: m.courriel,
+        couleur: couleurDe(m.personne),
         role: m.role,
         roles: options(vue.rolesDonnables),
       }))}

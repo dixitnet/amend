@@ -9,7 +9,7 @@ import {
   LANGUE_PSEUDO,
 } from '../../i18n/index.js'
 import { AUTEUR_MARGO, AUTEUR_CLAUDE } from '../../domaine/index.js'
-import { couleurAuteur, COULEUR_AGENTS, montrerMessage } from '../../design/index.js'
+import { couleurAuteur, avatarEnImage, COULEUR_AGENTS, montrerMessage } from '../../design/index.js'
 import { nomsDe, appel } from './commentaires.js'
 import { oublierFils } from './margo.js'
 
@@ -47,10 +47,14 @@ export const nomsAvecMargo = (ids) =>
 /** Les mêmes, pour BlockNote (commentaires, historique) : une personne dont le nom n'a pas pu être lu
  * (`/api/personnes` en panne, compte supprimé) s'affiche « Quelqu’un », pas son identifiant (comme Docs,
  * « Anonymous » ; audit complet du 04/12/2026, Client A5). Le volet des corrections garde
- * `nomsAvecMargo`, où l'identifiant rendu dit « nom à redemander ». */
+ * `nomsAvecMargo`, où l'identifiant rendu dit « nom à redemander ». Chacun avec ses initiales à sa couleur
+ * (Sylvain, 30/12/2026). */
 export const nomsPourLEditeur = (ids) =>
   nomsAvecMargo(ids).then((l) =>
-    l.map((p) => (p.username === p.id ? { ...p, username: t('suggestions.auteurInconnu') } : p)),
+    l.map((p) => {
+      const username = p.username === p.id ? t('suggestions.auteurInconnu') : p.username
+      return { ...p, username, avatarUrl: avatarEnImage(username, p.color) }
+    }),
   )
 
 export const envoyerJson = appel
@@ -100,6 +104,13 @@ export function compteDe(personne, config) {
     nom: personne.nom,
     couleur: couleurAuteur(personne.id),
     actions: [
+      // Ce qui est à la personne d'abord, les pages légales en dernier (Sylvain, 30/12/2026).
+      {
+        cle: 'compte',
+        libelle: t('compte.titre'),
+        picto: 'moi',
+        surClic: () => (location.hash = '#/compte'),
+      },
       ...(personne.admin === true
         ? [
             {
@@ -125,15 +136,9 @@ export function compteDe(personne, config) {
       ...liensLegaux(config).map((l) => ({
         cle: l.cle,
         libelle: l.libelle,
-        picto: 'lien',
+        picto: 'nouvelOnglet',
         surClic: () => window.open(l.adresse, '_blank', 'noopener'),
       })),
-      {
-        cle: 'compte',
-        libelle: t('compte.titre'),
-        picto: 'moi',
-        surClic: () => (location.hash = '#/compte'),
-      },
       { cle: 'sortir', libelle: t('documents.deconnexion'), picto: 'deconnexion', surClic: sortir },
     ],
   }

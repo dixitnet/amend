@@ -72,7 +72,14 @@ export function noterZoom(z) {
 export const TEXTES_EDITEUR = {
   exposant: { libelle: t('document.exposant'), picto: <PictoDe role="exposant" /> },
   // Format S : le bouton « Aa » de la barre du bandeau, qui déplie le reste de la mise en forme.
-  forme: { libelle: t('telephone.miseEnForme'), picto: <PictoDe role="formeDuTexte" /> },
+  // Cinq styles d'abord, sous un nom court, les autres derrière « Plus » (Sylvain, 31/12/2026).
+  forme: {
+    libelle: t('telephone.miseEnForme'),
+    picto: <PictoDe role="formeDuTexte" />,
+    styles: { texte: t('telephone.styleTexte'), liste: t('telephone.styleListe') },
+    plus: t('telephone.plusDeStyles'),
+    moins: t('telephone.moinsDeStyles'),
+  },
   surligne: { libelle: t('document.surligner'), raccourci: 'Mod+Shift+H', picto: <PictoDe role="surligne" /> },
   // La note de bas de page (12/11/2026) : bouton de la palette et menu « / ».
   note: {

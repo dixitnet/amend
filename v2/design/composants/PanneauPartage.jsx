@@ -12,10 +12,10 @@ import { PictoDe } from '../pictos.jsx'
 const P = REGLAGES.partage
 
 /** Une personne ou une invitation : avatar, nom et adresse, et son menu à droite. */
-function Ligne({ nom, courriel, invitation, menu }) {
+function Ligne({ nom, courriel, couleur, invitation, menu }) {
   return (
     <li className="amend-partage-ligne">
-      <Avatar name={nom} aria-hidden {...(invitation ? P.avatarInvitation : P.avatar)} />
+      <Avatar name={nom} aria-hidden {...(invitation ? P.avatarInvitation : REGLAGES.couleurDePersonne(couleur))} />
       <div className="amend-partage-nom">
         <Text {...P.nom}>{nom}</Text>
         {courriel && courriel !== nom ? <Text {...P.adresse}>{courriel}</Text> : null}
@@ -38,7 +38,7 @@ function MenuDeLigne({ libelle, etiquette, choix, retirer }) {
         {choix.map((c) => (
           <Menu.Item
             key={c.cle}
-            leftSection={c.coche === undefined ? null : c.coche ? <PictoDe role="choisi" /> : null}
+            leftSection={c.coche === undefined ? null : <PictoDe role="choisi" />}
             {...(c.coche === undefined ? {} : { role: 'menuitemradio', 'aria-checked': c.coche })}
             onClick={c.surClic}
           >
@@ -155,6 +155,7 @@ export function PanneauPartage({
                 key={a.cle}
                 nom={a.nom}
                 courriel={a.courriel}
+                couleur={a.couleur}
                 menu={
                   <MenuDeLigne
                     libelle={libelles.roleDe(a.nom, role)}
@@ -186,7 +187,7 @@ export function PanneauPartage({
         </>
       ) : null}
       {surCopierLien || surFermer ? (
-        <Group {...P.pied}>
+        <Group {...REGLAGES.fenetre.pied}>
           {surCopierLien ? (
             <Button leftSection={<PictoDe role="lien" />} onClick={surCopierLien} {...REGLAGES.boutonSecondaire}>
               {libelles.copierLien}

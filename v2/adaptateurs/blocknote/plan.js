@@ -73,6 +73,26 @@ export function titreCourant(racine, titres) {
   return titres.at(-1)?.cle ?? null
 }
 
+/** Le bloc en haut de la zone du texte, là où en est la lecture (31/12/2026) ; `null` hors du texte. */
+export function blocEnHaut(racine) {
+  if (!racine) return null
+  const { left, width } = racine.getBoundingClientRect()
+  const haut = Math.max(hautDeLaZone(racine), 0)
+  // Entre deux blocs, le blanc n'est à aucun des deux : on regarde un peu plus bas.
+  for (const y of [8, 24, 48]) {
+    const bloc = document.elementFromPoint(left + width / 2, haut + y)?.closest('[data-id]')
+    if (bloc && racine.contains(bloc)) return bloc.getAttribute('data-id')
+  }
+  return null
+}
+
+/** Revenir à un bloc sans bouger le curseur ni donner le foyer, d'un coup ; faux tant que le texte ne l'a pas. */
+export function revenirAuBloc(racine, id) {
+  const bloc = racine?.querySelector(`[data-id="${CSS.escape(id)}"]`)
+  bloc?.scrollIntoView({ block: 'start' })
+  return Boolean(bloc)
+}
+
 /**
  * Aller à un titre : curseur à sa fin, titre amené à l'écran ; le focus
  * seulement hors écran tactile.

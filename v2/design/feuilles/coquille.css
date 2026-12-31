@@ -17,12 +17,15 @@
    à égalité avec le titre (Sylvain, 17/11/2026). Vide, elle ne prend pas de place. */
 .amend-coquille-presence {
   display: flex;
-  flex: 1;
+  /* Jamais plus étroite que ses ronds : ils passaient sous les modes ou le menu « … » (30/12/2026). */
+  flex: 1 0 auto;
   justify-content: center;
-  min-width: 0;
 }
 .amend-coquille-presence:empty {
   display: none;
+}
+.amend-coquille-bandeau > .mantine-SegmentedControl-root {
+  flex: none;
 }
 .amend-coquille-titre {
   flex: 1;
@@ -60,6 +63,14 @@
   flex: 0 1000 auto;
   min-width: 0;
 }
+/* La présence garde le milieu de la place libre ; sans elle, les modes restent à droite. */
+.amend-coquille-proposition + .amend-coquille-presence {
+  flex: none;
+  margin-inline: auto;
+}
+.amend-coquille-proposition:has(+ .amend-coquille-presence:empty) {
+  margin-inline-end: auto;
+}
 .amend-coquille-proposition .mantine-Button-label {
   display: block;
   height: auto;
@@ -88,7 +99,7 @@
 .amend-coquille-bandeau .mantine-SegmentedControl-root,
 .mantine-AppShell-navbar .mantine-SegmentedControl-root,
 .mantine-AppShell-aside .mantine-SegmentedControl-root,
-.amend-tiroir .mantine-SegmentedControl-root {
+:is(.amend-feuille, .amend-actions) .mantine-SegmentedControl-root {
   border: 1px solid var(--mantine-color-default-border);
   background-color: var(--mantine-color-gray-3);
 }
@@ -104,7 +115,7 @@
 [data-mantine-color-scheme='dark'] .amend-coquille-bandeau .mantine-SegmentedControl-root,
 [data-mantine-color-scheme='dark'] .mantine-AppShell-navbar .mantine-SegmentedControl-root,
 [data-mantine-color-scheme='dark'] .mantine-AppShell-aside .mantine-SegmentedControl-root,
-[data-mantine-color-scheme='dark'] .amend-tiroir .mantine-SegmentedControl-root {
+[data-mantine-color-scheme='dark'] :is(.amend-feuille, .amend-actions) .mantine-SegmentedControl-root {
   background-color: var(--mantine-color-dark-8);
 }
 [data-mantine-color-scheme='dark'] .amend-coquille-onglets .mantine-Tabs-tab[data-active] {
@@ -118,10 +129,11 @@
   flex-wrap: nowrap;
 }
 .amend-coquille-onglets .mantine-Tabs-tab {
-  /* Marge intérieure `sm` au lieu de `md` : « Commentaires » tient en entier dans un volet de 300 px. */
-  padding-inline: var(--mantine-spacing-sm);
-  flex-basis: auto;
-  flex-shrink: 0;
+  /* Marge intérieure de 8 px (`xs` × 0,8) et pictos de 18 px (30/12/2026) : « Commentaires » tient en entier dans un volet de 300 px,
+     l'onglet « Notes » compris ; les onglets se partagent la place qui reste. */
+  padding-inline: calc(var(--mantine-spacing-xs) * 0.8);
+  flex: 1 0 auto;
+  justify-content: center;
   min-width: 0;
 }
 .amend-coquille-onglets .mantine-Tabs-tab[data-active] {
@@ -131,6 +143,7 @@
   min-width: 0;
 }
 .amend-coquille-onglets .mantine-Tabs-tabLabel {
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -141,13 +154,11 @@
    `gray.1` de Mantine, un cran plus soutenu que le `gray.0` du 13/12 (Sylvain, 14/12/2026 : « les différents gris
    de fond ne sont pas assez contrastés ») ; en sombre, `dark.6`, un cran au-dessus du fond. */
 .mantine-AppShell-navbar,
-.mantine-AppShell-aside,
-.amend-tiroir .mantine-Drawer-content {
+.mantine-AppShell-aside {
   background-color: var(--mantine-color-gray-1);
 }
 [data-mantine-color-scheme='dark'] .mantine-AppShell-navbar,
-[data-mantine-color-scheme='dark'] .mantine-AppShell-aside,
-[data-mantine-color-scheme='dark'] .amend-tiroir .mantine-Drawer-content {
+[data-mantine-color-scheme='dark'] .mantine-AppShell-aside {
   background-color: var(--mantine-color-dark-6);
 }
 
@@ -189,17 +200,50 @@
 }
 
 /* réglage : css.coquille.plan */
-.mantine-NavLink-root[data-niveau='2'] {
-  padding-inline-start: var(--mantine-spacing-md);
+/* Le plan aux marges `md` du volet, comme les onglets au-dessus ; les niveaux 1 (en gras) et 2 au même départ, puis un
+   pas `md` par niveau (30/12/2026 : la ligne active touchait les onglets et les bords). */
+.amend-plan {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
 .mantine-NavLink-root[data-niveau='3'] {
-  padding-inline-start: calc(var(--mantine-spacing-md) * 2);
+  padding-inline-start: calc(var(--mantine-spacing-sm) + var(--mantine-spacing-md));
 }
 .mantine-NavLink-root[data-niveau='4'] {
-  padding-inline-start: calc(var(--mantine-spacing-md) * 3);
+  padding-inline-start: calc(var(--mantine-spacing-sm) + var(--mantine-spacing-md) * 2);
 }
 .mantine-NavLink-root[data-niveau='5'] {
-  padding-inline-start: calc(var(--mantine-spacing-md) * 4);
+  padding-inline-start: calc(var(--mantine-spacing-sm) + var(--mantine-spacing-md) * 3);
+}
+
+/* réglage : css.coquille.ligneActive */
+/* La ligne active du plan et des documents aux coins `md`, comme le reste de l'interface (30/12/2026). */
+:is(.mantine-AppShell-navbar, .amend-feuille) .mantine-NavLink-root {
+  border-radius: var(--mantine-radius-md);
+}
+
+/* réglage : css.coquille.pictos */
+/* Dans les menus, les onglets et les boutons, à côté d'un texte de 14 px : 18 px (30/12/2026). Les pictos de BlockNote
+   et ceux qu'on lui ajoute (`pictos.editeur`) ne changent pas. */
+:is(.mantine-Menu-itemSection, .mantine-Tabs-tabSection, .mantine-Button-section) > .tabler-icon,
+.mantine-Tabs-tabSection .mantine-Indicator-root > .tabler-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* réglage : css.coquille.coches */
+/* Les choix d'un menu alignés : la place de la coche est gardée devant ceux qui ne sont pas retenus (30/12/2026). */
+.mantine-Menu-item[aria-checked='false'] > .mantine-Menu-itemSection {
+  visibility: hidden;
+}
+
+/* réglage : css.compte.aide */
+/* L'explication de l'interrupteur de « Mon compte » : `gray.7`, en sombre `dark.1` ; l'atténuée de Mantine
+   n'atteint pas le contraste de 4,5:1 (30/12/2026). */
+.amend-compte .mantine-Switch-description {
+  color: var(--mantine-color-gray-7);
+}
+[data-mantine-color-scheme='dark'] .amend-compte .mantine-Switch-description {
+  color: var(--mantine-color-dark-1);
 }
 
 /* réglage : css.plan.titres */
@@ -264,22 +308,19 @@
 .amend-recherche {
   border-block-end: 1px solid var(--mantine-color-default-border);
 }
+/* Sur une ligne dès que les deux champs gardent 8 rem ; ils se partagent la place qui reste (30/12/2026). */
+.amend-recherche > .mantine-TextInput-root {
+  flex: 1 1 8rem;
+}
 
 /* réglage : css.coquille.compteur */
-/* Le nombre de signes en bas à droite de la zone du texte (Sylvain, 15/12/2026, « 3 »), au-dessus du texte qui
-   défile : posé sur le fond de la page, avec les marges de Mantine (`xs`, `md`). */
+/* Le nombre de signes en bas à droite de la zone du texte (Sylvain, 15/12/2026, « 3 »), sur sa propre ligne : le
+   texte défile au-dessus, sans passer dessous (30/12/2026 : il coupait un mot). */
 @media (min-width: 48em) {
-  .amend-coquille-cadre > .mantine-AppShell-root > .mantine-AppShell-main {
-    position: relative;
-  }
   .amend-coquille-compteur {
-    position: absolute;
-    right: var(--mantine-spacing-md);
-    bottom: var(--mantine-spacing-xs);
-    padding: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-xs);
-    border-radius: var(--mantine-radius-sm);
-    background-color: var(--mantine-color-body);
-    pointer-events: none;
+    flex: none;
+    padding: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-md);
+    text-align: end;
   }
 }
 
@@ -324,6 +365,13 @@
   background: var(--mantine-color-dark-6);
 }
 
+/* réglage : css.suggestions.accepter */
+/* Le vert d'« Accepter » assombri d'un cinquième en clair : 3,8:1 sur son fond avec le vert de Mantine, sous les
+   4,5:1 requis (30/12/2026) ; en sombre, celui de Mantine. */
+[data-mantine-color-scheme='light'] .amend-accepter {
+  color: color-mix(in srgb, var(--mantine-color-green-9) 80%, black);
+}
+
 /* réglage : css.commentaires.cartes */
 /* Les cartes des fils au même dessin que celles des corrections (Sylvain,
    15/11/2026, « parfaite coordination du design des volets ») : marge et
@@ -362,12 +410,29 @@
 /* réglage : css.historique.versionChoisie */
 /* La version choisie (et celle qu'on compare) de la couleur de l'interface, et non du bleu de BlockNote
    (Sylvain, 09/12/2026, « historique : couleur de l'interface ») : comme le fil choisi des commentaires, la
-   couleur est lue sur le conteneur de la liste, dans le thème de l'application, et transmise par une variable. */
+   couleur est lue sur le conteneur de la liste, dans le thème de l'application, et transmise par une variable.
+   La version choisie sur le fond clair de cette couleur, bordée d'elle, texte ordinaire (30/12/2026) : comme la carte
+   active des corrections, au lieu d'un aplat. */
 .amend-historique {
   --amend-version-choisie: var(--mantine-primary-color-filled);
+  --amend-version-choisie-fond: var(--mantine-primary-color-light);
 }
 .bn-mantine .bn-snapshot.selected {
-  background-color: var(--amend-version-choisie);
+  border-color: var(--amend-version-choisie);
+  background-color: var(--amend-version-choisie-fond);
+}
+.bn-mantine
+  .bn-snapshot.selected
+  :is(.bn-snapshot-name, .bn-snapshot-date, .bn-snapshot-original-date, .bn-snapshot-menu-trigger),
+.bn-mantine .bn-snapshot.selected .bn-snapshot-name::placeholder,
+.bn-mantine .bn-snapshot.selected {
+  color: var(--mantine-color-text);
+}
+.bn-mantine .bn-snapshot.selected:focus-visible {
+  outline-color: var(--amend-version-choisie);
+}
+.bn-mantine .bn-snapshot.selected .bn-snapshot-name-sizer > .bn-snapshot-name:focus-within {
+  border-color: var(--amend-version-choisie);
 }
 .bn-mantine .bn-snapshot-comparison-source,
 .bn-mantine .bn-snapshot.comparing {

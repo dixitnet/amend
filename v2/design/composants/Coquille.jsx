@@ -31,7 +31,7 @@ import {
   VisuallyHidden,
   SegmentedControl,
 } from '@mantine/core'
-import { createContext, useContext, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
 import { Marque } from './Picto.jsx'
@@ -39,20 +39,12 @@ import { MenuNouveau } from './VoletDocuments.jsx'
 
 const C = REGLAGES.coquille
 
-/** Vrai dans un tiroir du format S (PageEditionS) : les volets de L y sont posés tels quels, hors de l'AppShell
- * (Sylvain, 17/12/2026, étape 1 : « les volets de L dans S »). */
-export const DansUnTiroir = createContext(false)
-
-/** Le corps d'un volet, qui défile : une section de l'AppShell en L et M, une zone qui défile dans un tiroir. */
-function CorpsDeVolet({ children }) {
-  const tiroir = useContext(DansUnTiroir)
-  if (tiroir) return <ScrollArea className="amend-tiroir-corps">{children}</ScrollArea>
-  return (
-    <AppShell.Section grow component={ScrollArea}>
-      {children}
-    </AppShell.Section>
-  )
-}
+/** Le corps d'un volet, qui défile : une section de l'AppShell. */
+const CorpsDeVolet = ({ children }) => (
+  <AppShell.Section grow component={ScrollArea}>
+    {children}
+  </AppShell.Section>
+)
 
 /**
  * La coquille : bandeau en haut, volet gauche redimensionnable, texte, volet
@@ -140,14 +132,15 @@ export const ColonneTexte = ({ children }) => <Container data-amend-colonne="">{
  * Lire, où les commentaires ne se voient pas (réglage css.editeur.lecture).
  */
 export const ZoneZoom = ({ zoom, lecture = false, children }) => (
-  <div data-amend-zoom={zoom} data-amend-lecture={lecture ? '' : undefined}>
+  <div className="amend-texte" data-amend-zoom={zoom} data-amend-lecture={lecture ? '' : undefined}>
     {children}
   </div>
 )
 
 /**
  * Les éléments d'un menu « … » : une action ; un titre de groupe (`titre`) ;
- * un choix parmi plusieurs (`coche` : vrai pour celui retenu, coche à gauche).
+ * un choix parmi plusieurs (`coche` : vrai pour celui retenu ; la coche garde sa place, invisible, devant les
+ * autres : réglage css.coquille.coches).
  * `pied` : un texte en bas du menu, comme le nombre de mots du menu de Docs.
  */
 export function ElementsDeMenu({ elements, pied, champPicto = 'picto' }) {
@@ -160,9 +153,7 @@ export function ElementsDeMenu({ elements, pied, champPicto = 'picto' }) {
         ) : (
           <Menu.Item
             key={a.cle}
-            leftSection={
-              a.coche === undefined ? <PictoDe role={a[champPicto]} /> : a.coche ? <PictoDe role="choisi" /> : null
-            }
+            leftSection={<PictoDe role={a.coche === undefined ? a[champPicto] : 'choisi'} />}
             {...(a.coche === undefined ? {} : { role: 'menuitemradio', 'aria-checked': a.coche })}
             onClick={a.surClic}
           >
@@ -317,7 +308,12 @@ export function Bandeau({
       ) : null}
       {compte ? <MenuCompte compte={compte} /> : null}
       {voletDroit ? (
-        <Indicator {...REGLAGES.nombreSuggestions} label={voletDroit.nombre} disabled={!voletDroit.nombre}>
+        // Le volet ouvert, ses onglets portent déjà leurs nombres (Sylvain, 30/12/2026).
+        <Indicator
+          {...REGLAGES.nombreSuggestions}
+          label={voletDroit.nombre}
+          disabled={!voletDroit.nombre || voletDroit.ouvert}
+        >
           <ActionIcon aria-label={voletDroit.libelle} aria-expanded={voletDroit.ouvert} onClick={voletDroit.surClic}>
             <PictoDe role="modifications" />
           </ActionIcon>
@@ -411,6 +407,29 @@ export function MenuCompte({ compte }) {
   )
 }
 
+/** Le plan : les titres du document, celui de la lecture en cours marqué. L'onglet « Plan » du volet gauche en L et
+ * M, une feuille du bas au format S. */
+export function PlanDuDocument({ plan, surTitre, vide }) {
+  return (
+    <div className="amend-plan">
+      {plan.length ? (
+        plan.map((t) => (
+          <NavLink
+            key={t.cle}
+            component="button"
+            label={t.libelle}
+            active={t.actif}
+            data-niveau={t.niveau}
+            onClick={() => surTitre(t.cle)}
+          />
+        ))
+      ) : (
+        <Text className="amend-coquille-volet-vide">{vide}</Text>
+      )}
+    </div>
+  )
+}
+
 /** Le volet gauche d'un document : onglets Plan et Documents (le contenu de
  * l'onglet Documents : VoletDocuments), sans marque en tête (Sylvain, 10/11/2026).
  * `nouveau` : le menu « Nouveau », en tête, au-dessus des onglets (13/12/2026). */
@@ -433,20 +452,7 @@ export function VoletPlanDocuments({ onglets, plan, surTitre, videPlan, document
         </Tabs.List>
         <CorpsDeVolet>
           <Tabs.Panel value="plan">
-            {plan.length ? (
-              plan.map((t) => (
-                <NavLink
-                  key={t.cle}
-                  component="button"
-                  label={t.libelle}
-                  active={t.actif}
-                  data-niveau={t.niveau}
-                  onClick={() => surTitre(t.cle)}
-                />
-              ))
-            ) : (
-              <Text className="amend-coquille-volet-vide">{videPlan}</Text>
-            )}
+            <PlanDuDocument plan={plan} surTitre={surTitre} vide={videPlan} />
           </Tabs.Panel>
           <Tabs.Panel value="documents">{documents}</Tabs.Panel>
         </CorpsDeVolet>
@@ -624,7 +630,7 @@ export function FenetreConfirmation({
     <Modal opened={ouverte} onClose={surFermer} title={titre} withCloseButton={false}>
       <Stack>
         <Text>{texte}</Text>
-        <Group>
+        <Group {...REGLAGES.fenetre.pied}>
           <Button {...REGLAGES.boutonSecondaire} onClick={surFermer} data-autofocus>
             {libelleAnnuler}
           </Button>
@@ -658,11 +664,11 @@ export function FenetreSaisie({
       <form onSubmit={soumettre}>
         <Stack>
           <TextInput name="valeur" label={libelle} defaultValue={valeur} data-autofocus required />
-          <Group>
-            <Button type="submit">{libelleValider}</Button>
+          <Group {...REGLAGES.fenetre.pied}>
             <Button {...REGLAGES.boutonSecondaire} onClick={surFermer}>
               {libelleAnnuler}
             </Button>
+            <Button type="submit">{libelleValider}</Button>
           </Group>
         </Stack>
       </form>
@@ -687,7 +693,7 @@ export function FenetreNote({ ouverte, titre, valeur, lectureSeule, libelles, su
       {lectureSeule ? (
         <Stack>
           <Text>{valeur}</Text>
-          <Group>
+          <Group {...REGLAGES.fenetre.pied}>
             <Button {...REGLAGES.boutonSecondaire} onClick={surFermer} data-autofocus>
               {libelles.fermer}
             </Button>
@@ -697,16 +703,16 @@ export function FenetreNote({ ouverte, titre, valeur, lectureSeule, libelles, su
         <form onSubmit={soumettre}>
           <Stack>
             <Textarea name="texte" label={libelles.texte} defaultValue={valeur} autosize data-autofocus />
-            <Group>
-              <Button type="submit">{libelles.enregistrer}</Button>
-              <Button {...REGLAGES.boutonSecondaire} onClick={surFermer}>
-                {libelles.annuler}
-              </Button>
+            <Group {...REGLAGES.fenetre.pied}>
               {surRetirer ? (
-                <Button {...REGLAGES.boutonDanger} onClick={surRetirer}>
+                <Button {...REGLAGES.boutonDanger} {...REGLAGES.fenetre.retirer} onClick={surRetirer}>
                   {libelles.retirer}
                 </Button>
               ) : null}
+              <Button {...REGLAGES.boutonSecondaire} onClick={surFermer}>
+                {libelles.annuler}
+              </Button>
+              <Button type="submit">{libelles.enregistrer}</Button>
             </Group>
           </Stack>
         </form>

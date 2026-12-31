@@ -1,6 +1,6 @@
 // Les pictos de l'interface (Tabler, ADR 0008), désignés par un nom de rôle :
 // la technique dit « lien », « historique »… et le design choisit le dessin.
-// Taille et trait de Tabler par défaut.
+// Taille et trait : réglage pictos.interface (18 px dans les menus, les onglets et les boutons : css.coquille.pictos).
 import {
   IconListTree,
   IconPencilCheck,
@@ -53,6 +53,8 @@ import {
   IconLetterCase,
   IconSearch,
   IconChevronUp,
+  IconChevronLeft,
+  IconX,
 } from '@tabler/icons-react'
 import { REGLAGES } from './reglages.js'
 
@@ -121,6 +123,9 @@ const PICTOS = {
   rechercher: IconSearch,
   precedent: IconChevronUp,
   suivant: IconChevronDown,
+  // Format S (31/12/2026) : le retour à l'accueil, comme les applis de l'iPhone, et la croix d'une feuille.
+  retourAccueil: IconChevronLeft,
+  fermer: IconX,
   // Page d'essai du clavier (28/11/2026) : « Aa », la mise en forme, et la fermeture du clavier.
   formeDuTexte: IconLetterCase,
 }
@@ -131,5 +136,5 @@ export function PictoDe({ role }) {
   // Les pictos qui s'ajoutent aux boutons de BlockNote (palette, menu « / »)
   // prennent leur taille, pour ne pas paraître plus gras (réglage pictos.editeur).
   const size = REGLAGES.pictos.editeur[role]
-  return Dessin ? <Dessin aria-hidden="true" {...(size ? { size } : null)} /> : null
+  return Dessin ? <Dessin aria-hidden="true" {...(size ? { size } : REGLAGES.pictos.interface)} /> : null
 }

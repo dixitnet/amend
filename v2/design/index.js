@@ -18,7 +18,7 @@ export { PageAdministration } from './composants/PageAdministration.jsx'
 export { PanneauConnecteur } from './composants/PanneauConnecteur.jsx'
 export { PanneauPartage } from './composants/PanneauPartage.jsx'
 export { VoletDocuments, FenetreChoix } from './composants/VoletDocuments.jsx'
-export { couleurAuteur, COULEUR_AGENTS } from './auteurs.js'
+export { couleurAuteur, avatarEnImage, COULEUR_AGENTS } from './auteurs.js'
 export { PictoDe } from './pictos.jsx'
 export {
   Coquille,
@@ -26,6 +26,7 @@ export {
   ZoneZoom,
   Bandeau,
   VoletPlanDocuments,
+  PlanDuDocument,
   VoletRelecture,
   ListeDesFils,
   TexteDeVolet,
@@ -38,7 +39,9 @@ export {
 export { montrerMessage } from './messages.js'
 export { useFormat } from './format.js'
 export { PageEditionS } from './composants/PageEditionS.jsx'
-export { useFormatS } from './formats.js'
+export { CorrectionSeule } from './composants/CorrectionSeule.jsx'
+export { EcranDocumentsS } from './composants/EcranDocumentsS.jsx'
+export { useFormatS, useAppliInstallee } from './formats.js'
 export { MODELES_LIVRE, REGLES_MODELES, SURLIGNAGE_DU_LIVRE, CASES_DU_LIVRE } from './livre.js'
 export { PanneauExport, PanneauModeles, PanneauPolices } from './composants/Modeles.jsx'
 export { FicheModele } from './composants/FicheModele.jsx'

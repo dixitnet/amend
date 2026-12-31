@@ -2,7 +2,7 @@
 // choix de Sylvain, 09/11/2026), une carte par suggestion avec Accepter et
 // Refuser, et « Tout accepter », « Tout refuser » en tête. Chaque carte cite
 // le passage (texte ajouté, texte supprimé, en `ins` et `del` comme BlockNote
-// dans le texte), les boutons juste dessous, Accepter en vert, Refuser en
+// dans le texte), les boutons dessous, Accepter en vert, Refuser en
 // rouge (Sylvain, 12/11/2026) ; cliquer la carte fait défiler le texte
 // jusqu'à la suggestion (`surMontrer`), comme un commentaire. Composants
 // Mantine ; ses textes lui arrivent traduits, les gestes remontent par les
@@ -21,7 +21,7 @@ import { useCarteActive } from '../carteActive.js'
 import { Parcours } from './Parcours.jsx'
 
 /** Le passage : ce qui est supprimé, puis ce qui est ajouté. */
-const Passage = ({ passage }) => (
+export const Passage = ({ passage }) => (
   <Text>
     {passage.avant ? <del>{passage.avant}</del> : null}
     {passage.avant && passage.apres ? ' ' : null}
@@ -43,8 +43,7 @@ export function PanneauSuggestions({
   actionsGlobales = false,
   parcours,
 }) {
-  const { carte, liste, pile, entete, auteur, nom, signature, pastille, boutons, accepter, refuser } =
-    REGLAGES.suggestions
+  const { carte, liste, pile, auteur, nom, signature, pastille, boutons, accepter, refuser } = REGLAGES.suggestions
   const arbitre = Boolean(surAccepter)
   // La carte active reste à l'écran : la liste défile jusqu'à elle quand elle est choisie depuis le texte
   // (22/11/2026).
@@ -82,7 +81,7 @@ export function PanneauSuggestions({
         <Group className="amend-suggestions-actions">
           {arbitre && (lignes.length || actionsGlobales) ? (
             <>
-              <Button {...accepter} onClick={surToutAccepter}>
+              <Button {...accepter} className="amend-accepter" onClick={surToutAccepter}>
                 {libelles.toutAccepter}
               </Button>
               <Button {...refuser} onClick={surToutRefuser}>
@@ -107,44 +106,43 @@ export function PanneauSuggestions({
             }}
           >
             <Stack {...pile}>
-              {/* L'auteur et les boutons sur une ligne, le passage dessous. */}
-              <Group {...entete}>
-                {/* Le nom aussi amène le texte à la suggestion (Sylvain, 12/11/2026) ;
-                    au clavier, le passage dessous fait la même chose (hors de
-                    la tabulation, le nom reste lu). */}
-                <UnstyledButton tabIndex={-1} {...nom}>
-                  <Group {...signature}>
-                    {/* La couleur de l'auteur, celle de ses corrections dans le texte : un repère
-                        pour l'œil, le nom restant l'information (19/11/2026). */}
-                    {l.couleur ? <ColorSwatch aria-hidden="true" {...pastille(l.couleur)} /> : null}
-                    <Text {...auteur}>{l.auteur}</Text>
-                  </Group>
-                </UnstyledButton>
-                {arbitre ? (
-                  <Group {...boutons}>
-                    {/* Un nom par ligne pour les lecteurs d'écran (audit du 10/11/2026). */}
-                    <Button
-                      {...accepter}
-                      aria-label={libelles.accepterDe(l.texte)}
-                      data-amend-action="accepter"
-                      onClick={() => ((aReprendre.current = 'accepter'), surAccepter(i))}
-                    >
-                      {libelles.accepter}
-                    </Button>
-                    <Button
-                      {...refuser}
-                      aria-label={libelles.refuserDe(l.texte)}
-                      data-amend-action="refuser"
-                      onClick={() => ((aReprendre.current = 'refuser'), surRefuser(i))}
-                    >
-                      {libelles.refuser}
-                    </Button>
-                  </Group>
-                ) : null}
-              </Group>
+              {/* L'auteur, le passage, puis les boutons : on lit avant de décider (Sylvain, 30/12/2026). */}
+              {/* Le nom aussi amène le texte à la suggestion (Sylvain, 12/11/2026) ;
+                  au clavier, le passage dessous fait la même chose (hors de
+                  la tabulation, le nom reste lu). */}
+              <UnstyledButton tabIndex={-1} {...nom}>
+                <Group {...signature}>
+                  {/* La couleur de l'auteur, celle de ses corrections dans le texte : un repère
+                      pour l'œil, le nom restant l'information (19/11/2026). */}
+                  {l.couleur ? <ColorSwatch aria-hidden="true" {...pastille(l.couleur)} /> : null}
+                  <Text {...auteur}>{l.auteur}</Text>
+                </Group>
+              </UnstyledButton>
               <UnstyledButton aria-label={l.texte} data-amend-carte>
                 {l.passage ? <Passage passage={l.passage} /> : <Text>{l.texte}</Text>}
               </UnstyledButton>
+              {arbitre ? (
+                <Group {...boutons}>
+                  {/* Un nom par ligne pour les lecteurs d'écran (audit du 10/11/2026). */}
+                  <Button
+                    {...accepter}
+                    className="amend-accepter"
+                    aria-label={libelles.accepterDe(l.texte)}
+                    data-amend-action="accepter"
+                    onClick={() => ((aReprendre.current = 'accepter'), surAccepter(i))}
+                  >
+                    {libelles.accepter}
+                  </Button>
+                  <Button
+                    {...refuser}
+                    aria-label={libelles.refuserDe(l.texte)}
+                    data-amend-action="refuser"
+                    onClick={() => ((aReprendre.current = 'refuser'), surRefuser(i))}
+                  >
+                    {libelles.refuser}
+                  </Button>
+                </Group>
+              ) : null}
             </Stack>
           </Paper>
         ))}

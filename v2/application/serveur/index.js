@@ -66,9 +66,10 @@ const confDepuisEnv = () => ({
   // L'adresse de l'aide (pages statiques, lot du 11/11/2026) ; vide : pas d'entrée « Aide ».
   aide: process.env.V2_AIDE_URL || '',
   // Les pages légales (02/12/2026 ; comme les \`legal_links\` de Docs, réglables par instance) : par défaut celles
-  // du site public d'amend.ink ; une variable vide retire le lien.
+  // du site public d'amend.ink ; une variable vide retire le lien. La politique de confidentialité est celle de la
+  // v2, servie ici sans attendre la bascule (`PAGES_DU_SITE` ; Sylvain, 30/12/2026).
   mentions: process.env.V2_MENTIONS_URL ?? 'https://www.amend.ink/mentions-legales.html',
-  confidentialite: process.env.V2_CONFIDENTIALITE_URL ?? 'https://www.amend.ink/confidentialite.html',
+  confidentialite: process.env.V2_CONFIDENTIALITE_URL ?? 'https://app.amend.ink/confidentialite.html',
   dev: process.env.V2_DEV === '1',
   // En ligne (HTTPS derrière Caddy), le cookie de session n'est envoyé qu'en HTTPS.
   cookieSecure: process.env.V2_COOKIE_SECURE === '1',
@@ -513,7 +514,29 @@ function relayer(CONF, req, res) {
   })
 }
 
+// Avant la bascule (Sylvain, 30/12/2026), www.amend.ink sert encore les pages de la v1 : la politique de
+// confidentialité de la v2 est servie par l'application, avec sa feuille et la politique de contenu du site
+// (`Caddyfile.site`). Ses autres liens, que l'application n'a pas, mènent au site public.
+const SITE = join(import.meta.dirname, '../../exploitation/site')
+const PAGES_DU_SITE = ['/confidentialite.html', '/site.css']
+const AILLEURS = ['/aide/', '/mentions-legales.html']
+const SECURITE_SITE =
+  "default-src 'none'; img-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
 async function servirFichier(CONF, res, chemin) {
+  if (AILLEURS.includes(chemin)) {
+    res.writeHead(302, { location: `https://www.amend.ink${chemin}`, 'cache-control': REVALIDER })
+    return res.end()
+  }
+  if (PAGES_DU_SITE.includes(chemin)) {
+    const contenu = await readFile(join(SITE, chemin))
+    res.writeHead(200, {
+      'content-type': TYPES[extname(chemin)],
+      'cache-control': REVALIDER,
+      'content-security-policy': SECURITE_SITE,
+    })
+    return res.end(contenu)
+  }
   const relatif = normalize(chemin).replace(/^(\.\.[/\\])+/, '')
   const fichier = join(CONF.statique, relatif === '/' ? 'index.html' : relatif)
   if (fichier !== CONF.statique && !fichier.startsWith(CONF.statique + sep))

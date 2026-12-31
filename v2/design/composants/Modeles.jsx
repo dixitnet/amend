@@ -63,7 +63,7 @@ export function PanneauExport({
       {/* Ce que le fichier ne contiendra pas : les corrections en attente (30/12/2026). */}
       {avertissement ? <Text>{avertissement}</Text> : null}
       {message ? <Text role="status">{message}</Text> : null}
-      <Group>
+      <Group {...REGLAGES.fenetre.pied}>
         <Button {...REGLAGES.boutonSecondaire} onClick={surAnnuler}>
           {libelles.annuler}
         </Button>

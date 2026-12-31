@@ -59,3 +59,23 @@ export function partagerLaBarre(boutons) {
     choixDuStyle: boutons.some((b) => b.key === 'blockTypeSelect'),
   }
 }
+
+// « Aa » : cinq styles d'abord (Sylvain, 31/12/2026, « 1 a 8 »), sous un nom court ; les autres derrière « Plus ».
+const STYLES_PREMIERS = [
+  ['texte', (x) => x.type === 'paragraph'],
+  ['titre1', (x) => x.type === 'heading' && x.props?.level === 1 && !x.props?.isToggleable],
+  ['titre2', (x) => x.type === 'heading' && x.props?.level === 2 && !x.props?.isToggleable],
+  ['citation', (x) => x.type === 'quote'],
+  ['liste', (x) => x.type === 'bulletListItem'],
+]
+
+/** Les styles de paragraphe partagés : les premiers, au nom court donné (`noms`, sinon celui de BlockNote), et les
+ * autres. */
+export function partagerLesStyles(types, noms = {}) {
+  const premiers = STYLES_PREMIERS.flatMap(([cle, est]) => {
+    const type = types.find(est)
+    return type ? [{ type, nom: noms[cle] ?? type.name }] : []
+  })
+  const pris = premiers.map((p) => p.type)
+  return { premiers, autres: types.filter((x) => !pris.includes(x)).map((type) => ({ type, nom: type.name })) }
+}

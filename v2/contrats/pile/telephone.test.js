@@ -1,19 +1,12 @@
 // T5 : le format S (téléphone, vertical) dans un vrai navigateur, d'après la
-// maquette validée (docs/v2-format-S.md) : bandeau, lecture à l'ouverture,
+// maquette validée (docs/v2-format-S.md), refait le 31/12/2026 (Sylvain, « 1 a 8 »,
+// docs/v2-maquettes/telephone-appli) : accueil, barre basse, feuille, bandeau, lecture à l'ouverture,
 // modification d'un appui, « Terminer », plan, menu « … », partage plein
 // écran, titre modifiable, listes empilées.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { preparerServices, construireClient, demarrerPile } from '../../exploitation/dev/pile.mjs'
-import {
-  lancerNavigateur,
-  docTest,
-  ouvrir as ouvrirSur,
-  attendreTexte,
-  attendre,
-  panneau,
-  defilerJusquEnBas,
-} from './outils.mjs'
+import { lancerNavigateur, docTest, ouvrir as ouvrirSur, attendreTexte, attendre, panneau } from './outils.mjs'
 
 let pile, nav
 /** Un téléphone en portrait (taille d'un iPhone 13). */
@@ -31,12 +24,29 @@ after(async () => {
   await pile?.arreter()
 })
 
+/** Un outil de la barre basse, et la feuille qu'il ouvre. */
+const outil = (page, nom) =>
+  page.getByRole('navigation', { name: 'Outils du document' }).getByRole('button', { name: nom })
+const feuille = (page, nom) => page.getByRole('dialog', { name: nom, exact: true })
+/** Le menu « … », en feuille ; et une de ses actions. */
+const ouvrirMenu = async (page) => {
+  await page.getByRole('button', { name: 'Autres actions' }).click()
+  await feuille(page, 'Autres actions').waitFor()
+}
+const action = (page, nom) => feuille(page, 'Autres actions').getByRole('button', { name: nom, exact: true })
+const passerEn = async (page, mode) => {
+  await page.getByRole('button', { name: /^Mode : / }).click()
+  await page.getByRole('menuitem', { name: mode, exact: true }).click()
+}
+/** Attend qu'un passage soit dans le texte. */
+const attendrePassage = (page, passage) =>
+  page.locator('.bn-editor').getByText(passage).first().waitFor({ timeout: 10000 })
 const modifiable = (page) => page.evaluate(() => document.querySelector('.bn-editor')?.contentEditable === 'true')
 
 test('format S : bandeau, mode Éditer sans clavier à l’ouverture, un appui pour modifier, « Terminer » ferme le clavier', async () => {
   const doc = docTest('s-lecture')
   const p = await ouvrir('Paule', doc)
-  await p.getByRole('button', { name: 'Plan et documents' }).waitFor()
+  await p.getByRole('button', { name: 'Retour aux documents' }).waitFor()
   await p.getByRole('button', { name: 'Autres actions' }).waitFor()
   assert.equal(await p.getByRole('button', { name: 'Historique' }).count(), 0, 'pas d’historique sur téléphone (Docs)')
   assert.equal(await modifiable(p), false, 'sans clavier à l’ouverture')
@@ -117,36 +127,21 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
   for (const t0 = Date.now(); Date.now() - t0 < 3000 && !juste(await taille());) await attendre(100)
   const t = await taille()
   assert.ok(juste(t), `taille du titre : ${t} px, attendu 25,6 px`)
-  await p.getByRole('button', { name: 'Plan et documents' }).click()
-  const titre = p.getByRole('dialog').getByRole('button', { name: 'Chapitre un' })
+  await outil(p, 'Plan').click()
+  const titre = feuille(p, 'Plan').getByRole('button', { name: 'Chapitre un' })
   await titre.waitFor()
   await titre.click()
   await p.getByRole('dialog').waitFor({ state: 'hidden' })
-  // Menu « … » : ce qui marche seulement (plan du format S, 3.1).
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem').first().waitFor()
-  const elements = await p.getByRole('menuitem').allInnerTexts()
+  // Menu « … » : quatre actions en grand, puis les autres (31/12/2026, point 7) ; les modes sont dans le bandeau,
+  // pas d'historique (comme Docs sur téléphone).
+  await ouvrirMenu(p)
+  const elements = await feuille(p, 'Autres actions').getByRole('button').allInnerTexts()
   assert.deepEqual(
     elements.map((e) => e.trim()),
-    [
-      // Le menu de L et M (Sylvain, 17/12/2026, étape 1), plus les favoris (pas d'étoile au bandeau), moins
-      // l'historique (comme Docs sur téléphone) ; « Mes documents » est l'onglet Documents du volet gauche,
-      // « Se déconnecter » est sous l'avatar.
-      'Ajouter aux favoris',
-      'Passer en mode Corriger',
-      'Passer en mode Lire',
-      'Copier le lien',
-      'Partager',
-      'Rechercher et remplacer',
-      'Exporter…',
-      'Dupliquer',
-      '100\u202F%',
-      '150\u202F%',
-      '200\u202F%',
-      'Supprimer',
-    ],
+    ['Partager', 'Exporter', 'Rechercher', 'Favori', 'Copier le lien', 'Dupliquer', 'Supprimer'],
   )
-  await p.getByRole('menuitem', { name: 'Partager' }).click()
+  assert.equal(await feuille(p, 'Autres actions').getByRole('radio').count(), 3, 'trois tailles de texte')
+  await action(p, 'Partager').click()
   await p.getByRole('dialog', { name: 'Partage' }).getByLabel('Adresse de courriel').waitFor()
   await p.keyboard.press('Escape')
   await p.getByRole('dialog', { name: 'Partage' }).waitFor({ state: 'hidden' })
@@ -160,7 +155,7 @@ test('format S : le plan liste les titres ; le menu « … » ; le partage en pl
   await p.context().close()
 })
 
-test('format S : un lecteur ne passe pas en modification ; l’accueil ouvre le dernier document ; le volet « Documents »', async () => {
+test('format S : un lecteur ne passe pas en modification ; l’accueil est la liste des documents, avec « Reprendre » (31/12/2026)', async () => {
   const doc = docTest('s-lecteur')
   const p = await ouvrir('Paule', doc)
   const l = await ouvrir('Lucie', doc, { role: 'lecteur' })
@@ -168,13 +163,23 @@ test('format S : un lecteur ne passe pas en modification ; l’accueil ouvre le 
   assert.equal(await modifiable(l), false)
   assert.equal(await l.getByRole('button', { name: 'Terminer' }).count(), 0)
   assert.equal(await l.getByTitle('Renommer').count(), 0, 'un lecteur ne renomme pas')
-  // Plus de page « Mes documents » : l'accueil rouvre le dernier document.
-  await p.goto(`${pile.url}/#`)
-  await p.waitForFunction((d) => decodeURIComponent(location.hash.slice(1)) === d, doc)
-  await p.getByRole('button', { name: 'Plan et documents' }).click()
-  await p.getByRole('dialog').getByRole('tab', { name: 'Documents' }).click()
-  await p.getByRole('dialog').getByRole('searchbox', { name: 'Rechercher un document' }).waitFor()
-  await p.getByRole('dialog').getByRole('button', { name: 'Nouveau', exact: true }).waitFor()
+  // La liste des documents est un écran : on y va par le retour, on en revient par « Reprendre ».
+  await p.getByRole('button', { name: 'Retour aux documents' }).click()
+  await p.getByRole('heading', { level: 1, name: 'Documents' }).waitFor()
+  await p.getByRole('region', { name: 'Reprendre' }).getByRole('link').click()
+  await p.waitForSelector('.bn-editor')
+  assert.equal(await p.evaluate(() => decodeURIComponent(location.hash.slice(1))), doc)
+  await p.goBack()
+  await p.getByRole('searchbox', { name: 'Rechercher un document' }).fill('zzz-introuvable')
+  await p.getByRole('region', { name: 'Reprendre' }).waitFor({ state: 'detached' })
+  assert.equal(await p.getByRole('region', { name: 'Dossiers' }).count(), 0, 'pendant une recherche, ses résultats')
+  await p.getByRole('searchbox', { name: 'Rechercher un document' }).fill('')
+  await p.getByRole('button', { name: 'Nouveau', exact: true }).click()
+  await p.getByRole('menuitem', { name: 'Nouveau document' }).waitFor()
+  await p.keyboard.press('Escape')
+  await p.getByRole('button', { name: 'Nouvelle note', exact: true }).click()
+  await p.waitForSelector('.bn-editor')
+  assert.notEqual(await p.evaluate(() => decodeURIComponent(location.hash.slice(1))), doc)
   await l.context().close()
   await p.context().close()
 })
@@ -193,20 +198,18 @@ test('format S : l’état de synchronisation est un picto du bandeau, les favor
     'plus d’étoile dans le bandeau',
   )
   assert.equal(await p.getByText('Synchronisé', { exact: true }).count(), 0, 'plus de texte d’état en bas de page')
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem', { name: 'Ajouter aux favoris' }).waitFor()
-  // Taille du texte : 100, 150 et 200 % au format S (plus de 50 %).
-  assert.equal(await p.getByRole('menuitem', { name: '50\u202F%', exact: true }).count(), 0)
-  await p.getByRole('menuitem', { name: '200\u202F%', exact: true }).click()
+  await ouvrirMenu(p)
+  // Taille du texte : 100, 150 et 200 % au format S (plus de 50 %), le menu reste ouvert.
+  await feuille(p, 'Autres actions').getByText('200\u202F%', { exact: true }).click()
   const taille = () =>
     p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.bn-editor .bn-inline-content')).fontSize))
   for (const t0 = Date.now(); Date.now() - t0 < 3000 && (await taille()) < 30;) await attendre(100)
   assert.ok((await taille()) >= 30, 'le texte à 200 % est deux fois plus grand')
-  // Les favoris se basculent depuis le menu.
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem', { name: 'Ajouter aux favoris' }).click()
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem', { name: 'Retirer des favoris' }).waitFor()
+  // Les favoris se basculent depuis le menu ; le bouton dit s'il est actif, et ce qu'il fait.
+  await action(p, 'Favori').click()
+  await ouvrirMenu(p)
+  assert.equal(await action(p, 'Favori').getAttribute('aria-pressed'), 'true')
+  await p.context().close()
 })
 
 test('format S : un zoom mémorisé à 50 % (autre format) est ramené à 100 %, le palier le plus proche', async () => {
@@ -214,11 +217,8 @@ test('format S : un zoom mémorisé à 50 % (autre format) est ramené à 100 %,
   const p = await ouvrir('Paule', doc)
   await p.evaluate(() => localStorage.setItem('amend.zoom', '50'))
   await p.reload()
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  const coche = p
-    .getByRole('menuitemradio', { checked: true })
-    .or(p.getByRole('menuitem', { name: '100\u202F%', exact: true }))
-  await coche.first().waitFor()
+  await ouvrirMenu(p)
+  assert.equal(await feuille(p, 'Autres actions').getByRole('radio', { checked: true }).getAttribute('value'), '100')
   assert.equal(await p.locator('[data-amend-zoom]').first().getAttribute('data-amend-zoom'), '100')
 })
 
@@ -259,7 +259,7 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   const bandeau = p.locator('.amend-bandeau')
   const barre = bandeau.locator('[data-amend-barre-courte]')
   // Sans écrire : le bandeau du document, sans barre.
-  await bandeau.getByRole('button', { name: 'Plan et documents' }).waitFor()
+  await bandeau.getByRole('button', { name: 'Retour aux documents' }).waitFor()
   assert.equal(await barre.count(), 0, 'pas de barre tant qu’on n’écrit pas')
   // On écrit : la barre à la place du titre, la coche « Terminer » ; plus de palette flottante.
   await p.click('.bn-editor')
@@ -267,7 +267,7 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   await barre.waitFor()
   await bandeau.getByRole('button', { name: 'Terminer' }).waitFor()
   assert.equal(
-    await bandeau.getByRole('button', { name: 'Plan et documents' }).count(),
+    await bandeau.getByRole('button', { name: 'Retour aux documents' }).count(),
     0,
     'le titre a laissé sa place',
   )
@@ -278,13 +278,18 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   // « Aa » déplie les styles de paragraphe et le reste ; « Titre 1 » change le bloc du curseur, la barre reste.
   await barre.getByRole('button', { name: 'Mise en forme' }).click()
   const panneau = bandeau.locator('[data-amend-panneau-forme]')
-  for (const style of ['Paragraphe', 'Titre 1', 'Citation'])
+  // Cinq styles d'abord ; les autres derrière « Plus… » (31/12/2026, point 7).
+  for (const style of ['Texte', 'Titre 1', 'Titre 2', 'Citation', 'Liste'])
     await panneau.getByRole('button', { name: style, exact: true }).waitFor()
+  assert.equal(await panneau.getByRole('button', { name: 'Titre 3', exact: true }).count(), 0)
+  await panneau.getByRole('button', { name: 'Plus…', exact: true }).click()
+  await panneau.getByRole('button', { name: 'Titre 3', exact: true }).waitFor()
+  await panneau.getByRole('button', { name: 'Moins', exact: true }).click()
   await panneau.getByRole('button', { name: 'Exposant' }).waitFor()
   if (process.env.CAPTURE) await p.screenshot({ path: process.env.CAPTURE.replace('.png', '-panneau.png') })
   await panneau.getByRole('button', { name: 'Titre 1', exact: true }).click()
   await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor()
-  await panneau.getByRole('button', { name: 'Paragraphe', exact: true }).click()
+  await panneau.getByRole('button', { name: 'Texte', exact: true }).click()
   await p.locator('.bn-editor h1', { hasText: 'Une ville se refait' }).waitFor({ state: 'hidden' })
   // La page tient dans la zone visible : elle ne défile pas, et le cadre suit le clavier (zone visible simulée).
   const cadres = await p.evaluate(() => {
@@ -323,26 +328,26 @@ test('format S : pendant qu’on écrit, la barre de mise en forme prend la plac
   // « Terminer » : le bandeau du document revient.
   await bandeau.getByRole('button', { name: 'Terminer' }).click()
   await barre.waitFor({ state: 'hidden' })
-  await bandeau.getByRole('button', { name: 'Plan et documents' }).waitFor()
+  await bandeau.getByRole('button', { name: 'Retour aux documents' }).waitFor()
   await p.context().close()
 })
 
-test('format S : en Lire (choix du menu « … »), le texte seul : un appui n’ouvre pas le clavier, pas de volet de droite ; les corrections reviennent en Éditer', async () => {
+test('format S : le mode, visible dans le bandeau ; en Lire, le texte seul : un appui n’ouvre pas le clavier, la barre basse n’a que le plan', async () => {
   const doc = docTest('s-lire-choisi')
   const p = await ouvrir('Paule', doc)
   await p.click('.bn-editor')
   await p.keyboard.type('Du texte.')
   await p.getByRole('button', { name: 'Terminer' }).click()
-  await p.getByRole('button', { name: 'Relecture' }).waitFor() // le volet de droite, en Éditer
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem', { name: 'Passer en mode Lire', exact: true }).click()
+  await outil(p, /^Corrections/).waitFor()
+  assert.equal((await p.getByRole('button', { name: /^Mode : / }).innerText()).trim(), 'Éditer')
+  await passerEn(p, 'Lire')
   await p.locator('[data-amend-lecture]').waitFor()
-  assert.equal(await p.getByRole('button', { name: 'Relecture' }).count(), 0, 'pas de volet de droite en Lire')
+  await outil(p, 'Plan').waitFor()
+  assert.equal(await outil(p, /^Corrections/).count(), 0, 'pas de corrections en Lire')
   await p.click('.bn-editor')
   assert.equal(await modifiable(p), false, 'un appui n’ouvre pas le clavier en Lire')
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem', { name: 'Passer en mode Éditer', exact: true }).click()
-  await p.getByRole('button', { name: 'Relecture' }).waitFor()
+  await passerEn(p, 'Éditer')
+  await outil(p, /^Corrections/).waitFor()
   await p.context().close()
 })
 
@@ -362,36 +367,157 @@ test('format S : pas de poignées de bloc, marges de 10 px (Sylvain, 09/11/2026,
   await p.context().close()
 })
 
-test('format S : les tiroirs portent les volets de L, 300 px, sans titre ni croix, et se ferment par le voile (Sylvain, 17/12/2026)', async () => {
-  const p = await ouvrir('Paule', docTest('s-tiroirs-de-l'))
-  for (const [bouton, ouvert, autre, voile] of [
-    ['Plan et documents', 'Plan', 'Documents', 360],
-    ['Relecture', 'Corrections', 'Commentaires', 30],
-  ]) {
-    await p.getByRole('button', { name: bouton }).click()
-    const tiroir = p.getByRole('dialog', { name: bouton })
-    await tiroir.getByRole('tab', { name: ouvert }).waitFor()
-    await attendre(500) // le tiroir finit de glisser
-    const boite = await tiroir.boundingBox()
-    assert.equal(Math.round(boite.width), 300, 'la largeur des volets de L')
-    assert.equal(await tiroir.getByRole('heading').count(), 0, 'pas de titre')
-    assert.equal(await tiroir.getByRole('button', { name: /Fermer/ }).count(), 0, 'pas de croix')
-    // L'onglet ouvert porte son nom, comme en L.
-    assert.equal((await tiroir.getByRole('tab', { name: ouvert }).innerText()).trim(), ouvert)
-    await tiroir.getByRole('tab', { name: autre }).click()
-    assert.equal((await tiroir.getByRole('tab', { name: autre }).innerText()).trim(), autre)
-    // Le voile, hors du tiroir, le ferme ; l'onglet choisi reste à la réouverture.
-    await p.mouse.click(voile, 400)
-    await tiroir.waitFor({ state: 'hidden' })
-    await p.getByRole('button', { name: bouton }).click()
-    await tiroir.getByRole('tab', { name: autre, selected: true }).waitFor()
-    await p.keyboard.press('Escape')
-    await tiroir.waitFor({ state: 'hidden' })
+test('format S : la feuille du bas prend sa place sous le texte, sans le recouvrir ; poignée, glissement, Échap (31/12/2026, point 4)', async () => {
+  const p = await ouvrir('Paule', docTest('s-feuille'))
+  await outil(p, 'Margo (IA)').click()
+  const margo = feuille(p, 'Margo (IA)')
+  await margo.getByRole('textbox', { name: 'Votre demande' }).waitFor()
+  await attendre(400)
+  const boite = async () => {
+    const [f, m] = await Promise.all([margo.boundingBox(), p.locator('main').boundingBox()])
+    return { haut: Math.round(f.y), hauteur: Math.round(f.height), basDuTexte: Math.round(m.y + m.height) }
   }
+  const basse = await boite()
+  assert.equal(basse.basDuTexte, basse.haut, 'le texte s’arrête où la feuille commence')
+  assert.ok(basse.hauteur <= 844 / 2 + 1, `la moitié de la page au plus (${basse.hauteur} px)`)
+  await margo.getByRole('button', { name: 'Agrandir la feuille' }).click()
+  await attendre(200)
+  assert.ok((await boite()).hauteur > 700, 'agrandie d’un appui')
+  await margo.getByRole('button', { name: 'Réduire la feuille' }).click()
+  await attendre(200)
+  assert.equal((await boite()).hauteur, basse.hauteur)
+  // Un glissement vers le haut agrandit, vers le bas ferme.
+  const glisser = async (dy) => {
+    const g = await margo.getByRole('button', { name: /la feuille$/ }).boundingBox()
+    const [x, y] = [g.x + g.width / 2, g.y + g.height / 2]
+    await p.mouse.move(x, y)
+    await p.mouse.down()
+    await p.mouse.move(x, y + dy / 2)
+    await p.mouse.move(x, y + dy)
+    await p.mouse.up()
+    await attendre(300)
+  }
+  await glisser(-300)
+  assert.ok((await boite()).hauteur > 700, 'agrandie d’un glissement')
+  await glisser(500)
+  await margo.waitFor({ state: 'detached' })
+  // Échap ferme, et rend le foyer au bouton de la barre.
+  await outil(p, 'Plan').click()
+  await feuille(p, 'Plan').waitFor()
+  await p.keyboard.press('Escape')
+  await feuille(p, 'Plan').waitFor({ state: 'detached' })
+  assert.ok(await outil(p, 'Plan').evaluate((b) => b === document.activeElement), 'le foyer revient à la barre')
   await p.context().close()
 })
 
-test('format S : la présence des autres, réduite à côté du titre ; le compte sous l’avatar (Sylvain, 17/12/2026)', async () => {
+test('format S : la barre basse s’efface quand on descend, revient quand on remonte ; la lecture reprend où elle s’était arrêtée (31/12/2026, points 2 et 3)', async () => {
+  const doc = docTest('s-defilement')
+  const p = await ouvrir('Paule', doc)
+  await p.click('.bn-editor')
+  for (let i = 0; i < 40; i++) {
+    await p.keyboard.type(`Ligne ${i}.`)
+    if (i < 39) await p.keyboard.press('Enter')
+  }
+  await p.getByRole('button', { name: 'Terminer' }).click()
+  const barre = p.locator('.amend-barre-basse')
+  await barre.waitFor()
+  const main = p.locator('main')
+  await main.evaluate((m) => (m.scrollTop = 0))
+  await attendre(200)
+  await p.mouse.move(200, 400)
+  await p.mouse.wheel(0, 600)
+  await p.locator('.amend-barre-basse[data-effacee]').waitFor({ state: 'attached' })
+  // La descente finie d'abord : sous WebKit, deux molettes rapprochées se fondent en un seul défilement.
+  const position = () => main.evaluate((m) => m.scrollTop)
+  const immobile = async () => {
+    for (let avant = -1, y = await position(); y !== avant; y = await position()) {
+      avant = y
+      await attendre(300)
+    }
+    return position()
+  }
+  const bas = await immobile()
+  await p.mouse.wheel(0, -100)
+  const remonte = await immobile()
+  assert.ok(remonte < bas, `le texte est remonté (de ${bas} à ${remonte} px)`)
+  await p.locator('.amend-barre-basse:not([data-effacee])').waitFor({ timeout: 5000 })
+  await attendre(600) // la position se note au repos
+  const enHaut = () =>
+    p.evaluate(() => {
+      const y = document.querySelector('main').getBoundingClientRect().top
+      return [...document.querySelectorAll('.bn-editor .bn-inline-content')]
+        .find((b) => b.getBoundingClientRect().bottom > y + 8)
+        .textContent.match(/\d+/)[0]
+    })
+  const avant = Number(await enHaut())
+  assert.ok(avant > 3, `on a descendu (ligne ${avant})`)
+  await p.reload()
+  await attendrePassage(p, 'Ligne 39.')
+  let apres
+  for (const t0 = Date.now(); Date.now() - t0 < 8000 && Math.abs((apres = Number(await enHaut())) - avant) > 1;)
+    await attendre(200)
+  assert.ok(Math.abs(apres - avant) <= 1, `reprise à la ligne ${apres}, laissée à la ligne ${avant}`)
+  await p.context().close()
+})
+
+test('format S : dans l’appli (sans barres de navigateur), la barre de mise en forme est au bas de la page, « Aa » ne demande plus de clavier (31/12/2026, point 8)', async () => {
+  const p = await ouvrir('Paule', docTest('s-appli'))
+  await p.addInitScript(() => {
+    const vrai = window.matchMedia.bind(window)
+    window.matchMedia = (q) =>
+      q.includes('standalone')
+        ? {
+            matches: true,
+            media: q,
+            addEventListener() {},
+            removeEventListener() {},
+            addListener() {},
+            removeListener() {},
+          }
+        : vrai(q)
+  })
+  await p.reload()
+  await p.waitForSelector('.bn-editor')
+  await p.click('.bn-editor')
+  await p.keyboard.type('Une ville.')
+  const barre = p.locator('.amend-barre-clavier')
+  await barre.locator('[data-amend-barre-courte]').waitFor()
+  await p.getByRole('button', { name: 'Retour aux documents' }).waitFor()
+  const b = await barre.boundingBox()
+  assert.equal(Math.round(b.y + b.height), 844, 'au bas de la zone visible')
+  const clavier = () => p.evaluate(() => document.querySelector('.bn-editor').getAttribute('inputmode'))
+  await barre.getByRole('button', { name: 'Mise en forme' }).click()
+  assert.equal(await clavier(), 'none')
+  await barre.getByRole('button', { name: 'Titre 1', exact: true }).click()
+  await p.locator('.bn-editor h1', { hasText: 'Une ville' }).waitFor()
+  await barre.getByRole('button', { name: 'Mise en forme' }).click()
+  assert.equal(await clavier(), null, 'le clavier revient')
+  await p.keyboard.type(' Neuve')
+  await attendrePassage(p, 'Neuve')
+  // Le clavier s'ouvre (zone visible simulée) sur une ligne du bas de l'écran : elle reste visible.
+  for (let i = 0; i < 12; i++) {
+    await p.keyboard.press('Enter')
+    await p.keyboard.type(`Ligne ${i}`)
+  }
+  await p.locator('main').evaluate((m) => (m.scrollTop = 0))
+  await p.evaluate(() => {
+    const zone = window.visualViewport
+    Object.defineProperty(zone, 'height', { get: () => 420, configurable: true })
+    zone.dispatchEvent(new Event('resize'))
+  })
+  await attendre(400)
+  const [ligne, bas] = await Promise.all([p.getByText('Ligne 11', { exact: true }).boundingBox(), barre.boundingBox()])
+  assert.ok(
+    ligne.y + ligne.height <= bas.y + 1,
+    `la ligne qu’on écrit (${ligne.y} px) est au-dessus de la barre (${bas.y} px)`,
+  )
+  await barre.getByRole('button', { name: 'Terminer' }).click()
+  await barre.waitFor({ state: 'detached' })
+  assert.equal(await modifiable(p), false)
+  await p.context().close()
+})
+
+test('format S : la présence des autres, réduite à côté du titre ; le compte sur l’accueil (Sylvain, 17/12/2026)', async () => {
   const doc = docTest('s-presence')
   const p = await ouvrir('Paule', doc)
   const e = await ouvrir('Edith', doc)
@@ -403,7 +529,8 @@ test('format S : la présence des autres, réduite à côté du titre ; le compt
   await p.getByRole('menuitem', { name: 'Aller au curseur de Edith' }).waitFor()
   await p.getByRole('menuitem', { name: 'Aller au curseur de Odile' }).click()
   await p.getByRole('menuitem').first().waitFor({ state: 'hidden' })
-  await p.getByRole('banner').getByRole('button', { name: 'Mon compte' }).click()
+  await p.getByRole('button', { name: 'Retour aux documents' }).click()
+  await p.getByRole('button', { name: 'Mon compte' }).click()
   await p.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor()
   for (const x of [p, e, o]) await x.context().close()
 })
@@ -417,7 +544,7 @@ test('format S : au doigt, chaque bouton du bandeau se touche sur 44 px et les l
     'la page s’étend sous les zones réservées de l’iPhone',
   )
   const ecarts = await p.evaluate(() =>
-    [...document.querySelectorAll('header.amend-bandeau button')].flatMap((b) => {
+    [...document.querySelectorAll('header.amend-bandeau button, .amend-barre-basse button')].flatMap((b) => {
       const r = b.getBoundingClientRect()
       const x = r.left + r.width / 2
       const y = r.top + r.height / 2
@@ -428,21 +555,23 @@ test('format S : au doigt, chaque bouton du bandeau se touche sur 44 px et les l
         [x, y - 21],
         [x, y + 21],
       ]
-        .filter(([u, v]) => u >= 0 && v >= 0 && u < innerWidth)
+        .filter(([u, v]) => u >= 0 && v >= 0 && u < innerWidth && v < innerHeight)
         .map(([u, v]) => document.elementFromPoint(u, v))
         .filter((t) => !t || !(b === t || b.contains(t) || t.closest('button')))
         .map(() => b.getAttribute('aria-label') || b.textContent)
     }),
   )
   assert.deepEqual(ecarts, [], 'chaque point à 21 px du centre touche un bouton')
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem').first().waitFor()
-  const hauteurs = await p.getByRole('menuitem').evaluateAll((l) => l.map((m) => m.getBoundingClientRect().height))
+  await ouvrirMenu(p)
+  await attendre(400)
+  const hauteurs = await feuille(p, 'Autres actions')
+    .getByRole('button')
+    .evaluateAll((l) => l.map((m) => m.getBoundingClientRect().height))
   assert.ok(hauteurs.length && hauteurs.every((h) => h >= 44), `lignes du menu : ${hauteurs}`)
   await p.context().close()
 })
 
-test('format S : la pastille de nombre du volet droit n’est pas rognée par son bouton (Sylvain, 14/11/2026)', async () => {
+test('format S : la pastille de nombre des corrections n’est pas rognée par la barre basse (Sylvain, 14/11/2026)', async () => {
   const doc = docTest('s-pastille')
   const p = await ouvrirSur(nav, pile.url, 'Paule', doc)
   await p.click('.bn-editor')
@@ -453,17 +582,12 @@ test('format S : la pastille de nombre du volet droit n’est pas rognée par so
   await c.keyboard.type(' Ajout')
   const e = await ouvrir('Edith', doc)
   await attendreTexte(e, 'Il faisait nuit. Ajout')
-  const pastille = e.locator('.amend-bandeau-volet-droit .mantine-Indicator-indicator')
+  const pastille = outil(e, /^Corrections|Corrections$/).locator('.mantine-Indicator-indicator')
   await pastille.waitFor()
-  const rogne = await e.evaluate(() => {
-    const b = document.querySelector('.amend-bandeau-volet-droit')
-    return getComputedStyle(b).overflow
-  })
-  assert.equal(rogne, 'visible', 'le bouton ne rogne pas sa pastille')
+  assert.equal((await pastille.innerText()).trim(), '1')
   const boite = await pastille.boundingBox()
   assert.ok(boite.x + boite.width <= 390 && boite.y >= 0, 'la pastille tient dans l’écran')
-  const entiere = await e.evaluate(() => {
-    const el = document.querySelector('.amend-bandeau-volet-droit .mantine-Indicator-indicator')
+  const entiere = await pastille.evaluate((el) => {
     const r = el.getBoundingClientRect()
     const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
     return el === t || el.contains(t)
@@ -486,18 +610,17 @@ test('format S : « Corriger » une sélection n’ouvre aucun volet et la port�
   await p.click('.bn-editor .bn-inline-content', { clickCount: 3 })
   await p.locator('button', { hasText: 'Corriger' }).first().click()
   await p.getByText('Margo corrige la sélection').waitFor()
-  assert.equal(await p.getByRole('dialog').count(), 0, 'aucun tiroir ouvert')
+  assert.equal(await p.getByRole('dialog').count(), 0, 'aucune feuille ouverte')
   // Pendant qu'on écrit, le bandeau porte la barre de mise en forme (28/11/2026) : « Terminer » rend le
-  // bandeau du document, avec le bouton de la relecture.
+  // bandeau du document, et la barre basse, avec Margo.
   await p.getByRole('button', { name: 'Terminer' }).click()
-  await p.getByRole('button', { name: 'Relecture' }).click()
-  await p.getByRole('tab', { name: 'Margo (IA)' }).click()
+  await outil(p, 'Margo (IA)').click()
   await p.getByText('Sur la sélection').waitFor()
   assert.equal(await p.getByText('Sur tout le texte').count(), 0, 'la portée n’est pas « tout le texte »')
   await p.context().close()
 })
 
-test('format S : la pastille du volet droit s’anime pendant que Margo travaille, volet fermé (Sylvain, 14/11/2026)', async () => {
+test('format S : la pastille de Margo s’anime pendant qu’elle travaille, feuille fermée (Sylvain, 14/11/2026)', async () => {
   const doc = docTest('s-margo-occupe')
   const p = await ouvrir('Paule', doc)
   // Une réponse de Margo retardée : le temps de voir l'animation.
@@ -510,11 +633,11 @@ test('format S : la pastille du volet droit s’anime pendant que Margo travaill
   await attendre(500)
   await p.click('.bn-editor .bn-inline-content', { clickCount: 3 })
   await p.locator('button', { hasText: 'Corriger' }).first().click()
-  // La pastille est sur le bandeau du document, que « Terminer » ramène (28/11/2026).
+  // La pastille est sur la barre basse, que « Terminer » ramène (31/12/2026).
   await p.getByRole('button', { name: 'Terminer' }).click()
-  const pastille = p.locator('.amend-bandeau-volet-droit .mantine-Indicator-indicator')
+  const pastille = outil(p, /Margo/).locator('.mantine-Indicator-indicator')
   await pastille.waitFor()
-  assert.equal(await p.getByRole('dialog').count(), 0, 'volet fermé')
+  assert.equal(await p.getByRole('dialog').count(), 0, 'feuille fermée')
   assert.ok(
     await pastille.evaluate(
       (el) => el.hasAttribute('data-processing') || getComputedStyle(el).animationName !== 'none',
@@ -526,87 +649,129 @@ test('format S : la pastille du volet droit s’anime pendant que Margo travaill
   await p.context().close()
 })
 
-test('format S : « Tout accepter » et « Tout refuser » restent sous les onglets du tiroir quand la liste défile (Sylvain, 15/11/2026)', async () => {
-  const doc = docTest('s-suggestions-collees')
+/** Un document où Carla propose une correction à la fin de chacune des trois lignes de Paule. */
+async function troisCorrections(doc) {
   const p = await ouvrirSur(nav, pile.url, 'Paule', doc)
   await p.click('.bn-editor')
-  const n = 14
-  for (let i = 0; i < n; i++) {
+  for (const i of [1, 2, 3]) {
     await p.keyboard.type(`Ligne numero ${i}.`)
-    if (i < n - 1) await p.keyboard.press('Enter')
+    if (i < 3) await p.keyboard.press('Enter')
   }
   const c = await ouvrirSur(nav, pile.url, 'Carla', doc, { role: 'correcteur' })
-  await attendre(3000)
+  await attendrePassage(c, 'Ligne numero 3.')
+  await attendre(1500)
   await c.click('.bn-editor .bn-block-content >> nth=0')
   await c.keyboard.press('Control+Home')
-  for (let i = 0; i < n; i++) {
+  for (const i of [1, 2, 3]) {
     await c.keyboard.press('End')
-    await c.keyboard.type(' x')
-    if (i < n - 1) await c.keyboard.press('ArrowDown')
+    await c.keyboard.type(` ajout${i}`)
+    if (i < 3) await c.keyboard.press('ArrowDown')
   }
-  await attendre(2500)
+  await attendre(1500)
   const e = await ouvrir('Edith', doc)
-  await e.getByRole('button', { name: 'Relecture' }).click()
-  const bouton = e.getByRole('button', { name: 'Tout accepter' })
-  await bouton.waitFor()
-  await defilerJusquEnBas(bouton)
-  await attendre(400)
-  // Sous les onglets du volet (le tiroir n'a plus d'en-tête depuis le 17/12/2026).
-  const entete = await e.getByRole('dialog').getByRole('tablist').boundingBox()
-  const apres = await bouton.boundingBox()
-  assert.ok(
-    apres.y >= entete.y + entete.height - 1 && apres.y < entete.y + entete.height + 40,
-    `sous les onglets (${apres.y} px)`,
-  )
-  assert.ok(await e.getByRole('button', { name: 'Tout refuser' }).isVisible(), '« Tout refuser » aussi')
-  for (const x of [p, c, e]) await x.context().close()
+  await attendrePassage(e, 'ajout3')
+  // Le texte sans les corrections, tel qu'un lecteur le voit.
+  const l = await ouvrir('Lucie', doc, { role: 'lecteur' })
+  await attendrePassage(l, 'Ligne numero 3.')
+  return { p, c, e, l }
+}
+
+test('format S : les corrections une par une : la suivante arrive seule, « Annuler » rend la correction sans que rien ne soit parti, la feuille fermée applique (31/12/2026, point 5)', async () => {
+  const pages = await troisCorrections(docTest('s-une-par-une'))
+  const { e, l } = pages
+  await outil(e, /Corrections/).click()
+  const f = feuille(e, 'Corrections')
+  const carte = (i) => f.getByRole('group', { name: new RegExp(`ajout${i}`) })
+  await f.getByText('Correction 1 sur 3').waitFor()
+  await carte(1).waitFor()
+  await f.getByRole('button', { name: /^Accepter/ }).click()
+  await f.getByText('Correction acceptée').waitFor()
+  await carte(2).waitFor()
+  await f.getByText('Correction 1 sur 2').waitFor()
+  await f.getByRole('button', { name: 'Annuler', exact: true }).click()
+  await carte(1).waitFor()
+  await f.getByText('Correction 1 sur 3').waitFor()
+  // Annulée : passé le délai, rien n'est accepté chez les autres.
+  await attendre(6000)
+  assert.ok(!(await l.locator('.bn-editor').innerText()).includes('ajout1'), 'rien n’est parti')
+  // Une nouvelle décision applique la précédente ; la feuille fermée, la dernière.
+  await f.getByRole('button', { name: /^Accepter/ }).click()
+  await carte(2).waitFor()
+  await f.getByRole('button', { name: /^Refuser/ }).click()
+  await f.getByText('Correction refusée').waitFor()
+  await carte(3).waitFor()
+  await attendrePassage(l, 'ajout1')
+  await e.keyboard.press('Escape')
+  await f.waitFor({ state: 'detached' })
+  for (const t0 = Date.now(); Date.now() - t0 < 5000 && (await e.locator('.bn-editor').innerText()).includes('ajout2');)
+    await attendre(200)
+  assert.ok(!(await e.locator('.bn-editor').innerText()).includes('ajout2'), 'refusée, à la fermeture')
+  // Seule, une décision part au bout de quelques secondes, sans autre geste.
+  await outil(e, /Corrections/).click()
+  await carte(3).waitFor()
+  await f.getByRole('button', { name: /^Accepter/ }).click()
+  await f.getByText('Aucune').first().waitFor()
+  await attendrePassage(l, 'ajout3')
+  for (const x of Object.values(pages)) await x.context().close()
 })
 
-test('format S : un clic sur une carte (correction ou commentaire), hors boutons, ferme le tiroir et mène au passage (Sylvain, 15/11/2026)', async () => {
+test('format S : « Tout accepter » est dans le menu de la feuille ; toucher une correction la montre sans clavier, un second appui ouvre l’écriture (31/12/2026)', async () => {
+  const pages = await troisCorrections(docTest('s-tout-accepter'))
+  const { e, l } = pages
+  const marque = e.locator('.bn-suggestion-mark', { hasText: 'ajout2' }).first()
+  await marque.tap()
+  const f = feuille(e, 'Corrections')
+  await f.getByText('Correction 2 sur 3').waitFor()
+  assert.equal(await modifiable(e), false, 'pas de clavier')
+  await attendre(400)
+  const [m, b] = await Promise.all([marque.boundingBox(), f.boundingBox()])
+  assert.ok(m.y + m.height <= b.y, 'le passage se lit au-dessus de la feuille')
+  await marque.tap()
+  await f.waitFor({ state: 'detached' })
+  assert.equal(await modifiable(e), true, 'un second appui écrit')
+  await e.getByRole('button', { name: 'Terminer' }).click()
+  await outil(e, /Corrections/).click()
+  await f.getByRole('button', { name: 'Toutes les corrections' }).click()
+  await e.getByRole('menuitem', { name: 'Tout accepter' }).click()
+  for (const i of [1, 2, 3]) await attendrePassage(l, `ajout${i}`)
+  for (const x of Object.values(pages)) await x.context().close()
+})
+
+test('format S : une carte de commentaire mène au passage, la feuille reste ouverte dessous (31/12/2026, point 4)', async () => {
   const doc = docTest('s-carte-cliquable')
   const p = await ouvrirSur(nav, pile.url, 'Paule', doc)
   await p.click('.bn-editor')
   await p.keyboard.type('Il faisait nuit sur la ville.')
-  const c = await ouvrirSur(nav, pile.url, 'Carla', doc, { role: 'correcteur' })
-  await attendre(2500)
-  await c.click('.bn-editor .bn-inline-content')
-  await c.keyboard.press('End')
-  await c.keyboard.type(' Ajout.')
-  await attendre(1000)
-  await c
+  await p
     .getByText('Il faisait nuit', { exact: false })
     .first()
     .dblclick({ position: { x: 100, y: 5 } })
-  const bouton = c.locator('.bn-formatting-toolbar button[aria-label="Ajouter un commentaire"]')
-  await bouton.click()
+  await p.locator('.bn-formatting-toolbar button[aria-label="Ajouter un commentaire"]').click()
   await attendre(400)
-  await c.keyboard.type('Pourquoi la nuit ?')
-  await c.keyboard.press('Control+Enter')
+  await p.keyboard.type('Pourquoi la nuit ?')
+  await p.keyboard.press('Control+Enter')
   await attendre(1500)
   const e = await ouvrir('Edith', doc)
-  await attendre(2500)
-  // La carte de correction : un coin, hors nom, passage et boutons.
-  await e.getByRole('button', { name: 'Relecture' }).click()
-  const carte = e.locator('.amend-suggestions-liste > li').first()
-  await carte.waitFor()
-  await attendre(800) // le tiroir finit de glisser
-  const b1 = await carte.boundingBox()
-  await e.mouse.click(b1.x + 3, b1.y + b1.height - 3)
-  await e.getByRole('dialog').waitFor({ state: 'hidden' })
-  // La carte de commentaire.
-  await e.getByRole('button', { name: 'Relecture' }).click()
-  await e.locator('[role=tab][aria-label="Commentaires"]').click()
-  const fil = e.locator('.bn-thread').first()
+  await e.locator('.bn-thread-mark').first().waitFor()
+  // Toucher le passage commenté montre son fil, sans clavier.
+  await e.locator('.bn-thread-mark').first().tap()
+  const f = feuille(e, 'Commentaires')
+  const fil = f.locator('.bn-thread').first()
   await fil.waitFor()
-  await attendre(800)
-  const b2 = await fil.boundingBox()
-  await e.mouse.click(b2.x + 3, b2.y + 3)
-  await e.getByRole('dialog').waitFor({ state: 'hidden' })
-  for (const x of [p, c, e]) await x.context().close()
+  assert.equal(await modifiable(e), false, 'pas de clavier')
+  await attendre(500)
+  const b = await fil.boundingBox()
+  await e.mouse.click(b.x + 3, b.y + 3)
+  await attendre(400)
+  assert.ok(await f.isVisible(), 'la feuille reste')
+  const [m, h] = await Promise.all([e.locator('.bn-thread-mark').first().boundingBox(), f.boundingBox()])
+  assert.ok(m.y + m.height <= h.y, 'le passage se lit au-dessus')
+  for (const x of [p, e]) await x.context().close()
 })
 
-test('format S : « Se déconnecter », sous l’avatar comme en L (17/12/2026), ferme la session et revient à la connexion', async () => {
+test('format S : « Se déconnecter », sous l’avatar de l’accueil (31/12/2026), ferme la session et revient à la connexion', async () => {
   const p = await ouvrir('Paule', docTest('s-deconnexion'))
+  await p.getByRole('button', { name: 'Retour aux documents' }).click()
   await p.getByRole('button', { name: 'Mon compte' }).click()
   await p.getByRole('menuitem', { name: 'Se déconnecter' }).click()
   await p.getByRole('button', { name: 'Entrer' }).waitFor()
@@ -634,6 +799,7 @@ test('page de connexion : au milieu de l’écran, sans défilement de côté ; 
         ecran: innerWidth,
         // Le contenu est à égale distance du haut et du bas, ou plus haut que l'écran (alors il défile).
         dessus: Math.round(pile.top - b.top),
+        marge: Math.round(cadre.firstElementChild.getBoundingClientRect().left - b.left),
         dessous: Math.round(b.bottom - pile.bottom),
         marque: parseFloat(getComputedStyle(marque).fontSize),
       }
@@ -651,6 +817,7 @@ test('page de connexion : au milieu de l’écran, sans défilement de côté ; 
   }
   assert.ok(s.marque < l.marque && s.titre < l.titre, `titres plus petits au format S (${JSON.stringify([s, l])})`)
   assert.equal(s.largeur, s.ecran, 'toute la largeur du téléphone')
+  assert.equal(s.marge, 16, 'sans toucher les bords (Sylvain, 31/12/2026, « Et 11 »)')
   assert.ok(l.largeur <= 600, `une colonne étroite sur grand écran (${l.largeur} px)`)
 })
 
@@ -693,20 +860,18 @@ test('format S : aucun champ de saisie sous 16 px, pour que Safari sur iPhone n�
   await p.getByRole('textbox', { name: /Titre du document/ }).waitFor()
   await controler(p, 'titre')
   await p.keyboard.press('Escape')
-  await p.getByRole('button', { name: 'Relecture' }).click()
-  await p.getByRole('tab', { name: 'Margo (IA)' }).click()
+  await outil(p, 'Margo (IA)').click()
   await p.getByRole('textbox', { name: 'Votre demande' }).waitFor()
   await controler(p, 'Margo')
   await p.keyboard.press('Escape')
   await p.getByRole('dialog').waitFor({ state: 'hidden' })
-  await p.getByRole('button', { name: 'Plan et documents' }).click()
-  await p.getByRole('tab', { name: 'Documents' }).click()
-  await p.getByLabel('Rechercher un document').or(p.getByPlaceholder('Rechercher un document')).first().waitFor()
+  await p.getByRole('button', { name: 'Retour aux documents' }).click()
+  await p.getByRole('searchbox', { name: 'Rechercher un document' }).waitFor()
   await controler(p, 'documents')
-  await p.keyboard.press('Escape')
-  await p.getByRole('dialog').waitFor({ state: 'hidden' })
-  await p.getByRole('button', { name: 'Autres actions' }).click()
-  await p.getByRole('menuitem', { name: 'Partager' }).click()
+  await p.goBack()
+  await p.waitForSelector('.bn-editor')
+  await ouvrirMenu(p)
+  await action(p, 'Partager').click()
   await p.getByRole('textbox', { name: /Adresse de courriel/ }).waitFor()
   await controler(p, 'partage', 2)
   assert.equal(vus.length, 6)

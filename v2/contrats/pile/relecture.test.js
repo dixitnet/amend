@@ -266,18 +266,21 @@ test('historique : ouvert pour tous ; nommer une version seulement pour l’édi
       volet: document.querySelector('aside')?.hasAttribute('inert') === false,
     }))
   assert.deepEqual(await etat(p), { dansLeVolet: true, ailleurs: false, onglets: false, volet: true })
-  // La version choisie a la couleur de l'interface, non le bleu de BlockNote (Sylvain, 09/12/2026).
+  // La version choisie a la couleur de l'interface, non le bleu de BlockNote (Sylvain, 09/12/2026) : en bord, sur le
+  // fond clair de cette couleur (30/12/2026).
   const couleurs = await p.evaluate(() => {
     const zone = document.querySelector('aside')
     const temoin = document.createElement('span')
-    temoin.style.backgroundColor = 'var(--mantine-primary-color-filled)'
+    temoin.style.color = 'var(--mantine-primary-color-filled)'
+    temoin.style.backgroundColor = 'var(--mantine-primary-color-light)'
     zone.append(temoin)
-    const interface_ = getComputedStyle(temoin).backgroundColor
+    const { color, backgroundColor } = getComputedStyle(temoin)
+    const interface_ = [color, backgroundColor]
     temoin.remove()
-    const choisie = document.querySelector('.bn-snapshot.selected')
-    return { interface: interface_, choisie: choisie && getComputedStyle(choisie).backgroundColor }
+    const choisie = getComputedStyle(document.querySelector('.bn-snapshot.selected'))
+    return { interface: interface_, choisie: [choisie.borderTopColor, choisie.backgroundColor] }
   })
-  assert.equal(couleurs.choisie, couleurs.interface)
+  assert.deepEqual(couleurs.choisie, couleurs.interface)
   await p.locator('aside').getByRole('button', { name: 'Fermer', exact: true }).click()
   await p.locator('.bn-versioning-sidebar').waitFor({ state: 'detached' })
   assert.deepEqual(await etat(p), { dansLeVolet: false, ailleurs: false, onglets: true, volet: false })
@@ -464,9 +467,15 @@ test('suivi : cliquer une carte fait défiler le texte jusqu’à la suggestion 
   await p.reload()
   await p.waitForSelector('.bn-editor')
   const pastille = () =>
-    p.evaluate(() => document.querySelector('header .mantine-Indicator-indicator')?.textContent ?? '')
+    p.evaluate(() => document.querySelector('aside .mantine-Indicator-indicator')?.textContent ?? '')
   for (const t0 = Date.now(); Date.now() - t0 < 10000 && (await pastille()) !== '1';) await attendre(200)
-  assert.equal(await pastille(), '1', 'le total des tâches sur le bouton du volet droit')
+  assert.equal(await pastille(), '1', 'le nombre de corrections sur leur onglet')
+  // Volet ouvert : pas de deuxième pastille dans le bandeau ; fermé, elle y revient (30/12/2026).
+  const duBandeau = p.locator('header .mantine-Indicator-indicator')
+  assert.equal(await duBandeau.count(), 0, 'volet ouvert, pas de pastille au bandeau')
+  await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
+  await duBandeau.getByText('1', { exact: true }).waitFor()
+  await p.getByRole('button', { name: 'Corrections, commentaires et Margo (IA)' }).click()
   await attendrePanneau(p, /Carla ajoute «\s?Fin\s?»/)
   await p.evaluate(() => document.querySelector('.amend-coquille-defilement').scrollTo(0, 0))
   await attendre(300)

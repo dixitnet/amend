@@ -60,8 +60,12 @@ const problemes = (page, pseudo) =>
       for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
         const t = n.textContent.trim()
         // Un symbole sans lettre (l'astérisque d'un champ obligatoire) n'a pas de langue,
-        // ni les initiales d'un avatar, tirées du nom de la personne (13/12/2026).
-        if (!/\p{L}/u.test(t) || n.parentElement.closest('.bn-container, script, style, .mantine-Avatar-placeholder'))
+        // ni les initiales d'un avatar, tirées du nom de la personne (13/12/2026), ni une date (`time`), écrite
+        // par Intl dans la langue de l'interface (31/12/2026).
+        if (
+          !/\p{L}/u.test(t) ||
+          n.parentElement.closest('.bn-container, script, style, time, .mantine-Avatar-placeholder')
+        )
           continue
         const bloc = n.parentElement.textContent
         if (!bloc.includes('⟦') || !bloc.includes('⟧')) p.push(`texte en dur : « ${t.slice(0, 40)} »`)

@@ -10,3 +10,8 @@ export function useFormatS() {
   const { breakpoints } = useMantineTheme()
   return useMediaQuery(`(width < ${breakpoints.sm})`, false, { getInitialValueInEffect: false }) === true
 }
+
+/** `true` quand amend.ink est ouverte comme une appli, sans les barres du navigateur (depuis l'écran d'accueil du
+ * téléphone ; 31/12/2026) : rien ne s'intercale alors entre la page et le clavier. */
+export const useAppliInstallee = () =>
+  useMediaQuery('(display-mode: standalone)', false, { getInitialValueInEffect: false }) === true

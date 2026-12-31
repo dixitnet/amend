@@ -1,18 +1,23 @@
 // L'accueil : redirige vers le dernier document ouvert, sinon la coquille vide.
 import { useEffect } from 'react'
-import { EcranMessage, Coquille, Bandeau, TexteDeVolet, useFormat } from '../../design/index.js'
+import { EcranMessage, Coquille, Bandeau, TexteDeVolet, useFormat, useFormatS } from '../../design/index.js'
 import { messageErreur } from '../../i18n/index.js'
 import { trierDocuments } from '../../domaine/index.js'
 import { useVolets } from './volets.js'
 import { t, compteDe, boutonGauche } from './commun.js'
 import { lireDernier, useVoletDocuments } from './voletDocuments.jsx'
 import { useAlertes } from './ligneAlertes.js'
+import { AccueilS } from './AccueilS.jsx'
 
 /** À l'ouverture, et aux anciennes adresses de la page « Mes documents »
  * (supprimée le 10/11/2026, Sylvain) : le dernier document ouvert dans ce
  * navigateur, sinon le plus récent ; sans document, la coquille et le volet
- * « Documents ». */
-export function Accueil({ config, personne }) {
+ * « Documents ». Au format S, la liste des documents est un écran (Sylvain, 31/12/2026). */
+export function Accueil(props) {
+  return useFormatS() ? <AccueilS {...props} /> : <DernierDocument {...props} />
+}
+
+function DernierDocument({ config, personne }) {
   const voletDocs = useVoletDocuments(null)
   const { etroit } = useFormat()
   const volets = useVolets(etroit)
