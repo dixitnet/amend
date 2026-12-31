@@ -1,7 +1,8 @@
 // Règle 1 révisée (08/11/2026) : les extensions importent ce qu'exigent les
 // points d'extension de BlockNote, dans les versions que BlockNote embarque ;
 // seconde révision (09/11/2026) : la partie serveur de l'adaptateur BlockNote
-// importe aussi `prosemirror-transform` et `lib0`, l'adaptateur y/hub `lib0`.
+// importe aussi `prosemirror-transform` et `lib0`, l'adaptateur y/hub `lib0` ;
+// 31/12/2026 : les extensions importent `prosemirror-view`, pour les décorations.
 // Deux copies de ProseMirror feraient deux mondes incompatibles (un greffon
 // créé avec l'une ne serait pas reconnu par l'autre) : une seule copie de
 // chacun, déclarée en version exacte, et celle que BlockNote demande.
@@ -17,6 +18,7 @@ const PAQUETS = [
   'prosemirror-state',
   'prosemirror-model',
   'prosemirror-transform',
+  'prosemirror-view',
   '@handlewithcare/prosemirror-inputrules',
 ]
 

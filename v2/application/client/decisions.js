@@ -1,12 +1,13 @@
 // Format S : les corrections une par une, avec « Annuler » (Sylvain, 31/12/2026, « 1 a 8 », point 5). Accepter une
 // correction, c'est écrire dans le texte partagé ; l'annuler ensuite ne la rendrait pas telle qu'elle était (auteur,
 // proposition). La décision attend donc quelques secondes avant d'être appliquée : la correction quitte la liste
-// tout de suite, et « Annuler » la rend, sans que rien ne soit parti. Une nouvelle décision, la feuille fermée, le
+// tout de suite, le texte en montre le résultat, et « Annuler » la rend, sans que rien ne soit parti. Une nouvelle décision, la feuille fermée, le
 // mode changé ou la page quittée appliquent celle qui attend. Si la page meurt avant, la correction est toujours là, à arbitrer.
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * @param {{ liste: any[], accepter: (s: any) => void, refuser: (s: any) => void, retrouver: (s: any) => any } | null} suggestions
+ * @param {{ liste: any[], accepter: (s: any) => void, refuser: (s: any) => void, retrouver: (s: any) => any,
+ *   apercu: (geste?: string, s?: any) => void } | null} suggestions
  *   la liste et les gestes de l'éditeur
  * @param {number} delai  en millisecondes
  */
@@ -32,9 +33,12 @@ export function useDecisions(suggestions, delai) {
     clearTimeout(decision.minuteur)
     retenir(null)
     const s = actuelles.current?.retrouver(decision.s)
-    if (!s) return
-    appliquees.current = [...appliquees.current, s]
-    actuelles.current[decision.geste](s)
+    if (s) {
+      appliquees.current = [...appliquees.current, s]
+      actuelles.current[decision.geste](s)
+    }
+    // Après le geste : le texte passe du résultat montré au résultat écrit, sans revenir en arrière.
+    actuelles.current?.apercu()
   }
   const appliquerActuel = useRef(appliquer)
   appliquerActuel.current = appliquer
@@ -63,11 +67,13 @@ export function useDecisions(suggestions, delai) {
     decider: (geste, s) => {
       appliquer()
       retenir({ geste, s, minuteur: setTimeout(() => appliquerActuel.current(), delai) })
+      actuelles.current?.apercu(geste, s)
     },
     /** Rend la correction à la liste. */
     annuler: () => {
       clearTimeout(attente.current?.minuteur)
       retenir(null)
+      actuelles.current?.apercu()
     },
     appliquer,
   }

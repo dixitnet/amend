@@ -174,6 +174,18 @@ nav[data-amend-bloc='tableDesMatieres'] select {
   text-decoration-color: var(--user-color-dark);
 }
 
+/* réglage : css.editeur.decision */
+/* Format S : une décision qui attend (« Annuler ») montre tout de suite son résultat (Sylvain, 31/12/2026) :
+   ce qui part est caché, ce qui reste se lit comme le texte autour. */
+.bn-container .bn-editor [data-amend-decision='part'] {
+  display: none;
+}
+.bn-container .bn-editor .bn-suggestion-mark:has([data-amend-decision='reste']) {
+  background-color: transparent;
+  border-bottom: none;
+  text-decoration: none;
+}
+
 /* réglage : css.editeur.curseurs */
 /* Le nom porté par le curseur d'une autre personne : la police de l'interface, pas celle du texte (30/12/2026). */
 .bn-editor .bn-collaboration-cursor__label {

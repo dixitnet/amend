@@ -46,9 +46,21 @@ test('règle 1 révisée : les extensions importent ce qu’exigent les points d
     'extensions/x.js',
     "import { inputRules } from '@handlewithcare/prosemirror-inputrules'\nexport const x = inputRules",
   )
+  // Les décorations (31/12/2026).
+  await accepte('extensions/x.js', "import { Decoration } from 'prosemirror-view'\nexport const x = Decoration")
   await refuse(
     'extensions/x.js',
     "import { EditorView } from 'prosemirror-view'\nexport const x = EditorView",
+    /fondation importée/,
+  )
+  await refuse(
+    'extensions/x.js',
+    "import { undo } from 'prosemirror-history'\nexport const x = undo",
+    /fondation importée/,
+  )
+  await refuse(
+    'adaptateurs/blocknote/x.js',
+    "import { Decoration } from 'prosemirror-view'\nexport const x = Decoration",
     /fondation importée/,
   )
   await refuse(
