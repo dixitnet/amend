@@ -36,7 +36,7 @@ const ouvrirMenu = async (page) => {
 const action = (page, nom) => feuille(page, 'Autres actions').getByRole('button', { name: nom, exact: true })
 const passerEn = async (page, mode) => {
   await page.getByRole('button', { name: /^Mode : / }).click()
-  await page.getByRole('menuitem', { name: mode, exact: true }).click()
+  await page.getByRole('menuitemradio', { name: mode, exact: true }).click()
 }
 /** Attend qu'un passage soit dans le texte. */
 const attendrePassage = (page, passage) =>
@@ -342,6 +342,11 @@ test('format S : le mode, visible dans le bandeau ; en Lire, le texte seul : un 
   assert.equal((await p.getByRole('button', { name: /^Mode : / }).innerText()).trim(), 'Éditer')
   await passerEn(p, 'Lire')
   await p.locator('[data-amend-lecture]').waitFor()
+  // Le choix en cours s'annonce aux lecteurs d'écran (31/12/2026).
+  await p.getByRole('button', { name: /^Mode : / }).click()
+  assert.equal(await p.getByRole('menuitemradio', { name: 'Lire', checked: true }).count(), 1)
+  assert.equal(await p.getByRole('menuitemradio', { checked: false }).count(), 2)
+  await p.keyboard.press('Escape')
   await outil(p, 'Plan').waitFor()
   assert.equal(await outil(p, /^Corrections/).count(), 0, 'pas de corrections en Lire')
   await p.click('.bn-editor')

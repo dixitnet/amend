@@ -34,6 +34,7 @@ import {
 import { useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
+import { ChoixDeMenu } from './ChoixDeMenu.jsx'
 import { Marque } from './Picto.jsx'
 import { MenuNouveau } from './VoletDocuments.jsx'
 
@@ -150,13 +151,12 @@ export function ElementsDeMenu({ elements, pied, champPicto = 'picto' }) {
         a.separe ? <Menu.Divider key={`${a.cle}-sep`} /> : null,
         a.titre ? (
           <Menu.Label key={a.cle}>{a.libelle}</Menu.Label>
+        ) : a.coche !== undefined ? (
+          <ChoixDeMenu key={a.cle} coche={a.coche} surClic={a.surClic}>
+            {a.libelle}
+          </ChoixDeMenu>
         ) : (
-          <Menu.Item
-            key={a.cle}
-            leftSection={<PictoDe role={a.coche === undefined ? a[champPicto] : 'choisi'} />}
-            {...(a.coche === undefined ? {} : { role: 'menuitemradio', 'aria-checked': a.coche })}
-            onClick={a.surClic}
-          >
+          <Menu.Item key={a.cle} leftSection={<PictoDe role={a[champPicto]} />} onClick={a.surClic}>
             {a.libelle}
           </Menu.Item>
         ),

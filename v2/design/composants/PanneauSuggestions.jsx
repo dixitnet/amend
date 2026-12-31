@@ -15,19 +15,22 @@
 // (`Parcours`), sous « Tout accepter » et « Tout refuser »,
 // qui restent en haut quand la liste défile.
 import { Stack, Group, Text, Button, Paper, UnstyledButton, ColorSwatch } from '@mantine/core'
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { useCarteActive } from '../carteActive.js'
 import { Parcours } from './Parcours.jsx'
 
-/** Le passage : ce qui est supprimé, puis ce qui est ajouté. */
-export const Passage = ({ passage }) => (
-  <Text>
-    {passage.avant ? <del>{passage.avant}</del> : null}
-    {passage.avant && passage.apres ? ' ' : null}
-    {passage.apres ? <ins>{passage.apres}</ins> : null}
-  </Text>
-)
+/** Ce qu'un auteur propose : ce qui est supprimé, puis ce qui est ajouté ; sans passage, une phrase. Plusieurs
+ * passages quand ses corrections se suivent sans rien entre elles (Sylvain, 31/12/2026, « 1b »). */
+export const Passages = ({ passages }) =>
+  passages.map(({ passage, texte }, i) => (
+    <Text key={i}>
+      {passage ? null : texte}
+      {passage?.avant ? <del>{passage.avant}</del> : null}
+      {passage?.avant && passage.apres ? ' ' : null}
+      {passage?.apres ? <ins>{passage.apres}</ins> : null}
+    </Text>
+  ))
 
 export function PanneauSuggestions({
   titre,
@@ -110,17 +113,28 @@ export function PanneauSuggestions({
               {/* Le nom aussi amène le texte à la suggestion (Sylvain, 12/11/2026) ;
                   au clavier, le passage dessous fait la même chose (hors de
                   la tabulation, le nom reste lu). */}
-              <UnstyledButton tabIndex={-1} {...nom}>
-                <Group {...signature}>
-                  {/* La couleur de l'auteur, celle de ses corrections dans le texte : un repère
-                      pour l'œil, le nom restant l'information (19/11/2026). */}
-                  {l.couleur ? <ColorSwatch aria-hidden="true" {...pastille(l.couleur)} /> : null}
-                  <Text {...auteur}>{l.auteur}</Text>
-                </Group>
-              </UnstyledButton>
-              <UnstyledButton aria-label={l.texte} data-amend-carte>
-                {l.passage ? <Passage passage={l.passage} /> : <Text>{l.texte}</Text>}
-              </UnstyledButton>
+              {l.auteurs.map((a, rang) => (
+                <Fragment key={rang}>
+                  <UnstyledButton tabIndex={-1} {...nom}>
+                    <Group {...signature}>
+                      {/* La couleur de l'auteur, celle de ses corrections dans le texte : un repère
+                          pour l'œil, le nom restant l'information (19/11/2026). */}
+                      {a.couleur ? <ColorSwatch aria-hidden="true" {...pastille(a.couleur)} /> : null}
+                      <Text {...auteur}>{a.nom}</Text>
+                    </Group>
+                  </UnstyledButton>
+                  {/* Un seul bouton par carte pour le clavier : le premier passage, qui porte la phrase entière. */}
+                  {rang ? (
+                    <div>
+                      <Passages passages={a.passages} />
+                    </div>
+                  ) : (
+                    <UnstyledButton aria-label={l.texte} data-amend-carte>
+                      <Passages passages={a.passages} />
+                    </UnstyledButton>
+                  )}
+                </Fragment>
+              ))}
               {arbitre ? (
                 <Group {...boutons}>
                   {/* Un nom par ligne pour les lecteurs d'écran (audit du 10/11/2026). */}

@@ -4,17 +4,18 @@
 // (`decision`), tant que l'application le permet. Sans `surAccepter` (le correcteur), on parcourt sans arbitrer.
 // Mantine tel quel ; textes déjà traduits ; les gestes remontent par les fonctions de rappel.
 import { ActionIcon, Avatar, Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { Fragment } from 'react'
 import { PictoDe } from '../pictos.jsx'
 import { REGLAGES } from '../reglages.js'
 import { Parcours } from './Parcours.jsx'
-import { Passage } from './PanneauSuggestions.jsx'
+import { Passages } from './PanneauSuggestions.jsx'
 
 const C = REGLAGES.correctionS
 
 /**
  * @param {{
- *   correction: { cle: string, texte: string, auteur: string, couleur?: string | null,
- *     passage: { avant: string, apres: string } | null } | null,
+ *   correction: { cle: string, texte: string, auteurs: Array<{ nom: string, couleur?: string | null,
+ *     passages: Array<{ texte: string, passage: { avant: string, apres: string } | null }> }> } | null,
  *   vide: string,  quand il n'y a plus de correction,
  *   invitation?: string | null,
  *   parcours?: object | null,  comme en L (`Parcours`),
@@ -70,18 +71,22 @@ export function CorrectionSeule({
       {correction ? (
         <>
           <Stack {...C.carte} role="group" aria-label={correction.texte} data-amend-carte="">
-            <Group {...C.auteur}>
-              <Avatar
-                name={correction.auteur}
-                aria-hidden
-                {...C.avatar}
-                {...(correction.couleur ? REGLAGES.couleurDePersonne(correction.couleur) : {})}
-              />
-              <Text>{correction.auteur}</Text>
-            </Group>
-            <div className="amend-correction-passage">
-              {correction.passage ? <Passage passage={correction.passage} /> : <Text>{correction.texte}</Text>}
-            </div>
+            {correction.auteurs.map((a, rang) => (
+              <Fragment key={rang}>
+                <Group {...C.auteur}>
+                  <Avatar
+                    name={a.nom}
+                    aria-hidden
+                    {...C.avatar}
+                    {...(a.couleur ? REGLAGES.couleurDePersonne(a.couleur) : {})}
+                  />
+                  <Text>{a.nom}</Text>
+                </Group>
+                <div className="amend-correction-passage">
+                  <Passages passages={a.passages} />
+                </div>
+              </Fragment>
+            ))}
           </Stack>
           {surAccepter ? (
             <Group {...C.boutons} className="amend-correction-boutons">

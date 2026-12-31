@@ -295,7 +295,13 @@ test('panneau des suggestions en consultation (sans surAccepter) : les cartes, s
   const html = rendre(
     h(design.PanneauSuggestions, {
       titre: 'Suggestions',
-      lignes: [{ cle: 'a', texte: 'Carla ajoute « donc »', auteur: 'Carla', passage: { avant: '', apres: 'donc' } }],
+      lignes: [
+        {
+          cle: 'a',
+          texte: 'Carla ajoute « donc »',
+          auteurs: [{ nom: 'Carla', passages: [{ texte: 't', passage: { avant: '', apres: 'donc' } }] }],
+        },
+      ],
       libelles: {
         accepter: 'A',
         refuser: 'R',
@@ -889,12 +895,37 @@ test('format S : la barre basse et ses nombres, la feuille ouverte à sa place, 
   assert.match(appli, /aria-label="Mode : Éditer"/, 'le bandeau du document reste')
 })
 
+test('corrections qui se touchent : une carte, chaque auteur et ce qu’il propose, une seule paire de boutons (31/12/2026)', () => {
+  const carte = {
+    cle: 'a',
+    texte: 'Ada ajoute « x » et Bob ajoute « y »',
+    auteurs: [
+      { nom: 'Ada', passages: [{ texte: 't', passage: { avant: '', apres: 'x' } }] },
+      { nom: 'Bob', passages: [{ texte: 'Mise en forme', passage: null }] },
+    ],
+  }
+  const libelles = { accepter: 'A', refuser: 'R', accepterDe: (x) => `A : ${x}`, refuserDe: (x) => `R : ${x}` }
+  const gestes = { surAccepter: () => {}, surRefuser: () => {} }
+  for (const html of [
+    rendre(h(design.PanneauSuggestions, { titre: 'S', lignes: [carte], libelles, ...gestes })),
+    rendre(h(design.CorrectionSeule, { correction: carte, vide: 'V', libelles, ...gestes })),
+  ]) {
+    assert.match(html, /Ada[^]*<ins>x<\/ins>[^]*Bob[^]*Mise en forme/)
+    assert.equal(html.split('aria-label="A : Ada ajoute « x » et Bob ajoute « y »"').length, 2)
+    assert.equal(html.split('data-amend-carte').length, 2)
+  }
+})
+
 test('format S : une correction seule ; sans droit d’arbitrer, ni Refuser ni Accepter ; la décision s’annule (31/12/2026)', () => {
   const t = creerTraducteur('fr')
   const seule = (o) =>
     rendre(
       h(design.CorrectionSeule, {
-        correction: { cle: 'a', texte: 'Ada ajoute « x »', auteur: 'Ada', passage: { avant: 'vieux', apres: 'neuf' } },
+        correction: {
+          cle: 'a',
+          texte: 'Ada ajoute « x »',
+          auteurs: [{ nom: 'Ada', passages: [{ texte: 't', passage: { avant: 'vieux', apres: 'neuf' } }] }],
+        },
         vide: 'Aucune correction',
         libelles: {
           accepter: t('suggestions.accepter'),
