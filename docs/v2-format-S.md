@@ -2,6 +2,8 @@
 
 État au 09/11/2026 : **maquette visuelle validée par Sylvain**, puis **développée dans la v2** (plan arbitré : `docs/v2-format-S-plan.md`). Maquette : `docs/v2-maquettes/telephone/`, publiée sur https://claude.ai/artifact/1Up7ViVTDpskEYqe58mHy5 . Décisions : `docs/journal-decisions.md`, § 35.
 
+**Refait le 31/12/2026** (Sylvain, « 1 a 8 », puis « Et 11 ») d'après `docs/v2-maquettes/telephone-appli/` : écran d'accueil, barre basse, feuille du bas, corrections une par une, mode visible, menus courts, barre posée sur le clavier dans l'appli. Voir `docs/journal-decisions.md` à cette date ; ce qui suit décrit la version précédente et ne vaut plus là où les deux diffèrent (bandeau, volets, menu).
+
 Règle de départ : regarder d'abord comment procède Docs (règle permanente n° 11). Chaque point ci-dessous dit ce que fait Docs.
 
 ## Principe
