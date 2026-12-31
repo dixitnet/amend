@@ -29,12 +29,6 @@
 .amend-bandeau-titre > button {
   max-width: 100%;
 }
-/* Le bouton du volet droit laisse sa pastille de nombre déborder : Mantine
-   rogne le contenu d'un bouton d'action, la pastille « 18 » était coupée en
-   haut à droite (Sylvain, 14/11/2026, « le picto n'est pas visible »). */
-.amend-bandeau-volet-droit {
-  overflow: visible;
-}
 
 /* réglage : css.telephone.cadre */
 /* La page d'un document tient dans la zone visible (sa hauteur et son haut, tenus à jour par PageEditionS, ne
@@ -126,25 +120,214 @@
   }
 }
 
-/* réglage : css.telephone.tiroirs */
-/* Les tiroirs portent les volets de L tels quels (Sylvain, 17/12/2026, étape 1) : sans en-tête, le volet sur toute
-   la hauteur du tiroir, ses onglets en haut et son corps qui défile, sans la marge intérieure des tiroirs de
-   Mantine (le volet a ses marges). */
-.amend-tiroir .mantine-Drawer-content {
+/* réglage : css.telephone.clavier */
+/* Dans l'appli (Sylvain, 31/12/2026, point 8), la barre de mise en forme est au bas du cadre, donc posée sur le
+   clavier, avec « Terminer » au bout ; « Aa » cache le clavier et se déplie à sa place, sous la barre. */
+.amend-barre-clavier {
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  padding: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-xs);
+  border-block-start: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
 }
-.amend-tiroir .mantine-Drawer-body {
+
+/* réglage : css.telephone.barreBasse */
+/* Les outils du document sous le pouce (Sylvain, 31/12/2026, point 3), par-dessus le bas du texte ; elle glisse hors
+   de l'écran quand on descend dans le texte, qui garde sous sa fin la place de la barre. */
+.amend-barre-basse {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  border-block-start: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  transition:
+    transform 200ms ease,
+    visibility 200ms;
+}
+.amend-barre-basse[data-effacee] {
+  transform: translateY(100%);
+  visibility: hidden;
+}
+.amend-barre-basse > button {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 0;
-  padding: 0;
+  align-items: center;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  min-width: 0;
+  padding-block: var(--mantine-spacing-xs);
 }
-.amend-tiroir-corps {
+.amend-cadre-s > main:has(~ .amend-barre-basse) {
+  padding-bottom: calc(var(--mantine-spacing-xl) * 3 + env(safe-area-inset-bottom, 0px));
+}
+
+/* réglage : css.telephone.feuille */
+/* La feuille du bas (Sylvain, 31/12/2026, point 4) : à la hauteur de son contenu, jusqu'à la moitié de la page, ou presque
+   toute la page une fois agrandie ; clavier ouvert, toute la place qui reste. Le texte garde le reste. */
+.amend-feuille {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: var(--amend-feuille-hauteur, auto);
+  max-height: 50%;
+  outline: none;
+  border-block-start: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xl);
+  animation: amend-feuille-monte 200ms ease;
+}
+.amend-feuille[data-haute] {
+  height: var(--amend-feuille-hauteur, 90%);
+}
+.amend-feuille[data-haute],
+.amend-feuille[style*='--amend-feuille-hauteur'] {
+  max-height: 90%;
+}
+[data-clavier] > .amend-feuille {
+  height: 100%;
+  max-height: none;
+  flex-shrink: 1;
+}
+[data-clavier] > main:has(~ .amend-feuille) {
+  flex: 0;
+}
+@keyframes amend-feuille-monte {
+  from {
+    transform: translateY(100%);
+  }
+}
+.amend-feuille-poignee {
+  flex: none;
+  align-self: stretch;
+  padding-block: var(--mantine-spacing-xs);
+  touch-action: none;
+}
+.amend-feuille-poignee::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin-inline: auto;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-gray-5);
+}
+.amend-feuille-entete {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--mantine-spacing-md);
+}
+.amend-feuille-corps {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+/* Le plan a ses propres marges. */
+.amend-feuille-corps:has(> .amend-plan) {
+  padding-inline: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .amend-feuille {
+    animation: none;
+  }
+  .amend-barre-basse {
+    transition: none;
+  }
+}
+
+/* réglage : css.telephone.correction */
+/* Refuser et Accepter restent au bas de la feuille quand un long passage défile (Sylvain, 31/12/2026, point 5) ; le
+   passage dans la police du texte. */
+.amend-correction-boutons {
+  position: sticky;
+  bottom: 0;
+  background: var(--mantine-color-body);
+}
+.amend-correction-passage {
+  overflow-wrap: anywhere;
+}
+
+/* réglage : css.telephone.actions */
+/* Le menu « … » en feuille groupée (Sylvain, 31/12/2026, point 7) : les actions fréquentes en grand, côte à côte. */
+.amend-actions .mantine-Drawer-content {
+  height: auto;
+  max-height: 90%;
+}
+.amend-actions-grandes {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--mantine-spacing-xs);
+  margin-block-end: var(--mantine-spacing-sm);
+}
+.amend-actions-grandes > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  min-width: 0;
+  padding-block: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+}
+.amend-actions-taille {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+.amend-actions-pied {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) 0;
+}
+
+/* réglage : css.telephone.accueil */
+/* L'accueil (Sylvain, 31/12/2026, points 1 et 2) : une page qui défile, ses parties espacées, « Nouvelle note » et « + »
+   posés en bas à droite, au-dessus de la liste, qui garde leur place sous sa fin. */
+.amend-accueil-s > main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md) calc(var(--mantine-spacing-xl) * 3);
+}
+.amend-accueil-s > main > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.amend-accueil-s .mantine-NavLink-root {
+  border-radius: var(--mantine-radius-md);
+}
+/* La carte « Reprendre » est un lien : la couleur du texte, pas celle des liens du navigateur. */
+.amend-accueil-s .mantine-Paper-root {
+  color: inherit;
+  text-decoration: none;
+}
+.amend-accueil-creer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+}
+.amend-accueil-creer > .mantine-Button-root,
+.amend-accueil-creer > .mantine-ActionIcon-root {
+  box-shadow: var(--mantine-shadow-md);
+}
+/* L'atténuée de Mantine n'atteint pas le contraste de 4,5:1 : la date en `gray.7`, en sombre `dark.1`. */
+.amend-accueil-s .mantine-NavLink-description {
+  color: var(--mantine-color-gray-7);
+}
+[data-mantine-color-scheme='dark'] .amend-accueil-s .mantine-NavLink-description {
+  color: var(--mantine-color-dark-1);
 }
 
 /* réglage : css.telephone.champs */

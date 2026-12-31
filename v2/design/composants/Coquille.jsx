@@ -31,7 +31,7 @@ import {
   VisuallyHidden,
   SegmentedControl,
 } from '@mantine/core'
-import { createContext, useContext, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
 import { Marque } from './Picto.jsx'
@@ -39,20 +39,12 @@ import { MenuNouveau } from './VoletDocuments.jsx'
 
 const C = REGLAGES.coquille
 
-/** Vrai dans un tiroir du format S (PageEditionS) : les volets de L y sont posés tels quels, hors de l'AppShell
- * (Sylvain, 17/12/2026, étape 1 : « les volets de L dans S »). */
-export const DansUnTiroir = createContext(false)
-
-/** Le corps d'un volet, qui défile : une section de l'AppShell en L et M, une zone qui défile dans un tiroir. */
-function CorpsDeVolet({ children }) {
-  const tiroir = useContext(DansUnTiroir)
-  if (tiroir) return <ScrollArea className="amend-tiroir-corps">{children}</ScrollArea>
-  return (
-    <AppShell.Section grow component={ScrollArea}>
-      {children}
-    </AppShell.Section>
-  )
-}
+/** Le corps d'un volet, qui défile : une section de l'AppShell. */
+const CorpsDeVolet = ({ children }) => (
+  <AppShell.Section grow component={ScrollArea}>
+    {children}
+  </AppShell.Section>
+)
 
 /**
  * La coquille : bandeau en haut, volet gauche redimensionnable, texte, volet
@@ -415,6 +407,29 @@ export function MenuCompte({ compte }) {
   )
 }
 
+/** Le plan : les titres du document, celui de la lecture en cours marqué. L'onglet « Plan » du volet gauche en L et
+ * M, une feuille du bas au format S. */
+export function PlanDuDocument({ plan, surTitre, vide }) {
+  return (
+    <div className="amend-plan">
+      {plan.length ? (
+        plan.map((t) => (
+          <NavLink
+            key={t.cle}
+            component="button"
+            label={t.libelle}
+            active={t.actif}
+            data-niveau={t.niveau}
+            onClick={() => surTitre(t.cle)}
+          />
+        ))
+      ) : (
+        <Text className="amend-coquille-volet-vide">{vide}</Text>
+      )}
+    </div>
+  )
+}
+
 /** Le volet gauche d'un document : onglets Plan et Documents (le contenu de
  * l'onglet Documents : VoletDocuments), sans marque en tête (Sylvain, 10/11/2026).
  * `nouveau` : le menu « Nouveau », en tête, au-dessus des onglets (13/12/2026). */
@@ -436,21 +451,8 @@ export function VoletPlanDocuments({ onglets, plan, surTitre, videPlan, document
           </Tabs.Tab>
         </Tabs.List>
         <CorpsDeVolet>
-          <Tabs.Panel value="plan" className="amend-plan">
-            {plan.length ? (
-              plan.map((t) => (
-                <NavLink
-                  key={t.cle}
-                  component="button"
-                  label={t.libelle}
-                  active={t.actif}
-                  data-niveau={t.niveau}
-                  onClick={() => surTitre(t.cle)}
-                />
-              ))
-            ) : (
-              <Text className="amend-coquille-volet-vide">{videPlan}</Text>
-            )}
+          <Tabs.Panel value="plan">
+            <PlanDuDocument plan={plan} surTitre={surTitre} vide={videPlan} />
           </Tabs.Panel>
           <Tabs.Panel value="documents">{documents}</Tabs.Panel>
         </CorpsDeVolet>

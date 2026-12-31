@@ -21,7 +21,7 @@ import { useCarteActive } from '../carteActive.js'
 import { Parcours } from './Parcours.jsx'
 
 /** Le passage : ce qui est supprimé, puis ce qui est ajouté. */
-const Passage = ({ passage }) => (
+export const Passage = ({ passage }) => (
   <Text>
     {passage.avant ? <del>{passage.avant}</del> : null}
     {passage.avant && passage.apres ? ' ' : null}

@@ -27,15 +27,22 @@ import { REGLAGES } from '../reglages.js'
 /** Le menu « Nouveau » (document, import, note, dossier, équipe) : un bouton plein, sur toute la largeur, l'action
  * principale de l'écran (Sylvain, 13/12/2026, mise à jour graphique, comme le bouton « Nouveau » de Docs en
  * tête de son volet). En tête du volet gauche d'un document, en tête de la liste à l'accueil. */
-export function MenuNouveau({ nouveau }) {
+/** `rond` : le « + » de l'accueil du format S, sous le pouce (31/12/2026). */
+export function MenuNouveau({ nouveau, rond = false }) {
   // `keepMounted` : le champ de fichier d'« Importer » reste dans la page quand le menu se ferme, sans quoi
   // le choix du fichier ne remonterait pas (18/12/2026).
   return (
-    <Menu keepMounted {...REGLAGES.menuNouveau}>
+    <Menu keepMounted {...(rond ? {} : REGLAGES.menuNouveau)}>
       <Menu.Target>
-        <Button {...REGLAGES.boutonNouveau} leftSection={<PictoDe role="nouveau" />}>
-          {nouveau.libelle}
-        </Button>
+        {rond ? (
+          <ActionIcon aria-label={nouveau.libelle} {...REGLAGES.accueilS.plus}>
+            <PictoDe role="nouveau" />
+          </ActionIcon>
+        ) : (
+          <Button {...REGLAGES.boutonNouveau} leftSection={<PictoDe role="nouveau" />}>
+            {nouveau.libelle}
+          </Button>
+        )}
       </Menu.Target>
       <Menu.Dropdown>
         {nouveau.elements.map((b) =>
@@ -135,6 +142,15 @@ function Entree({ e, libelleActions, premier = false }) {
   )
 }
 
+/** L'arbre des documents : le volet de L et M, et l'accueil du format S. */
+export const Arbre = ({ entrees, libelleActions }) => (
+  <Stack {...REGLAGES.arbre.racine}>
+    {entrees.map((e) => (
+      <Entree key={e.cle} e={e} libelleActions={libelleActions} premier />
+    ))}
+  </Stack>
+)
+
 /**
  * @param {{
  *   recherche: { libelle: string, valeur: string, surChange: (v: string) => void },
@@ -155,15 +171,7 @@ export function VoletDocuments({ recherche, nouveau, entrees, vide, libelleActio
         value={recherche.valeur}
         onChange={(ev) => recherche.surChange(ev.currentTarget.value)}
       />
-      {entrees.length ? (
-        <Stack {...REGLAGES.arbre.racine}>
-          {entrees.map((e) => (
-            <Entree key={e.cle} e={e} libelleActions={libelleActions} premier />
-          ))}
-        </Stack>
-      ) : (
-        <Text>{vide}</Text>
-      )}
+      {entrees.length ? <Arbre entrees={entrees} libelleActions={libelleActions} /> : <Text>{vide}</Text>}
     </Stack>
   )
 }

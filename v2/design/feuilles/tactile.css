@@ -22,6 +22,12 @@
     position: absolute;
     inset: min(0px, calc((100% - 44px) / 2));
   }
+  /* Ceux de la feuille du bas du format S (31/12/2026). */
+  .amend-feuille-entete .mantine-ActionIcon-root,
+  .amend-feuille-corps :is(.mantine-Button-root, .mantine-ActionIcon-root) {
+    min-width: 44px;
+    min-height: 44px;
+  }
   /* Les boutons du volet des corrections aussi (30/12/2026 : 30 px). */
   :is(.amend-suggestions-liste, .amend-suggestions-actions) :is(.mantine-Button-root, .mantine-ActionIcon-root) {
     min-width: 44px;
@@ -30,6 +36,8 @@
   .amend-bandeau-titre > button,
   .amend-coquille-titre > button,
   .mantine-Menu-item,
+  .amend-feuille-entete,
+  .amend-actions-taille .mantine-SegmentedControl-label,
   .mantine-NavLink-root,
   .mantine-Tabs-tab,
   .mantine-SegmentedControl-label {
@@ -48,12 +56,25 @@
 .amend-cadre-s > main {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+.amend-barre-basse,
+.amend-feuille,
+.amend-barre-clavier,
+.amend-accueil-creer,
+.amend-actions .mantine-Drawer-content {
+  /* Une bordure transparente (le fond s'étend dessous), pour garder la marge intérieure de chacun. */
+  border-bottom: env(safe-area-inset-bottom, 0px) solid transparent;
+}
 .amend-coquille-cadre,
-.amend-connexion {
+.amend-accueil-s {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
 }
-.amend-tiroir .mantine-Drawer-content,
+/* La page de connexion garde aussi sa marge `md` sur les côtés : elle touchait les bords du téléphone (Sylvain,
+   31/12/2026, « Et 11 »). */
+.amend-connexion {
+  padding: env(safe-area-inset-top, 0px) max(var(--mantine-spacing-md), env(safe-area-inset-right, 0px))
+    env(safe-area-inset-bottom, 0px) max(var(--mantine-spacing-md), env(safe-area-inset-left, 0px));
+}
 .mantine-Modal-content[data-full-screen] {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);

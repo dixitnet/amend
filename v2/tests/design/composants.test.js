@@ -93,6 +93,7 @@ test('chaque message de chaque langue se formate (pseudo-langue comprise)', () =
     signes: 12345,
     mots: 2000,
     zoom: 150,
+    mode: 'Éditer',
     liste: 'La gare, Le quai',
     processus: 'Serveur',
     min: '92 Mo',
@@ -125,6 +126,7 @@ test('la pseudo-langue allonge d’au moins 30 % et encadre chaque texte', () =>
   const ps = creerTraducteur('pseudo')
   for (const cle of cles(CATALOGUES[LANGUE_SOURCE]).filter((c) => !c.includes('participants') && !c.includes('etat'))) {
     const valeurs = {
+      mode: 'Éditer',
       id: 'x',
       code: 'y',
       n: 2,
@@ -841,30 +843,93 @@ test('onglet Margo : fil avec liens vers les blocs, bilan, portée, saisie étiq
   assert.doesNotMatch(vide, /role="status"|role="alert"|Nouvelle conversation/)
 })
 
-test('format S : les boutons des tiroirs portent aria-expanded d\u2019après le tiroir ouvert', () => {
-  const page = (volet) =>
+test('format S : la barre basse et ses nombres, la feuille ouverte à sa place, le mode visible (31/12/2026)', () => {
+  const page = (o) =>
     rendre(
       h(design.PageEditionS, {
         titre: 'Doc',
-        libelles: { gauche: 'Plan', droite: 'Relecture', actions: 'Actions', terminer: 'Terminer', titre: 'Titre' },
+        retour: { libelle: 'Retour', surClic: rien },
+        libelles: {
+          actions: 'Actions',
+          terminer: 'Terminer',
+          titre: 'Titre',
+          outils: 'Outils',
+          agrandir: 'Agrandir',
+          reduire: 'Réduire',
+          fermer: 'Fermer',
+        },
         etat: '',
         enModification: false,
         surTerminer: rien,
-        menu: [],
-        voletGauche: { titre: 'Plan', onglets: [] },
-        voletDroit: { titre: 'Relecture', onglets: [] },
-        volet,
-        surVolet: rien,
+        surEmplacementBarre: rien,
+        actions: { grandes: [], autres: [] },
+        modes: { nom: 'Mode : Éditer', valeur: 'e', options: [{ valeur: 'e', libelle: 'Éditer' }], surChange: rien },
+        outils: [
+          { cle: 'plan', libelle: 'Plan', picto: 'plan' },
+          { cle: 'modifications', libelle: 'Corrections', picto: 'modifications', nombre: 3 },
+        ],
+        surOutil: rien,
         editeur: null,
+        ...o,
       }),
     )
-  const etat = (html, libelle) => html.match(new RegExp(`aria-label="${libelle}"[^>]*aria-expanded="(\\w+)"`))?.[1]
-  const ferme = page(null)
-  assert.equal(etat(ferme, 'Plan'), 'false')
-  assert.equal(etat(ferme, 'Relecture'), 'false')
-  assert.equal(etat(page('gauche'), 'Plan'), 'true')
-  assert.equal(etat(page('gauche'), 'Relecture'), 'false')
-  assert.equal(etat(page('droite'), 'Relecture'), 'true')
+  const lecture = page({})
+  assert.match(lecture, /<nav[^>]*aria-label="Outils"[\s\S]*Plan[\s\S]*>3<[\s\S]*Corrections/)
+  assert.match(lecture, /aria-label="Mode : Éditer"/)
+  assert.doesNotMatch(lecture, /amend-feuille/)
+  const feuille = page({ feuille: { cle: 'plan', titre: 'Plan', contenu: 'les titres' } })
+  assert.match(feuille, /<section[^>]*role="dialog"[^>]*aria-label="Plan"[\s\S]*les titres/)
+  assert.doesNotMatch(feuille, /<nav/, 'la feuille prend la place de la barre')
+  // Pendant qu'on écrit : la barre de mise en forme dans le bandeau ; dans l'appli, au bas de la page.
+  const ecrit = page({ enModification: true })
+  assert.match(ecrit, /<header[^>]*data-amend-ecriture[\s\S]*amend-bandeau-barre[\s\S]*<\/header>/)
+  assert.doesNotMatch(ecrit, /<nav|amend-barre-clavier/)
+  const appli = page({ enModification: true, surLeClavier: true })
+  assert.match(appli, /<\/main><div class="amend-barre-clavier">[\s\S]*Terminer/)
+  assert.match(appli, /aria-label="Mode : Éditer"/, 'le bandeau du document reste')
+})
+
+test('format S : une correction seule ; sans droit d’arbitrer, ni Refuser ni Accepter ; la décision s’annule (31/12/2026)', () => {
+  const t = creerTraducteur('fr')
+  const seule = (o) =>
+    rendre(
+      h(design.CorrectionSeule, {
+        correction: { cle: 'a', texte: 'Ada ajoute « x »', auteur: 'Ada', passage: { avant: 'vieux', apres: 'neuf' } },
+        vide: 'Aucune correction',
+        libelles: {
+          accepter: t('suggestions.accepter'),
+          refuser: t('suggestions.refuser'),
+          accepterDe: (texte) => t('suggestions.accepterDe', { texte }),
+          refuserDe: (texte) => t('suggestions.refuserDe', { texte }),
+        },
+        ...o,
+      }),
+    )
+  const lue = seule({})
+  assert.match(lue, /<del>vieux<\/del> <ins>neuf<\/ins>/)
+  assert.doesNotMatch(lue, /Accepter|Refuser/)
+  assert.match(seule({ surAccepter: rien, surRefuser: rien }), /Refuser<[\s\S]*Accepter</)
+  const finie = seule({ correction: null, decision: { texte: 'Acceptée', libelle: 'Annuler', surAnnuler: rien } })
+  assert.match(finie, /role="status"[^>]*>Acceptée[\s\S]*Annuler[\s\S]*Aucune correction/)
+})
+
+test('format S : l’accueil montre la reprise, les récents et l’arbre ; pendant une recherche, ses résultats seuls (31/12/2026)', () => {
+  const accueil = (valeur) =>
+    rendre(
+      h(design.EcranDocumentsS, {
+        titre: 'Documents',
+        compte: { libelle: 'Compte', nom: 'Ada', actions: [] },
+        recherche: { libelle: 'Rechercher', valeur, surChange: rien },
+        reprendre: { titre: 'Reprendre', document: { nom: 'La gare', detail: 'Hier', href: '#a' } },
+        recents: { titre: 'Récents', documents: [{ cle: 'b', nom: 'Le quai', detail: 'Hier', href: '#b' }] },
+        dossiers: { titre: 'Dossiers', entrees: [], vide: 'Rien', libelleActions: (n) => n },
+        note: { libelle: 'Nouvelle note', surClic: rien },
+        nouveau: { libelle: 'Nouveau', elements: [] },
+      }),
+    )
+  assert.match(accueil(''), /<a[^>]*href="#a"[\s\S]*La gare[\s\S]*href="#b"[\s\S]*Le quai[\s\S]*Dossiers/)
+  assert.doesNotMatch(accueil('g'), /Reprendre|Récents/)
+  assert.match(accueil('g'), /Nouvelle note[\s\S]*aria-label="Nouveau"/)
 })
 
 test('volet de relecture : onglet ouvert piloté (« Corriger » ouvre Margo) ; sans Margo, pas d’onglet Margo', () => {

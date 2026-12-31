@@ -111,7 +111,8 @@ export const REGLAGES = {
   boutonDanger: { color: 'red' },
   // Les messages passagers (notifications), comme les toasts de Docs : 3 s ;
   // en rouge pour une erreur, sinon la couleur de l'interface.
-  messages: { duree: 3000, erreur: { color: 'red' } },
+  // `annulation` : le temps laissé pour annuler une correction acceptée ou refusée, au format S (31/12/2026).
+  messages: { duree: 3000, annulation: 5000, erreur: { color: 'red' } },
   // La pastille du nombre de suggestions : 10 px par défaut, trop petite pour un chiffre.
   nombreSuggestions: { size: 16, inline: true },
   // Margo au travail, sans volet ouvert (Sylvain, 14/11/2026) : la pastille
@@ -130,9 +131,52 @@ export const REGLAGES = {
   // posée dans le bandeau (Sylvain, 28/11/2026, essai sur l'iPhone puis « Ok dev sur la prod » ;
   // docs/v2-format-S-clavier-etude.md).
   terminerTelephone: { variant: 'filled', radius: 'xl' },
-  // Format S : les tiroirs portent les volets de L tels quels, à leur largeur (300 px, celle des volets de L et
-  // de Docs sur téléphone), par-dessus le texte avec le voile de Mantine (Sylvain, 17/12/2026, « Prépares étape 1 »).
-  tiroir: { size: 300 },
+  // Dans l'appli, « Terminer » en toutes lettres, au bout de la barre posée sur le clavier (31/12/2026).
+  terminerClavier: { variant: 'subtle', size: 'compact-md' },
+  // Format S (Sylvain, 31/12/2026, « 1 a 8 », d'après la maquette docs/v2-maquettes/telephone-appli).
+  // La feuille du bas : en dessous de `fermeture` (part de sa hauteur au départ du geste), un glissement la ferme ;
+  // au-dessus d'`agrandissement` (part de la page), il l'agrandit ; `seuil` : les pixels qui font d'un appui un
+  // glissement ; `clavier` : la part de l'écran sous laquelle on tient le clavier pour ouvert.
+  feuille: { fermeture: 0.6, agrandissement: 0.6, seuil: 6, clavier: 0.8, titre: { fw: 600, m: 0 } },
+  // La barre basse : le pas de défilement, en pixels, qui l'efface ou la ramène ; ses libellés en petit.
+  barreBasse: { seuil: 8, libelle: { size: 'xs' } },
+  // Le mode du moment, en pastille grise dans le bandeau ; « Lecture seule » au même endroit.
+  modeS: { variant: 'light', color: 'gray', size: 'compact-md', radius: 'xl' },
+  mentionS: { variant: 'light', color: 'gray' },
+  // Le menu « … » : une feuille du bas à la hauteur de son contenu.
+  actionsS: {
+    tiroir: { position: 'bottom', size: 'auto', radius: 'lg' },
+    libelle: { size: 'xs' },
+    danger: { color: 'red', c: 'red' },
+    pied: { size: 'sm' },
+  },
+  // Les corrections une par une : Refuser et Accepter en grand, à parts égales.
+  correctionS: {
+    pile: { gap: 'sm' },
+    tete: { justify: 'center', gap: 'xs', wrap: 'nowrap' },
+    menu: { ml: 'auto' },
+    decision: { justify: 'space-between', wrap: 'nowrap' },
+    annuler: { variant: 'default', size: 'xs' },
+    carte: { gap: 'xs' },
+    auteur: { gap: 'xs', wrap: 'nowrap' },
+    avatar: { size: 'sm' },
+    boutons: { grow: true, gap: 'sm' },
+    accepter: { color: 'green', variant: 'light', size: 'md' },
+    refuser: { color: 'red', variant: 'light', size: 'md' },
+  },
+  // L'accueil : cinq documents récents au plus.
+  accueilS: {
+    recents: 5,
+    titre: { fz: 'h1' },
+    partie: { gap: 'xs' },
+    titrePartie: { fz: 'sm', fw: 600 },
+    recherche: { size: 'md' },
+    carte: { withBorder: true, p: 'md', radius: 'md' },
+    nom: { fw: 600 },
+    detail: { size: 'sm' },
+    note: { variant: 'default', size: 'md', radius: 'xl' },
+    plus: { variant: 'filled', color: 'vermillon', size: 'xl', radius: 'xl' },
+  },
   // Format S : la présence des autres réduite à un avatar et « +n » à côté du titre (même décision).
   presenceS: { visibles: 1 },
   // La fiche d'un modèle de mise en page (Sylvain, 27/11/2026 : « On reprend tout le design […] le plus simple et

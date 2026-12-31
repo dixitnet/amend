@@ -53,6 +53,8 @@ import {
   IconLetterCase,
   IconSearch,
   IconChevronUp,
+  IconChevronLeft,
+  IconX,
 } from '@tabler/icons-react'
 import { REGLAGES } from './reglages.js'
 
@@ -121,6 +123,9 @@ const PICTOS = {
   rechercher: IconSearch,
   precedent: IconChevronUp,
   suivant: IconChevronDown,
+  // Format S (31/12/2026) : le retour à l'accueil, comme les applis de l'iPhone, et la croix d'une feuille.
+  retourAccueil: IconChevronLeft,
+  fermer: IconX,
   // Page d'essai du clavier (28/11/2026) : « Aa », la mise en forme, et la fermeture du clavier.
   formeDuTexte: IconLetterCase,
 }
