@@ -103,6 +103,36 @@ export function suiteDistante(tr, formes) {
   return tr.steps.length > 0 && tr.steps.every((etape) => etape.mark && formes.has(etape.mark.type.name))
 }
 
+/**
+ * Couper un paragraphe (Entrée) emporte dans le bloc neuf tout ce qui suit le curseur, texte déjà proposé à la
+ * suppression compris : il y revenait comme un ajout, et la correction était annulée sans que rien ne le dise
+ * (31/12/2026, trouvé par la relecture au hasard). Les plages de ce texte dans les blocs neufs, à retirer : il
+ * reste barré à sa place, dans le premier paragraphe.
+ * @param {readonly any[]} transactions
+ * @param {import('prosemirror-model').Node} doc  le document qu'elles ont produit
+ */
+export function barreRecopie(transactions, doc) {
+  const plages = []
+  transactions.forEach((tr, n) => {
+    if (collaboration(tr) || tr.getMeta('history$') != null) return
+    tr.steps.forEach((etape, i) => {
+      if (!etape.slice?.openStart || etape.slice.openStart !== etape.slice.openEnd) return
+      // En début de paragraphe, c'est le bloc vide du dessus qui est neuf.
+      const $de = tr.docs[i].resolve(etape.from)
+      if (!$de.parent.isTextblock || $de.parentOffset === 0) return
+      let pos = tr.mapping.slice(i).map(etape.to, 1)
+      for (const suivante of transactions.slice(n + 1)) pos = suivante.mapping.map(pos, 1)
+      const $pos = doc.resolve(pos)
+      if (!$pos.parent.isTextblock) return
+      $pos.parent.forEach((noeud, decalage) => {
+        const de = $pos.start() + decalage
+        if (noeud.marks.some((m) => m.type.name === 'y-attributed-delete')) plages.push([de, de + noeud.nodeSize])
+      })
+    })
+  })
+  return plages
+}
+
 export const extensionLimitesDuSuivi = createExtension(({ editor, options }) => {
   const actif = options.actif ?? (() => false)
   const refuser = options.refuser ?? (() => {})
@@ -158,6 +188,11 @@ export const extensionLimitesDuSuivi = createExtension(({ editor, options }) => 
               return non(A_CHEVAL)
             },
           },
+        },
+        appendTransaction: (transactions, _, etat) => {
+          const plages = actif() ? barreRecopie(transactions, etat.doc) : []
+          if (!plages.length) return null
+          return plages.reduceRight((tr, [de, a]) => tr.delete(de, a), etat.tr)
         },
         // Toute autre voie (saisie composée, dictée, dépôt, commande). Une mise en forme posée sur une
         // sélection (adresse collée dessus) se dit ; le lien automatique, ajouté par BlockNote après la

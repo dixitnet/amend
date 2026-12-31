@@ -73,11 +73,12 @@ test('Yjs : une exception pendant le nettoyage d’une transaction ne rend pas l
 })
 
 /** Un texte de base, son document de suggestions et l'afficheur qui les relie. */
-function proposer() {
+function proposer(contenu = 'ab', formes = []) {
   const base = new Y.Doc()
   const p = new Y.Node('p')
   base.get('doc').insert(0, [p])
-  p.insert(0, 'ab')
+  p.insert(0, contenu)
+  for (const f of formes) p.format(...f)
   const sugg = new Y.Doc({ isSuggestionDoc: true })
   Y.applyUpdate(sugg, Y.encodeStateAsUpdate(base))
   const rendu = Y.createDiffRenderer(base, sugg)
@@ -133,6 +134,22 @@ test('Yjs : accepter une proposition fusionnée avec le texte de son auteur l’
   const z = Y.createID(e.id.client, e.id.clock + 2)
   rendu.acceptChanges(z, z)
   assert.equal(texte(), '<p>abZ</p>')
+})
+
+// yjs#842 (31/12/2026) : une correction juste avant une mise en forme du texte (gras, passage commenté) emportait
+// celles que ce passage contient. Correctif de notre main : `collectSuggestedChanges`, `Renderer.js`.
+test('Yjs : décider une correction laisse celle du passage en gras ou commenté qui la suit', () => {
+  for (const forme of [{ bold: {} }, { 'comment--1': { id: '1' } }])
+    for (const geste of ['acceptChanges', 'rejectChanges']) {
+      const { sugg, rendu, q, element, texte } = proposer('un mot dit', [[3, 3, forme]])
+      q.insert(3, 'X')
+      q.insert(6, 'Z')
+      rendu[geste](element('X').id)
+      const attendu = geste === 'acceptChanges' ? 'un Xmot dit' : 'un mot dit'
+      assert.equal(texte().replace(/<[^>]*>/g, ''), attendu, 'la première seule')
+      assert.match(sugg.get('doc').get(0).toString(), /moZt/, 'la seconde reste proposée')
+      assert.equal(rendu.attributed.isEmpty(), false)
+    }
 })
 
 // « Je valide une modif et deux sont passées » (Sylvain, 31/12/2026) : deux corrections séparées d'un seul signe.

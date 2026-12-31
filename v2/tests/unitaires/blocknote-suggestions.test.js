@@ -131,6 +131,34 @@ test('liste des suggestions : des paragraphes neufs à la suite font une ligne, 
   assert.deepEqual(lister([0, 2, 3]), ['Un.', ['Deux.', 'Trois.']], 'le paragraphe vide est en place')
 })
 
+test('liste des suggestions : un paragraphe coupé fait une ligne, en deux plages ; pas si la suppression n’est pas à la fin (31/12/2026)', () => {
+  const lister = (de, a, neufs = [1]) => {
+    const editeur = BlockNoteEditor.create({ schema: schemaLivre, extensions: [YAttributionMarksExtension()] })
+    editeur.replaceBlocks(
+      editeur.document,
+      ['Il pleut et vente.', ' et vente.', 'Fin.'].map((content) => ({ type: 'paragraph', content })),
+    )
+    editeur.transact((tr) => {
+      const marque = (nom) => editeur.pmSchema.marks[nom].create({ userIds: ['a'] })
+      tr.addMark(3 + de, 3 + a, marque(SUPPRESSION))
+      const blocs = []
+      tr.doc.firstChild.forEach((n, pos, i) => neufs.includes(i) && blocs.push([pos + 1, n]))
+      for (const [pos, n] of blocs) {
+        tr.addNodeMark(pos, marque(AJOUT))
+        tr.addMark(pos + 2, pos + 2 + n.textContent.length, marque(AJOUT))
+      }
+    })
+    return listeDesSuggestions(editeur)
+  }
+  const [s, ...autres] = lister(8, 18)
+  assert.equal(autres.length, 0)
+  assert.deepEqual([s.type, s.avant.trim(), s.apres.trim()], ['ensemble', 'et vente.', 'et vente.'])
+  assert.deepEqual(s.plages, [s.parties[0].plage, s.parties[1].plage])
+  assert.equal(lister(8, 18, [1, 2]).length, 1, 'coupé deux fois')
+  assert.equal(lister(8, 18, [2]).length, 2, 'un paragraphe en place entre les deux')
+  assert.equal(lister(3, 8).length, 2, 'une suppression au milieu')
+})
+
 test('liste des suggestions : deux ajouts d’un même auteur qui se touchent font une ligne ; sans auteur connu, auteur null', () => {
   const liste = listeDesSuggestions(
     monter('Un chatchien noir', [
