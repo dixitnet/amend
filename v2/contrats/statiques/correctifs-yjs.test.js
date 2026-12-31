@@ -134,3 +134,17 @@ test('Yjs : accepter une proposition fusionnée avec le texte de son auteur l’
   rendu.acceptChanges(z, z)
   assert.equal(texte(), '<p>abZ</p>')
 })
+
+// « Je valide une modif et deux sont passées » (Sylvain, 31/12/2026) : deux corrections séparées d'un seul signe.
+// La plage finit sur ce signe, non proposé ; notre correctif précédent ne s'y arrêtait pas et prenait la suivante.
+test('Yjs : accepter ou refuser une correction laisse la suivante, à un signe de là', () => {
+  for (const geste of ['acceptChanges', 'rejectChanges']) {
+    const { sugg, rendu, q, element, texte } = proposer()
+    q.insert(1, 'X') // aXb
+    q.insert(3, 'Z') // aXbZ : « b » seul entre les deux
+    rendu[geste](element('X').id, element('b').id)
+    assert.equal(texte(), geste === 'acceptChanges' ? '<p>aXb</p>' : '<p>ab</p>', 'la première seule')
+    assert.match(sugg.get('doc').get(0).toString(), /bZ/, 'la seconde reste proposée')
+    assert.equal(rendu.attributed.isEmpty(), false)
+  }
+})

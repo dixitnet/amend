@@ -78,6 +78,45 @@ test('suggestion : l’éditrice la voit avec son auteur, l’accepte ; le texte
   await fermer()
 })
 
+// « Je valide une modif et deux sont passées » (Sylvain, 31/12/2026) : le correctif local de Yjs du 14/12 dépassait
+// la fin de la correction et prenait la suivante du même paragraphe.
+test('deux corrections dans un paragraphe : accepter ou refuser la première laisse la seconde', async () => {
+  for (const [geste, attendu] of [
+    ['Accepter', 'Il faisait jour sur la ville'],
+    ['Refuser', 'Il faisait nuit sur la ville'],
+  ]) {
+    const { p, c, fermer } = await relecture(`deux-${geste}`)
+    for (const [mot, par] of [
+      ['nuit', 'jour'],
+      ['ville', 'plage'],
+    ]) {
+      await c.locator('.bn-editor').focus()
+      await c.evaluate((m) => {
+        const marche = document.createTreeWalker(document.querySelector('.bn-editor .bn-inline-content'), 4)
+        for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+          const i = n.data.indexOf(m)
+          if (i >= 0) return getSelection().setBaseAndExtent(n, i, n, i + m.length)
+        }
+      }, mot)
+      await attendre(300)
+      await c.keyboard.type(par)
+      await attendre(400)
+    }
+    await attendrePanneau(p, /«\snuit\s» par «\sjour\s»[^]*«\sville\s» par «\splage\s»/)
+    await p
+      .getByRole('button', { name: new RegExp(`^${geste}\\s*:`) })
+      .first()
+      .click()
+    // La décision s'applique après le délai d'« Annuler ».
+    for (let i = 0; i < 40 && (await p.locator('.bn-editor .bn-suggestion-mark').count()) > 2; i++) await attendre(200)
+    await attendre(1000)
+    assert.match(await panneau(p), /«\sville\s» par «\splage\s»/, `${geste} : la seconde reste à décider`)
+    assert.doesNotMatch(await panneau(p), /«\snuit\s»/)
+    assert.ok((await texte(p)).startsWith(attendu), await texte(p))
+    await fermer()
+  }
+})
+
 test('suggestion : un nouveau paragraphe du correcteur reste intact chez les deux', async () => {
   // Fin puis Entrée : ProseMirror lit la sélection du navigateur de façon
   // asynchrone ; sans attente, la coupure tomberait où le clic a placé le curseur.

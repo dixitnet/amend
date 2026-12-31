@@ -177,10 +177,10 @@ index 09db519..a60d138 100644
              collectSubtree(item.content.type, inserts, deletes)
            }
 -        } else if (foundEndItem && openedCollectedFormats.size === 0) {
-+        } else if (foundEndItem && openedCollectedFormats.size === 0 && (item !== endItem || end == null || s.clock > end.clock)) {
++        } else if (foundEndItem && openedCollectedFormats.size === 0 && (item !== endItem || end == null || s.clock + s.len > end.clock)) {
 +          // amend.ink (correctif local, docs/v2-veille.md, 14/12/2026) : dans l'élément de fin, une
 +          // partie non proposée peut précéder la partie proposée (même auteur, éléments fusionnés) ;
-+          // on ne s'arrête qu'après la fin demandée.
++          // on ne s'arrête que si la partie non proposée contient la fin demandée, ou la suit.
            // eslint-disable-next-line
            break itemLoop
          }
