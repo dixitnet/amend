@@ -188,15 +188,16 @@ function auteurDuNoeud(auteurs, vue, noeud, position, type) {
 const PROPOSE = new Set([INSERTION, SUPPRESSION])
 const estPropose = (n) => n.marks.some((m) => PROPOSE.has(m.type.name))
 
-/** Entre ces deux positions, rien, ou seulement des blocs proposés (un paragraphe neuf resté vide n'a pas de ligne). */
+/**
+ * Rien de sûr entre deux corrections, dont l'une finit en `a` et l'autre commence en `b`. Dans un même texte, elles se
+ * touchent. Entre des blocs, tous ceux qui vont de l'une à l'autre, elles comprises, sont proposés eux-mêmes (un
+ * paragraphe neuf resté vide n'a pas de ligne) : un bloc en place dont seul le contenu est proposé arrête Yjs.
+ */
 function rienDeSur(doc, a, b) {
-  if (b <= a) return true
   const [$a, $b] = [doc.resolve(a), doc.resolve(b)]
-  if (!$a.sameParent($b) || $a.parent.isTextblock) return false
-  for (let i = $a.index(); i < $b.index(); i++) {
-    const n = $a.parent.child(i)
-    if (!estPropose(n) && !(n.firstChild && estPropose(n.firstChild))) return false
-  }
+  if ($a.parent.isTextblock || $b.parent.isTextblock) return b <= a
+  if (!$a.sameParent($b)) return false
+  for (let i = Math.max(0, $a.index() - 1); i <= $b.index(); i++) if (!estPropose($a.parent.child(i))) return false
   return true
 }
 
@@ -237,7 +238,7 @@ function reunir(doc, lignes) {
  * « eau » barré, « lanc » ajouté) : veille.
  * @param {object} editeur
  * @param {object | null} [auteurs] la table des auteurs de y/hub (`suivreAuteurs`)
- * @returns {Array<{ type: 'ajout' | 'suppression' | 'remplacement' | 'note', auteur: string | null, avant: string, apres: string, note?: boolean, objet?: string, debut: number, fin: number, plage: { debut: number, fin: number } }>}
+ * @returns {Array<{ type: 'ajout' | 'suppression' | 'remplacement' | 'note' | 'format' | 'ensemble', auteur: string | null, avant: string, apres: string, note?: boolean, objet?: string, formats?: string[], parties?: object[], debut: number, fin: number, plage: { debut: number, fin: number } }>}
  *   `note` : la ligne est une note de bas de page (ajoutée, supprimée, ou son texte
  *   modifié pour le type `note`), et `avant` / `apres` sont son texte ; `objet` : la
  *   ligne est un bloc sans texte (son type : `image`, `divider`, `pageBreak`…).

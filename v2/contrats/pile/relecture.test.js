@@ -152,6 +152,34 @@ test('deux paragraphes neufs à la suite : une seule carte, qui dit les deux et 
   }
 })
 
+test('deux ajouts collés de deux personnes : une carte qui les nomme, et qui les emporte tous les deux (31/12/2026)', async () => {
+  for (const [geste, attendu] of [
+    ['Accepter', 'Il faisait nuit. rouge vif'],
+    ['Refuser', 'Il faisait nuit.'],
+  ]) {
+    const { doc, p, c, fermer } = await relecture(`colles-${geste}`, 'Il faisait nuit.')
+    const d = await ouvrir('Dario', doc, { role: 'correcteur' })
+    for (const [page, ajout] of [
+      [c, ' rouge'],
+      [d, ' vif'],
+    ]) {
+      await page.click('.bn-inline-content')
+      await page.keyboard.press('End')
+      await attendre(300)
+      await page.keyboard.type(ajout)
+      await attendre(800)
+    }
+    await attendrePanneau(p, /Carla ajoute «\s?rouge\s?»[^]*Dario ajoute «\s?vif\s?»/)
+    const boutons = p.getByRole('button', { name: new RegExp(`^${geste}\\s*:`) })
+    assert.equal(await boutons.count(), 1, 'une seule décision')
+    await boutons.first().click()
+    await attendrePanneau(p, /Aucune correction/)
+    assert.equal((await texte(p)).trim(), attendu)
+    await d.context().close()
+    await fermer()
+  }
+})
+
 test('suggestion : un nouveau paragraphe du correcteur reste intact chez les deux', async () => {
   // Fin puis Entrée : ProseMirror lit la sélection du navigateur de façon
   // asynchrone ; sans attente, la coupure tomberait où le clic a placé le curseur.

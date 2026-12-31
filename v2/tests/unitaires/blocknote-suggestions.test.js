@@ -109,7 +109,7 @@ test('liste des suggestions : deux auteurs qui se touchent font une ligne, qui d
 })
 
 test('liste des suggestions : des paragraphes neufs à la suite font une ligne, un vide entre eux compris ; pas après un paragraphe en place', () => {
-  const lister = (neufs) => {
+  const lister = (neufs, contenuSeul = []) => {
     const editeur = BlockNoteEditor.create({ schema: schemaLivre, extensions: [YAttributionMarksExtension()] })
     editeur.replaceBlocks(
       editeur.document,
@@ -120,13 +120,14 @@ test('liste des suggestions : des paragraphes neufs à la suite font une ligne, 
       const blocs = []
       tr.doc.firstChild.forEach((n, pos, i) => neufs.includes(i) && blocs.push([pos + 1, n]))
       for (const [pos, n] of blocs) {
-        tr.addNodeMark(pos, marque())
+        tr.addNodeMark(contenuSeul.includes(n.textContent) ? pos + 1 : pos, marque())
         if (n.textContent) tr.addMark(pos + 2, pos + 2 + n.textContent.length, marque())
       }
     })
     return listeDesSuggestions(editeur).map((s) => s.parties?.map((x) => x.apres) ?? s.apres)
   }
   assert.deepEqual(lister([0, 1, 2]), [['Un.', 'Deux.']])
+  assert.deepEqual(lister([2, 3], ['Deux.']), ['Deux.', 'Trois.'], 'un bloc en place, au contenu proposé, sépare')
   assert.deepEqual(lister([0, 2, 3]), ['Un.', ['Deux.', 'Trois.']], 'le paragraphe vide est en place')
 })
 
