@@ -8,6 +8,7 @@ import { Stack, Group, Title, Text, TextInput, Select, Button, Avatar, Menu, Div
 import { useRef, useState } from 'react'
 import { REGLAGES } from '../reglages.js'
 import { PictoDe } from '../pictos.jsx'
+import { ChoixDeMenu } from './ChoixDeMenu.jsx'
 
 const P = REGLAGES.partage
 
@@ -35,16 +36,17 @@ function MenuDeLigne({ libelle, etiquette, choix, retirer }) {
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        {choix.map((c) => (
-          <Menu.Item
-            key={c.cle}
-            leftSection={c.coche === undefined ? null : <PictoDe role="choisi" />}
-            {...(c.coche === undefined ? {} : { role: 'menuitemradio', 'aria-checked': c.coche })}
-            onClick={c.surClic}
-          >
-            {c.libelle}
-          </Menu.Item>
-        ))}
+        {choix.map((c) =>
+          c.coche === undefined ? (
+            <Menu.Item key={c.cle} onClick={c.surClic}>
+              {c.libelle}
+            </Menu.Item>
+          ) : (
+            <ChoixDeMenu key={c.cle} coche={c.coche} surClic={c.surClic}>
+              {c.libelle}
+            </ChoixDeMenu>
+          ),
+        )}
         {retirer ? (
           <>
             {choix.length ? <Menu.Divider /> : null}
