@@ -124,9 +124,15 @@ export function PanneauSuggestions({
                     </Group>
                   </UnstyledButton>
                   {/* Un seul bouton par carte pour le clavier : le premier passage, qui porte la phrase entière. */}
-                  <UnstyledButton {...(rang ? { tabIndex: -1 } : { 'aria-label': l.texte, 'data-amend-carte': true })}>
-                    <Passages passages={a.passages} />
-                  </UnstyledButton>
+                  {rang ? (
+                    <div>
+                      <Passages passages={a.passages} />
+                    </div>
+                  ) : (
+                    <UnstyledButton aria-label={l.texte} data-amend-carte>
+                      <Passages passages={a.passages} />
+                    </UnstyledButton>
+                  )}
                 </Fragment>
               ))}
               {arbitre ? (
