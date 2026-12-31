@@ -18,12 +18,9 @@ const FONDATIONS = {
   yjs13: '(yjs|y-prosemirror|y-protocols|y-websocket)(/.*)?',
   prosemirror:
     '(?!(?:prosemirror-state|prosemirror-model|prosemirror-transform|prosemirror-view)$)prosemirror-.*|@tiptap/.*',
-  // Ce qu'exige la pose d'une ancre de commentaire par le serveur (règle 1,
-  // seconde révision, 09/11/2026) : permis à la partie serveur de
-  // l'adaptateur BlockNote seulement.
+  // L'éditeur, avec `y`, `lib0` et les points d'extension : une seule fondation (règle 1, révisée le 31/12/2026).
   transformation: 'prosemirror-transform',
-  // Ce qu'exigent les points d'extension publics de BlockNote (règle 1
-  // révisée le 08/11/2026, puis le 31/12/2026 pour les décorations, `prosemirror-view`) : permis aux seules extensions.
+  // Ce qu'exigent les points d'extension publics de BlockNote : permis aux extensions et à l'adaptateur de l'éditeur.
   pointsExtension: 'prosemirror-state|prosemirror-model|prosemirror-view|@handlewithcare/prosemirror-inputrules',
   mantine: '@mantine/.*',
   // Les pictos de l'interface (ADR 0008) : réservés au design.
@@ -183,15 +180,13 @@ const OPTIONS_YJS = {
   couches: ['application', 'design', 'i18n', 'extensions', ...autresAdaptateurs('yjs')],
   css: true,
 }
-// Yjs n'est permis qu'aux fichiers nommés par la troisième exception de la règle 1
-// (suggestions, correctif temporaire, partie serveur), pas à tout l'adaptateur (audit du 16/11/2026).
+// L'éditeur est une seule fondation : BlockNote, ProseMirror, `@y/prosemirror`, l'afficheur des corrections de Yjs
+// et ce qu'ils embarquent (règle 1, révisée le 31/12/2026). Le document et sa connexion restent à l'adaptateur Yjs.
 const OPTIONS_BLOCKNOTE = {
-  permises: ['blocknote'],
+  permises: ['blocknote', 'y', 'pointsExtension', 'transformation', 'lib0'],
   couches: ['application', 'design', 'i18n', ...autresAdaptateurs('blocknote')],
   css: true,
 }
-const OPTIONS_BLOCKNOTE_SUIVI = { ...OPTIONS_BLOCKNOTE, permises: ['blocknote', 'y'] }
-const OPTIONS_BLOCKNOTE_SERVEUR = { ...OPTIONS_BLOCKNOTE, permises: ['blocknote', 'y', 'transformation', 'lib0'] }
 const OPTIONS_YHUB = {
   permises: ['yhub', 'lib0'],
   couches: ['application', 'design', 'i18n', 'extensions', ...autresAdaptateurs('yhub')],
@@ -292,32 +287,6 @@ export default [
         ...TEXTE_EN_DUR,
         ...DESIGN_HORS_DESIGN,
         ...sansImportDynamique(OPTIONS_BLOCKNOTE),
-      ],
-    },
-  },
-  {
-    files: ['adaptateurs/blocknote/suggestions.js', 'adaptateurs/blocknote/correctif-forme.js'],
-    rules: {
-      'no-restricted-imports': imports(OPTIONS_BLOCKNOTE_SUIVI),
-      'no-restricted-syntax': [
-        'error',
-        STYLE_EN_DUR,
-        ...TEXTE_EN_DUR,
-        ...DESIGN_HORS_DESIGN,
-        ...sansImportDynamique(OPTIONS_BLOCKNOTE_SUIVI),
-      ],
-    },
-  },
-  {
-    files: ['adaptateurs/blocknote/serveur.js'],
-    rules: {
-      'no-restricted-imports': imports(OPTIONS_BLOCKNOTE_SERVEUR),
-      'no-restricted-syntax': [
-        'error',
-        STYLE_EN_DUR,
-        ...TEXTE_EN_DUR,
-        ...DESIGN_HORS_DESIGN,
-        ...sansImportDynamique(OPTIONS_BLOCKNOTE_SERVEUR),
       ],
     },
   },
