@@ -32,7 +32,7 @@ Règle 4.3 de `docs/v2-regles-developpement.md`. L'état du jour : **une ligne p
 
 **y/hub, ce qui rouvre le sujet** : 1. une faille qui touche ce que nous utilisons ; 2. quelqu'un se plaint de ne pas tout recevoir en lecture seule (H18) ; 3. une version de y/hub devient nécessaire alors que BlockNote bloque encore `lib0`. La voie est connue : lui donner son propre paquet, comme Docs, puis la 0.11.
 
-**Plan de sortie du suivi de Yjs** : essayé le 31/12/2026 (`docs/v2-tests/2026-12-31-essai-plan-b.md`), possible sans quitter Yjs 14, au prix des droits garantis par le serveur. À rouvrir si un défaut de Yjs perd du texte sans correctif possible, ou si une montée casse nos correctifs.
+**Plan de sortie du suivi de Yjs** : essayé deux fois le 31/12/2026 (`docs/v2-tests/2026-12-31-essai-plan-b-2.md`), possible sans quitter Yjs 14, au prix des droits garantis par le serveur ; pas mûr. À rouvrir si `prosemirror-suggest-changes` publie ses marques de blocs (après 0.1.8) et que Yjs garde la marque d'un bloc modifié dans la même transaction ; ou si un défaut de Yjs perd du texte sans correctif possible, ou si une montée casse nos correctifs.
 
 **Tickets** : prêts dans `docs/v2-tickets-amont.md`, aucun envoyé (Sylvain, 04/12 et 31/12/2026). « n° » renvoie à ce fichier.
 
