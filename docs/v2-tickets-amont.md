@@ -476,7 +476,7 @@ Yjs alone, no editor. (À joindre au dépôt du ticket : le script minimal tiré
 
 ## 11. Yjs 14 : `DiffRenderer.acceptChanges`, une correction acceptée seule reste en attente dans le document de base
 
-Dépôt : https://github.com/yjs/yjs. Constaté le 14/12/2026 (rc.29 ; code identique en rc.30). Chez nous : correctif local `v2/correctifs/@y+y+14.0.0-rc.29.patch` (`collectDependencies`, et une condition dans `collectSuggestedChanges`), tests `v2/contrats/statiques/correctifs-yjs.test.js` (3ᵉ à 5ᵉ).
+Dépôt : https://github.com/yjs/yjs. Constaté le 14/12/2026 (rc.29 ; code identique en rc.30). Chez nous : correctif local `v2/correctifs/@y+y+14.0.0-rc.29.patch` (`collectDependencies`, et une condition dans `collectSuggestedChanges`), tests `v2/contrats/statiques/correctifs-yjs.test.js` (3ᵉ à 6ᵉ).
 
 **Titre** : `DiffRenderer.acceptChanges: accepted items whose origin only exists in the suggestion doc stay pending in the base doc`
 
@@ -520,7 +520,7 @@ Case 2: same set-up, then `sugg.clientID = base.clientID; q.insert(2, 'Z')` (one
 
 ### Suggested fix
 
-After `collectSuggestedChanges`, add the missing dependencies transitively (a dependency deleted in the suggestion doc is sent as insert + delete; an opening format marker is sent with its closing one), including those of the structs already pending in the base doc. In the item loop, only break on an unattributed slice that lies after `end`.
+After `collectSuggestedChanges`, add the missing dependencies transitively (a dependency deleted in the suggestion doc is sent as insert + delete; an opening format marker is sent with its closing one), including those of the structs already pending in the base doc. In the item loop, only break on an unattributed slice that contains `end` or lies after it (breaking only after `end` would also collect the next suggestion).
 ````
 
 ---
