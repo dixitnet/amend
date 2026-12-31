@@ -1,11 +1,10 @@
-// Audit du code de la v2 par une IA de Scaleway (règles de la v2, § 6 ;
-// décisions de Sylvain du 08/11/2026 : GLM-5.3 pour les deux audits), ou de
-// Mistral quand le modèle s'appelle `mistral-…-…` sans être servi par Scaleway
-// (Mistral 5 Flash, demande de Sylvain du 27/12/2026).
+// Audit du code de la v2 par une autre IA (règles de la v2, § 6) : Mistral 5 Flash,
+// chez Mistral, depuis le 31/12/2026 (Sylvain) ; avant, GLM-5.3, chez Scaleway,
+// qui sert encore tout modèle dont le nom ne commence pas par `mistral-5`.
 //
-//   node tools/audit-ia.mjs --modele=glm-5.3 [--depuis=<commit>] [--jusqua=<commit>] [--reflexion=low] [--essai]
+//   node tools/audit-ia.mjs --modele=mistral-5-flash [--depuis=<commit>] [--jusqua=<commit>] [--reflexion=low] [--essai]
 //   (`--jusqua` : auditer un lot trop gros en tranches de commits ; par défaut HEAD)
-//   node tools/audit-ia.mjs --modele=glm-5.3 --complet --outils=<dossier> [--reflexion=low] [--essai]
+//   node tools/audit-ia.mjs --modele=mistral-5-flash --complet --outils=<dossier> [--reflexion=low] [--essai]
 //
 // Partiel (avant une fusion) : le diff de v2/ depuis `--depuis` (par défaut la
 // base commune avec origin/main), lignes numérotées comme dans le fichier final.
