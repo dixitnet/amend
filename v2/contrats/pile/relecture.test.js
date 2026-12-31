@@ -117,6 +117,41 @@ test('deux corrections dans un paragraphe : accepter ou refuser la première lai
   }
 })
 
+test('deux paragraphes neufs à la suite : une seule carte, qui dit les deux et les emporte ; l’export en Lire en compte une (31/12/2026)', async () => {
+  for (const [geste, reste] of [
+    ['Accepter', true],
+    ['Refuser', false],
+  ]) {
+    const { p, c, fermer } = await relecture(`ensemble-${geste}`)
+    await c.click('.bn-inline-content')
+    await c.keyboard.press('End')
+    await attendre(300)
+    for (const neuf of ['Premier neuf.', 'Second neuf.']) {
+      await c.keyboard.press('Enter')
+      await c.keyboard.type(neuf)
+    }
+    await attendrePanneau(p, /Premier neuf\.[^]*Second neuf\./)
+    const boutons = p.getByRole('button', { name: new RegExp(`^${geste}\\s*:`) })
+    assert.equal(await boutons.count(), 1, 'une seule décision')
+    // Sur l'onglet, volet ouvert ; dans le bandeau, volet fermé.
+    const nombre = () => p.evaluate(() => document.querySelector('.mantine-Indicator-indicator')?.textContent ?? '')
+    assert.equal(await nombre(), '1')
+    await choisirMode(p, 'Lire')
+    await attendre(1000)
+    // En Lire, compté à part : la fenêtre d'export le dit.
+    await p.getByRole('button', { name: 'Autres actions' }).click()
+    await p.getByRole('menuitem', { name: 'Exporter…' }).click()
+    const fenetre = await p.getByRole('dialog').innerText()
+    assert.match(fenetre, /1 correction\b/, fenetre)
+    await p.keyboard.press('Escape')
+    await choisirMode(p, 'Éditer')
+    await boutons.first().click()
+    await attendrePanneau(p, /Aucune correction/)
+    for (const neuf of ['Premier neuf.', 'Second neuf.']) assert.equal((await texte(p)).includes(neuf), reste)
+    await fermer()
+  }
+})
+
 test('suggestion : un nouveau paragraphe du correcteur reste intact chez les deux', async () => {
   // Fin puis Entrée : ProseMirror lit la sélection du navigateur de façon
   // asynchrone ; sans attente, la coupure tomberait où le clic a placé le curseur.

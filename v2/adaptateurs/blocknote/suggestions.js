@@ -185,6 +185,49 @@ function auteurDuNoeud(auteurs, vue, noeud, position, type) {
   return auteur
 }
 
+const PROPOSE = new Set([INSERTION, SUPPRESSION])
+const estPropose = (n) => n.marks.some((m) => PROPOSE.has(m.type.name))
+
+/** Entre ces deux positions, rien, ou seulement des blocs proposés (un paragraphe neuf resté vide n'a pas de ligne). */
+function rienDeSur(doc, a, b) {
+  if (b <= a) return true
+  const [$a, $b] = [doc.resolve(a), doc.resolve(b)]
+  if (!$a.sameParent($b) || $a.parent.isTextblock) return false
+  for (let i = $a.index(); i < $b.index(); i++) {
+    const n = $a.parent.child(i)
+    if (!estPropose(n) && !(n.firstChild && estPropose(n.firstChild))) return false
+  }
+  return true
+}
+
+/**
+ * Yjs accepte et refuse d'un seul geste tout ce que rien de sûr ne sépare : deux ajouts collés de deux personnes,
+ * deux paragraphes neufs à la suite. Une seule ligne pour eux, qui montre tout ce qu'une décision emporte (Sylvain,
+ * 31/12/2026, « 1b »). Le texte modifié d'une note ne s'enchaîne pas : l'appel de note, lui, n'est pas proposé.
+ */
+function reunir(doc, lignes) {
+  const liste = []
+  for (const s of lignes) {
+    const d = liste.at(-1)
+    if (!d || d.type === 'note' || s.type === 'note' || !rienDeSur(doc, d.plage.fin, s.plage.debut)) {
+      liste.push(s)
+      continue
+    }
+    const parties = [...(d.parties ?? [d]), s]
+    liste[liste.length - 1] = {
+      type: 'ensemble',
+      auteur: parties[0].auteur,
+      avant: parties.map((x) => x.avant).join('\n'),
+      apres: parties.map((x) => x.apres).join('\n'),
+      debut: d.debut,
+      fin: Math.max(d.fin, s.fin),
+      plage: { debut: d.plage.debut, fin: Math.max(d.plage.fin, s.plage.fin) },
+      parties,
+    }
+  }
+  return liste
+}
+
 /**
  * Les suggestions du document, dans l'ordre du texte, telles que Yjs les
  * découpe (Sylvain, 09/11/2026 : on garde ce découpage) : les morceaux d'un
@@ -197,7 +240,8 @@ function auteurDuNoeud(auteurs, vue, noeud, position, type) {
  * @returns {Array<{ type: 'ajout' | 'suppression' | 'remplacement' | 'note', auteur: string | null, avant: string, apres: string, note?: boolean, objet?: string, debut: number, fin: number, plage: { debut: number, fin: number } }>}
  *   `note` : la ligne est une note de bas de page (ajoutée, supprimée, ou son texte
  *   modifié pour le type `note`), et `avant` / `apres` sont son texte ; `objet` : la
- *   ligne est un bloc sans texte (son type : `image`, `divider`, `pageBreak`…)
+ *   ligne est un bloc sans texte (son type : `image`, `divider`, `pageBreak`…).
+ *   Des corrections que rien ne sépare font une seule ligne, de type `ensemble`, avec ses `parties` (`reunir`).
  */
 export function listeDesSuggestions(editeur, auteurs = null) {
   const vue = editeur.prosemirrorView
@@ -370,10 +414,11 @@ export function listeDesSuggestions(editeur, auteurs = null) {
     }
     const formesListees = lignesFormes.map(({ bloc, ...ligne }) => ligne)
     const toutes = [...lignes, ...notesModifiees, ...objets, ...formesListees].sort((a, b) => a.debut - b.debut)
-    const liste = toutes.filter((s) => !s.horsListe)
+    const listees = toutes.filter((s) => !s.horsListe)
+    const liste = reunir(tr.doc, listees)
     // Le nombre de corrections écartées, pour que l'application le dise (champ non énumérable :
     // la liste reste un tableau de lignes).
-    Object.defineProperty(liste, 'horsListe', { value: toutes.length - liste.length })
+    Object.defineProperty(liste, 'horsListe', { value: toutes.length - listees.length })
     return liste
   })
 }
@@ -393,6 +438,7 @@ export function compterSuggestions(contexte, afficheur) {
   let n = 0
   const parcourir = (noeud) => {
     let dansUnPassage = false
+    let blocsNeufs = false
     for (const c of noeud?.children ?? []) {
       if (c.type === 'insert' && typeof c.insert === 'string') {
         if (c.attribution && !dansUnPassage) n++
@@ -412,7 +458,14 @@ export function compterSuggestions(contexte, afficheur) {
             continue
           }
           dansUnPassage = false
+          const avant = n
           parcourir(x)
+          // Des blocs proposés à la suite : un seul passage, comme une ligne de la liste (`reunir`).
+          if (!c.attribution?.insert) blocsNeufs = false
+          else if (n > avant) {
+            n = blocsNeufs ? avant : avant + 1
+            blocsNeufs = true
+          }
         }
       else dansUnPassage = false
     }

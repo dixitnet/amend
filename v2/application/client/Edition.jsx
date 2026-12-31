@@ -309,7 +309,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const essaisNoms = useRef(new Map())
   useEffect(() => {
     const manquants = nomsAdemander(
-      (suggestions?.liste ?? []).map((s) => s.auteur),
+      (suggestions?.liste ?? []).flatMap((s) => (s.parties ?? [s]).map((x) => x.auteur)),
       noms,
       essaisNoms.current,
       Date.now(),
@@ -323,6 +323,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   }, [suggestions, noms])
 
   const ligne = (s) => {
+    // Des corrections que rien ne sépare : une seule décision, dite en entier (31/12/2026).
+    if (s.parties) return new Intl.ListFormat(t.langue, { type: 'conjunction' }).format(s.parties.map(ligne))
     const auteur = noms[s.auteur] ?? t('suggestions.auteurInconnu')
     const v = { auteur, avant: s.avant.trim(), apres: s.apres.trim() }
     // Une note de bas de page : son texte modifié, ou la note ajoutée, supprimée.
@@ -471,20 +473,32 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
     suggestions.montrer(suggestions.liste[i])
   }
   // Une correction, telle que les volets la montrent.
-  const carteDe = (s) => ({
-    cle: `${s.debut}-${s.type}`,
+  const passageDe = (s) => ({
     texte: ligne(s),
-    auteur: noms[s.auteur] ?? t('suggestions.auteurInconnu'),
-    couleur: s.auteur ? couleurDe(s.auteur) : null,
-    // Une mise en forme n'a ni texte supprimé ni texte ajouté : la carte dit ce qui change.
+    // Une mise en forme ou un bloc sans texte (image, séparateur…) : la carte dit ce qui change.
     passage:
-      s.type === 'format'
+      s.type === 'format' || s.objet
         ? null
         : {
             avant: s.type === 'ajout' ? '' : s.avant.trim(),
             apres: s.type === 'suppression' ? '' : s.apres.trim(),
           },
   })
+  // Une carte : qui propose quoi, auteur par auteur dans l'ordre du texte (plusieurs si les corrections se touchent).
+  const carteDe = (s) => {
+    const auteurs = []
+    for (const x of s.parties ?? [s]) {
+      if (!auteurs.length || auteurs.at(-1).id !== x.auteur)
+        auteurs.push({
+          id: x.auteur,
+          nom: noms[x.auteur] ?? t('suggestions.auteurInconnu'),
+          couleur: x.auteur ? couleurDe(x.auteur) : null,
+          passages: [],
+        })
+      auteurs.at(-1).passages.push(passageDe(x))
+    }
+    return { cle: `${s.debut}-${s.type}`, texte: ligne(s), auteurs }
+  }
   const modifications = suggestions ? (
     <PanneauSuggestions
       titre={t('suggestions.titre', { n: suggestions.liste.length })}
