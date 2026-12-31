@@ -589,7 +589,9 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // (la liste défile jusqu'à elle), comme pour un passage commenté (Sylvain, 22/11/2026).
   const ouvrirCorrection = (indice) => {
     setSuggestionActive(indice)
-    if (formatS) allerALaCorrection(decisions.liste.indexOf(suggestions.liste[indice]))
+    // Celle dont la décision attend n'est plus dans la feuille, qui propose de l'annuler : on n'en bouge pas.
+    const rang = decisions.liste.indexOf(suggestions.liste[indice])
+    if (formatS && rang >= 0) allerALaCorrection(rang)
     ouvrirRelecture('modifications')
   }
   // Format S : la correction du rang donné dans la feuille, et le texte à son passage.
@@ -990,7 +992,9 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
                   surAnnuler: () => {
                     const rendue = suggestions.retrouver(decisions.enAttente.s)
                     decisions.annuler()
-                    allerALaCorrection(suggestions.liste.indexOf(rendue))
+                    // Son rang parmi celles qui restent : combien la précèdent dans le texte.
+                    const avant = suggestions.liste.slice(0, Math.max(suggestions.liste.indexOf(rendue), 0))
+                    allerALaCorrection(avant.filter((s) => decisions.liste.includes(s)).length)
                   },
                 }
               : null
