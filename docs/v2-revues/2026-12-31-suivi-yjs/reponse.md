@@ -20,7 +20,7 @@ L'avis est dans `avis-mistral.md`, le dossier qu'il a lu dans `dossier.md` (lais
 
 ## Second avis, sur le fait nouveau (`avis-mistral-2.md`)
 
-Fait nouveau : sans aucun suivi, des gestes simultanés autour d'une note, d'un saut de ligne ou d'un changement de type abîment le texte avec Yjs 13, pas avec Yjs 14. Mistral : « corrompre du texte sans suivi est disqualifiant », conclusion 1 **renforcée**, confiance assez forte.
+Fait nouveau : sans aucun suivi, des gestes simultanés autour d'une note, d'un saut de ligne ou d'un changement de type abîment le texte avec Yjs 13, pas avec Yjs 14. Mistral : « corrupter du texte sans suivi est disqualifiant pour un remplacement à court terme », conclusion 1 **renforcée**, confiance assez forte.
 
 | Point | Réponse |
 | --- | --- |

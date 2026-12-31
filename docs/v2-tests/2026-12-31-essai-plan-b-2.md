@@ -26,7 +26,7 @@ Cause : l'adaptateur de Yjs 13 range le texte d'un paragraphe dans des morceaux 
 
 Confirmé au hasard, avec le nouveau suivi, en gestes simultanés de structure : sur 200 tirages, **17 perdent ou coupent un mot du texte de départ avec Yjs 13, aucun avec Yjs 14**.
 
-Les deux dernières lignes du tableau valent pour l'application en ligne : changer le type d'un paragraphe pendant qu'un autre y travaille peut le doubler ou perdre la frappe de l'autre. Limite des fondations, rare, à connaître.
+Les trois dernières lignes du tableau valent pour l'application en ligne : changer le type d'un paragraphe pendant qu'un autre y travaille peut le doubler ou perdre la frappe de l'autre. Limite des fondations, rare, à connaître.
 
 ## Yjs 13 et Yjs 14 avec le nouveau suivi
 
@@ -35,7 +35,7 @@ Les deux dernières lignes du tableau valent pour l'application en ligne : chang
 | Tel quel | inutilisable : 94 tirages de structure sur 100 finissent avec des écrans différents | insuffisant : 60 sur 100 gardent des corrections après « tout accepter » |
 | Remis d'aplomb par | le détour de Docs, étendu : environ 35 lignes chez nous | un correctif de 4 lignes dans `@y/y` |
 | Fautes ensuite, chacun recevant tout avant d'agir | les mêmes, à une près | les mêmes, à une près |
-| Fautes ensuite, gestes simultanés | notes, sauts de ligne et changements de type abîment le texte (ci-dessus) | texte de départ préservé |
+| Fautes ensuite, gestes simultanés | notes, sauts de ligne et changements de type abîment le texte (ci-dessus) | aucun mot de départ perdu en 200 tirages (corrections parfois mal posées : 8 sur 100, contre 9) |
 | Texte simple, sans note ni changement de type (4 802 paires, Yjs seul) | identiques | identiques |
 | Ouvrir un livre (600 000 signes, 1 000 corrections) | 0,11 s | 0,32 s (suivi actuel : 0,66 s) |
 | Vrai y/hub : direct, auteurs, historique, retour à une version | oui | oui |
