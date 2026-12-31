@@ -155,14 +155,13 @@ function corriger(editeur, h, n) {
   if (geste === 'couper') {
     vue.dispatch(vue.state.tr.setSelection(TextSelection.create(vue.state.doc, de)))
     vue.someProp('handleKeyDown', (f) => f(vue, new window.KeyboardEvent('keydown', { key: 'Enter' })))
-    return []
+    return
   }
   const tr = vue.state.tr
   if (geste === 'ajouter') tr.insertText(`${'XYZTUV'[n % 6].repeat(2)}~ `, de)
   else if (geste === 'supprimer') tr.delete(de, a)
   else tr.insertText(`${'XYZTUV'[n % 6].repeat(2)}~ `, de, a)
   vue.dispatch(tr)
-  return geste === 'ajouter' ? [] : (doc.textBetween(de, a).match(/m\d+_/g) ?? [])
 }
 
 /** L'écran après une décision : la carte seule change. */
@@ -177,12 +176,13 @@ function attendu(avant, s, geste) {
 async function essayer(graine) {
   const h = hasard(graine)
   const { editeur, ext, mots, texteDeBase, fermer } = await monter(h)
+  // Les mots qu'une décision acceptée retire : les seuls qui peuvent manquer à la fin.
   const supprimes = new Set()
   const journal = []
   const dire = (quoi) => `graine ${graine} : ${quoi}\n${journal.join('\n')}`
   const nombre = 1 + h.entier(5)
   for (let n = 1; n <= nombre; n++) {
-    corriger(editeur, h, n).forEach((m) => supprimes.add(m))
+    corriger(editeur, h, n)
     await pause()
     journal.push(`corrigé    ${enTexte(lire(editeur.prosemirrorState.doc))}`)
   }
@@ -193,6 +193,7 @@ async function essayer(graine) {
     const geste = h.parmi(['accepter', 'refuser'])
     const prevu = attendu(lire(editeur.prosemirrorState.doc), s, geste)
     decider(ext, geste, s)
+    if (geste === 'accepter') for (const m of s.avant.match(/m\d+_/g) ?? []) if (!s.apres.includes(m)) supprimes.add(m)
     await pause()
     const vu = lire(editeur.prosemirrorState.doc)
     journal.push(`${geste.padEnd(10)} ${s.type} « ${s.avant} » → « ${s.apres} »\n           ${enTexte(vu)}`)
@@ -203,8 +204,7 @@ async function essayer(graine) {
   const reste = texteDeBase().match(/m\d+_/g) ?? []
   for (let i = 1; i <= mots; i++) {
     const fois = reste.filter((m) => m === `m${i}_`).length
-    if (!supprimes.has(`m${i}_`)) assert.equal(fois, 1, dire(`le mot m${i}_ y est ${fois} fois`))
-    else assert.ok(fois <= 1, dire(`le mot m${i}_ y est ${fois} fois`))
+    assert.equal(fois, supprimes.has(`m${i}_`) ? 0 : 1, dire(`le mot m${i}_ y est ${fois} fois`))
   }
   fermer()
 }

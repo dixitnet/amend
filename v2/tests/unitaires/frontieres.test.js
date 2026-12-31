@@ -266,6 +266,8 @@ test('règle 1 : l’éditeur est une fondation, à son adaptateur et aux extens
   for (const paquet of ['prosemirror-transform', '@y/y', 'lib0/delta'])
     await refuse('extensions/x/index.js', importe(paquet), /fondation importée/)
   await refuse('adaptateurs/yjs/x.js', importe('prosemirror-state'), /fondation importée/)
+  // Le document se connecte dans l'adaptateur Yjs, nulle part ailleurs.
+  await refuse('adaptateurs/blocknote/x.js', importe('@y/websocket'), /fondation importée/)
 })
 
 test('garde-fous resserrés (audit du 27/12/2026)', async () => {

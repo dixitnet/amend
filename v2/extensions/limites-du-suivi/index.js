@@ -120,10 +120,11 @@ export function barreRecopie(transactions, doc) {
       // En début de paragraphe, c'est le bloc vide du dessus qui est neuf.
       const $de = tr.docs[i].resolve(etape.from)
       if (!$de.parent.isTextblock || $de.parentOffset === 0) return
-      let pos = tr.mapping.slice(i).map(etape.to, 1)
-      for (const suivante of transactions.slice(n + 1)) pos = suivante.mapping.map(pos, 1)
-      const $pos = doc.resolve(pos)
-      if (!$pos.parent.isTextblock) return
+      const apres = (p, cote) =>
+        transactions.slice(n + 1).reduce((q, t) => t.mapping.map(q, cote), tr.mapping.slice(i).map(p, cote))
+      const $pos = doc.resolve(apres(etape.to, 1))
+      // Dans le paragraphe d'origine (un collage sans coupure) : rien n'a été recopié.
+      if (!$pos.parent.isTextblock || $pos.start() <= apres(etape.from, -1)) return
       $pos.parent.forEach((noeud, decalage) => {
         const de = $pos.start() + decalage
         if (noeud.marks.some((m) => m.type.name === 'y-attributed-delete')) plages.push([de, de + noeud.nodeSize])

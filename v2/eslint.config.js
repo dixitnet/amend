@@ -11,7 +11,9 @@ import globals from 'globals'
  * ne doit pas être pris pour le paquet `yjs`. */
 const FONDATIONS = {
   blocknote: '@blocknote/.*',
-  y: '@y/(?!hub(?:/|$)).*',
+  y: '@y/(?!(?:hub|websocket)(?:/|$)).*',
+  // La connexion du document : à l'adaptateur Yjs seulement.
+  connexion: '@y/websocket(/.*)?',
   // Le serveur de collaboration : réservé à l'adaptateur y/hub (audit du 27/12/2026).
   yhub: '@y/hub(/.*)?',
   // Les sous-chemins aussi (`yjs/dist/…`) : le paquet, ou le paquet suivi d'une barre.
@@ -176,7 +178,7 @@ const DESIGN_SANS_REGLAGE = [
 
 const OPTIONS_DOMAINE = { couches: COUCHES.filter((c) => c !== 'domaine'), css: true }
 const OPTIONS_YJS = {
-  permises: ['y'],
+  permises: ['y', 'connexion'],
   couches: ['application', 'design', 'i18n', 'extensions', ...autresAdaptateurs('yjs')],
   css: true,
 }
