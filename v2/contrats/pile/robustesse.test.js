@@ -236,7 +236,7 @@ test('accessibilité (axe-core) : aucun défaut sérieux sur l’écran de conne
   await ctx.close()
 })
 
-test('accessibilité (axe-core) au format S : la page d’un document, puis le volet de relecture sur Margo (audit du 21/12/2026)', async () => {
+test('accessibilité (axe-core) au format S : la page d’un document, la feuille de Margo, le menu « … » et l’accueil (audit du 21/12/2026)', async () => {
   const ctx = await nav.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, hasTouch: true })
   const p = await ctx.newPage()
   await p.goto(`${pile.url}/#${docTest('axe-s')}`)
@@ -246,10 +246,20 @@ test('accessibilité (axe-core) au format S : la page d’un document, puis le v
   await p.waitForSelector('.bn-editor')
   await attendreEtat(p, 'connecte')
   assert.deepEqual(await violations(p), [], 'page d’un document, format S')
-  await p.getByRole('button', { name: 'Relecture' }).click()
-  await p.getByRole('tab', { name: 'Margo (IA)' }).click()
+  await p.getByRole('navigation').getByRole('button', { name: 'Margo (IA)' }).click()
   await p.getByRole('textbox', { name: 'Votre demande' }).waitFor()
-  assert.deepEqual(await violations(p), [], 'volet de relecture sur Margo, format S')
+  assert.deepEqual(await violations(p), [], 'feuille de Margo, format S')
+  await p.keyboard.press('Escape')
+  await p.getByRole('button', { name: 'Autres actions' }).click()
+  await p.getByRole('dialog', { name: 'Autres actions' }).waitFor()
+  await p.waitForTimeout(400)
+  assert.deepEqual(await violations(p), [], 'menu « … », format S')
+  await p.keyboard.press('Escape')
+  await p.getByRole('dialog', { name: 'Autres actions' }).waitFor({ state: 'hidden' })
+  await p.getByRole('button', { name: 'Retour aux documents' }).click()
+  await p.getByRole('heading', { level: 1, name: 'Documents' }).waitFor()
+  await p.getByRole('heading', { name: 'Reprendre' }).waitFor()
+  assert.deepEqual(await violations(p), [], 'accueil, format S')
   await ctx.close()
 })
 
