@@ -139,7 +139,8 @@ export const REGLAGES = {
   // glissement ; `clavier` : la part de l'écran sous laquelle on tient le clavier pour ouvert.
   feuille: { fermeture: 0.6, agrandissement: 0.6, seuil: 6, clavier: 0.8, titre: { fw: 600, m: 0 } },
   // La barre basse : le pas de défilement, en pixels, qui l'efface ou la ramène ; ses libellés en petit.
-  barreBasse: { seuil: 8, libelle: { size: 'xs' } },
+  // `repos` (ms) : sans défilement depuis ce temps, le geste de la personne est fini.
+  barreBasse: { seuil: 8, repos: 200, libelle: { size: 'xs' } },
   // Le mode du moment, en pastille grise dans le bandeau ; « Lecture seule » au même endroit.
   modeS: { variant: 'light', color: 'gray', size: 'compact-md', radius: 'xl' },
   mentionS: { variant: 'light', color: 'gray' },

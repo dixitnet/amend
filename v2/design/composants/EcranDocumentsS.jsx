@@ -75,7 +75,9 @@ export function EcranDocumentsS({
               <Partie titre={reprendre.titre}>
                 <Paper component="a" href={reprendre.document.href} {...A.carte}>
                   <Text {...A.nom}>{reprendre.document.nom}</Text>
-                  <Text {...A.detail}>{reprendre.document.detail}</Text>
+                  <Text component="time" {...A.detail}>
+                    {reprendre.document.detail}
+                  </Text>
                 </Paper>
               </Partie>
             ) : null}
@@ -88,7 +90,7 @@ export function EcranDocumentsS({
                       component="a"
                       href={d.href}
                       label={d.nom}
-                      description={d.detail}
+                      description={<time>{d.detail}</time>}
                       leftSection={<PictoDe role="document" />}
                     />
                   ))}

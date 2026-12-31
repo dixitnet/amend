@@ -108,8 +108,12 @@ function useBarreEffacee() {
   const [effacee, setEffacee] = useState(false)
   const position = useRef(0)
   const parLaPersonne = useRef(false)
+  const repos = useRef(null)
   const geste = () => (parLaPersonne.current = true)
   const surDefilement = (e) => {
+    // L'élan continue après le doigt levé : le geste ne finit qu'avec le défilement.
+    clearTimeout(repos.current)
+    repos.current = setTimeout(() => (parLaPersonne.current = false), REGLAGES.barreBasse.repos)
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
     const pas = scrollTop - position.current
     if (Math.abs(pas) < REGLAGES.barreBasse.seuil) return
@@ -120,7 +124,7 @@ function useBarreEffacee() {
   return {
     effacee,
     montrer: () => setEffacee(false),
-    ecoutes: { onScroll: surDefilement, onTouchStart: geste, onWheel: geste },
+    ecoutes: { onScroll: surDefilement, onTouchMove: geste, onWheel: geste },
   }
 }
 
