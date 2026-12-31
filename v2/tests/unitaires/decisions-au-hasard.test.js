@@ -102,13 +102,14 @@ async function monter(h) {
   Y.applyUpdate(suggestions, Y.encodeStateAsUpdate(base))
   const contexte = { doc: base, suggestions: { doc: suggestions, fragment: suggestions.get('doc') } }
   const afficheur = creerAfficheur(contexte, true)
+  const presence = new Awareness(base)
   const editeur = BlockNoteEditor.create(
     withCollaboration({
       schema: schemaLivre,
       extensions: [extensionLimitesDuSuivi({ actif: () => true })],
       collaboration: {
         fragment: base.get('doc'),
-        provider: { awareness: new Awareness(base) },
+        provider: { awareness: presence },
         user: { name: 'A', color: '#f00', id: 'a' },
         resolveUsers: async () => [],
         suggestionDoc: suggestions,
@@ -133,7 +134,7 @@ async function monter(h) {
     parcourir(base.get('doc').toDeltaDeep().toJSON())
     return t
   }
-  const fermer = () => (editeur.unmount(), racine.remove(), afficheur.destroy())
+  const fermer = () => (editeur.unmount(), racine.remove(), afficheur.destroy(), presence.destroy())
   return { editeur, ext, base, mots: mot, texteDeBase, fermer }
 }
 
