@@ -31,3 +31,7 @@ Deux correctifs de plus (Sylvain, « 1, 3 et 4 ok »), avec un test qui échoue 
 - `@blocknote/core`, `dist/y.js` : le relevé des auteurs ignore une entrée vide (deux endroits).
 
 La condition de la section précédente (« Ce qui ferait revenir dessus ») est donc atteinte : la somme des correctifs de `@y/y` n'est plus « quelques lignes ». On la garde parce que le défaut touche le cœur du produit (accepter une correction) sans autre parade que « Tout accepter », et que Yjs 13 a été écarté (`docs/v2-veille.md`) ; on la réexamine à chaque version de `@y/y`, et on la retire dès que l'amont corrige.
+
+## Ajout du 31/12/2026
+
+Deux correctifs de plus dans `Renderer.js` (Sylvain, « 1, 2, 3, 4 », après la revue croisée `docs/v2-revues/2026-12-31-architecture/`) : le code de yjs#866, et la reprise complète d'un passage refusé. Les deux défauts faussent ou perdent du texte sans rien dire. Un test tire désormais au sort des textes, des corrections et des décisions (`tests/unitaires/decisions-au-hasard.test.js`) : c'est lui qui dit si une montée de `@y/y`, ou le retrait d'un correctif, est sûr.

@@ -143,6 +143,15 @@ export function retrouverSuggestion(liste, s, rang) {
   return x && x.type === s.type && x.auteur === s.auteur && x.debut <= s.fin && x.fin >= s.debut ? x : null
 }
 
+/**
+ * Accepte ou refuse une ligne de la liste, par l'extension des suggestions de BlockNote. Un paragraphe coupé se
+ * décide en plusieurs plages, de la dernière à la première : les positions des autres restent justes.
+ */
+export function decider(ext, geste, s) {
+  for (const { debut, fin } of [...(s.plages ?? [s.plage])].reverse())
+    geste === 'accepter' ? ext.applySuggestion(debut, fin) : ext.revertSuggestion(debut, fin)
+}
+
 /** L'auteur d'un morceau proposé, d'après la table de y/hub (`null` : inconnu). */
 function auteurDans(auteurs, vue, $pos, type) {
   if (!auteurs || !vue) return null
@@ -201,20 +210,55 @@ function rienDeSur(doc, a, b) {
   return true
 }
 
+/** Le bloc neuf (proposé à l'ajout, avec son contenu) où est `position`, en plage ; `null` : bloc en place. */
+function blocNeuf(doc, position) {
+  const $p = doc.resolve(position)
+  for (let p = 1; p <= $p.depth; p++)
+    if ($p.node(p).marks.some((m) => m.type.name === INSERTION)) return { debut: $p.before(p), fin: $p.after(p) }
+  return null
+}
+
+/**
+ * Un paragraphe coupé (Entrée au milieu) : Yjs n'a pas de coupure, il supprime la fin du paragraphe et l'ajoute dans
+ * un bloc neuf, juste dessous. Décider les deux en sens contraire perdait ce texte, ou le doublait (31/12/2026) : une
+ * fin de paragraphe supprimée et les blocs neufs qui la suivent vont ensemble. Le texte du bloc neuf n'est pas
+ * comparé : il a pu être corrigé depuis la coupure.
+ */
+function coupure(doc, d, s) {
+  const $a = doc.resolve(d.plage.fin)
+  if (!d.avant || !$a.parent.isTextblock || $a.parentOffset !== $a.parent.content.size || $a.depth < 2) return false
+  const $b = doc.resolve(s.plage.debut)
+  return !$b.parent.isTextblock && $b.pos >= $a.after($a.depth - 1) && rienDeSurApres(doc, $a, $b)
+}
+/** Entre la fin du bloc de `$a` et `$b`, seulement des blocs neufs. */
+function rienDeSurApres(doc, $a, $b) {
+  const $fin = doc.resolve($a.after($a.depth - 1))
+  if (!$fin.sameParent($b)) return false
+  for (let i = $fin.index(); i <= $b.index(); i++) if (!estPropose($fin.parent.child(i))) return false
+  return true
+}
+
 /**
  * Yjs accepte et refuse d'un seul geste tout ce que rien de sûr ne sépare : deux ajouts collés de deux personnes,
  * deux paragraphes neufs à la suite. Une seule ligne pour eux, qui montre tout ce qu'une décision emporte (Sylvain,
- * 31/12/2026, « 1b »). Le texte modifié d'une note ne s'enchaîne pas : l'appel de note, lui, n'est pas proposé.
+ * 31/12/2026, « 1b »). Un paragraphe coupé aussi (`coupure`), en plusieurs `plages` : Yjs ne passe pas d'un bloc à
+ * l'autre, la décision s'applique à chacune. Le texte modifié d'une note ne s'enchaîne pas : l'appel de note, lui, n'est pas proposé.
  */
 function reunir(doc, lignes) {
   const liste = []
-  for (const s of lignes) {
+  for (const ligne of lignes) {
+    // Dans un bloc neuf écrit à plusieurs, c'est le bloc entier qui se décide.
+    const s = ligne.type === 'note' ? ligne : { ...ligne, plage: blocNeuf(doc, ligne.debut) ?? ligne.plage }
     const d = liste.at(-1)
-    if (!d || d.type === 'note' || s.type === 'note' || !rienDeSur(doc, d.plage.fin, s.plage.debut)) {
+    const suivent = d && d.type !== 'note' && s.type !== 'note'
+    const coupe = suivent && coupure(doc, d, s)
+    if (!suivent || !(coupe || rienDeSur(doc, d.plage.fin, s.plage.debut))) {
       liste.push(s)
       continue
     }
     const parties = [...(d.parties ?? [d]), s]
+    const plages = d.plages ?? [d.plage]
+    const plage = { debut: d.plage.debut, fin: Math.max(d.plage.fin, s.plage.fin) }
     liste[liste.length - 1] = {
       type: 'ensemble',
       auteur: parties[0].auteur,
@@ -222,7 +266,8 @@ function reunir(doc, lignes) {
       apres: parties.map((x) => x.apres).join('\n'),
       debut: d.debut,
       fin: Math.max(d.fin, s.fin),
-      plage: { debut: d.plage.debut, fin: Math.max(d.plage.fin, s.plage.fin) },
+      plage,
+      plages: coupe ? [...plages, s.plage] : [...plages.slice(0, -1), { debut: plages.at(-1).debut, fin: plage.fin }],
       parties,
     }
   }
@@ -242,7 +287,8 @@ function reunir(doc, lignes) {
  *   `note` : la ligne est une note de bas de page (ajoutée, supprimée, ou son texte
  *   modifié pour le type `note`), et `avant` / `apres` sont son texte ; `objet` : la
  *   ligne est un bloc sans texte (son type : `image`, `divider`, `pageBreak`…).
- *   Des corrections que rien ne sépare font une seule ligne, de type `ensemble`, avec ses `parties` (`reunir`).
+ *   Des corrections que rien ne sépare font une seule ligne, de type `ensemble`, avec ses `parties` et les `plages`
+ *   où appliquer la décision (`reunir`).
  */
 export function listeDesSuggestions(editeur, auteurs = null) {
   const vue = editeur.prosemirrorView
@@ -440,6 +486,13 @@ export function compterSuggestions(contexte, afficheur) {
   const parcourir = (noeud) => {
     let dansUnPassage = false
     let blocsNeufs = false
+    // Le texte d'un bloc finit-il par une suppression proposée ? Les blocs neufs qui suivent vont avec (`coupure`).
+    const finSupprimee = (bloc) => {
+      const enLigne = bloc?.children?.[0]?.insert?.[0]?.children ?? []
+      for (let i = enLigne.length - 1; i >= 0 && enLigne[i].attribution; i--)
+        if (enLigne[i].attribution.delete) return true
+      return false
+    }
     for (const c of noeud?.children ?? []) {
       if (c.type === 'insert' && typeof c.insert === 'string') {
         if (c.attribution && !dansUnPassage) n++
@@ -462,7 +515,7 @@ export function compterSuggestions(contexte, afficheur) {
           const avant = n
           parcourir(x)
           // Des blocs proposés à la suite : un seul passage, comme une ligne de la liste (`reunir`).
-          if (!c.attribution?.insert) blocsNeufs = false
+          if (!c.attribution?.insert) blocsNeufs = finSupprimee(x)
           else if (n > avant) {
             n = blocsNeufs ? avant : avant + 1
             blocsNeufs = true

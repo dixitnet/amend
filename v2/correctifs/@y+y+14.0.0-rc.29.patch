@@ -57,10 +57,10 @@ index 48bfd8d..797e07a 100644
        }
      }
 diff --git a/node_modules/@y/y/src/utils/Renderer.js b/node_modules/@y/y/src/utils/Renderer.js
-index 09db519..a60d138 100644
+index 09db519..58f7e79 100644
 --- a/node_modules/@y/y/src/utils/Renderer.js
 +++ b/node_modules/@y/y/src/utils/Renderer.js
-@@ -1,12 +1,14 @@
+@@ -1,15 +1,18 @@
  import { ObservableV2 } from 'lib0/observable'
  import * as encoding from 'lib0/encoding'
  
@@ -76,7 +76,11 @@ index 09db519..a60d138 100644
  import { UpdateEncoderV1 } from './UpdateEncoder.js'
  import { transact } from './Transaction.js'
  import { UndoManager, StackItem } from './UndoManager.js'
-@@ -246,6 +248,95 @@ const collectSubtree = (type, inserts, deletes) => {
++import { equalFormats } from '../ynode.js'
+ 
+ import { $renderer, AttributedContent } from './renderer-helpers.js'
+ 
+@@ -246,6 +249,114 @@ const collectSubtree = (type, inserts, deletes) => {
    }
  }
  
@@ -169,10 +173,103 @@ index 09db519..a60d138 100644
 +  }
 +}
 +
++/**
++ * Base-document format value for `key` at the left end of the collected range: the value of the
++ * closest non-deleted base-document marker for `key` to the left of `item`, or `null`.
++ * (amend.ink, correctif local : le code de yjs#866)
++ *
++ * @param {DiffRenderer} renderer
++ * @param {Item?} item
++ * @param {string} key
++ */
++const getBaseFormatValue = (renderer, item, key) => {
++  for (; item != null; item = item.left) {
++    if (!item.deleted && item.content instanceof ContentFormat && item.content.key === key &&
++      renderer.inserts.slice(item.id.client, item.id.clock, item.length).some(s => s.attrs == null)) {
++      return item.content.value
++    }
++  }
++  return null
++}
++
  /**
   * @param {Transaction?} tr - only specify this if you want to fill the content of deleted content
   * @param {DiffRenderer} renderer
-@@ -333,7 +424,10 @@ const collectSuggestedChanges = (tr, renderer, start, end, collectAll) => {
+@@ -258,8 +369,23 @@ const collectSuggestedChanges = (tr, renderer, start, end, collectAll) => {
+   const inserts = createIdSet()
+   const deletes = createIdSet()
+   const store = renderer._nextDoc.store
++  // amend.ink (correctif local, docs/v2-veille.md, 31/12/2026) : le code de yjs#866, tel quel (yjs#842 :
++  // décider une correction en emportait d'autres, plus loin, à cause d'une mise en forme du texte).
++  /**
++   * Base-document format value per key at the current walk position.
++   * @type {Map<string, any>}
++   */
++  const baseFormats = new Map()
+   /**
+-   * make sure to collect suggestions until all formats are closed
++   * Format value per key after applying the markers collected so far.
++   * @type {Map<string, any>}
++   */
++  const collectedFormats = new Map()
++  /**
++   * Make sure to collect suggestions until all collected formats are closed: keys whose collected
++   * markers leave the format at a different value than the base document has there. Base-document
++   * markers are already in the base document - neither they nor their closing markers need to be
++   * shipped, so they never open a format.
+    * @type {Set<string>}
+    */
+   const openedCollectedFormats = new Set()
+@@ -292,6 +418,7 @@ const collectSuggestedChanges = (tr, renderer, start, end, collectAll) => {
+       }
+     }
+   }
++  const walkStartLeft = item == null ? null : item.left
+   let foundEndItem = false
+   // eslint-disable-next-line
+   itemLoop: while (item != null) {
+@@ -311,16 +438,36 @@ const collectSuggestedChanges = (tr, renderer, start, end, collectAll) => {
+           }
+         }
+         if (tr != null) {
+-          const splicedItem = getItemCleanStart(tr, createID(itemClient, s.clock))
+-          if (s.attrs != null) {
+-            splicedItem.content = getItemContent(renderer._prevDocStore, itemClient, s.clock, s.len)
++          let splicedItem = getItemCleanStart(tr, createID(itemClient, s.clock))
++          // amend.ink (correctif local, docs/v2-veille.md, 31/12/2026) : ramassé, un passage effacé qui
++          // contenait une mise en forme n'est plus qu'un élément, quand le texte de base en a plusieurs ;
++          // seul le premier était repris, et refuser la suppression perdait la suite.
++          for (let clock = s.clock, end = s.clock + s.len; s.attrs != null && clock < end;) {
++            const content = getItemContent(renderer._prevDocStore, itemClient, clock, end - clock)
++            clock += content.getLength()
++            const next = clock < end ? getItemCleanStart(tr, createID(itemClient, clock)) : splicedItem
++            splicedItem.content = content
++            splicedItem = next
+           }
+         }
+       }
+     } else {
+       if (item.content instanceof ContentFormat) {
+         const { key, value } = item.content
+-        if (value == null) {
++        const collected = slice.some(s => s.attrs != null)
++        if (!baseFormats.has(key)) {
++          const baseValue = collected ? getBaseFormatValue(renderer, walkStartLeft, key) : value
++          baseFormats.set(key, baseValue)
++          collectedFormats.set(key, baseValue)
++        }
++        if (collected) {
++          collectedFormats.set(key, value)
++        } else {
++          // a base-document marker is the last marker seen - it supersedes the collected ones
++          baseFormats.set(key, value)
++          collectedFormats.set(key, value)
++        }
++        if (equalFormats(collectedFormats.get(key) ?? null, baseFormats.get(key) ?? null)) {
+           openedCollectedFormats.delete(key)
+         } else {
+           openedCollectedFormats.add(key)
+@@ -333,7 +480,10 @@ const collectSuggestedChanges = (tr, renderer, start, end, collectAll) => {
            if (collectAll && item.content instanceof ContentType) {
              collectSubtree(item.content.type, inserts, deletes)
            }
@@ -184,7 +281,7 @@ index 09db519..a60d138 100644
            // eslint-disable-next-line
            break itemLoop
          }
-@@ -505,6 +599,7 @@ export class DiffRenderer extends ObservableV2 {
+@@ -505,6 +655,7 @@ export class DiffRenderer extends ObservableV2 {
     */
    acceptChanges (start, end = start) {
      const { inserts, deletes } = collectSuggestedChanges(null, this, start, end, true)

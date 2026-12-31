@@ -73,6 +73,7 @@ import {
   listeDesSuggestions,
   retrouverSuggestion,
   compterSuggestions,
+  decider,
   correctionsEnAttente,
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
@@ -716,8 +717,8 @@ export function EditeurCollaboratif({
       else signaler()
     }
     const actions = {
-      accepter: surLaFraiche((s) => ext.applySuggestion(s.plage.debut, s.plage.fin)),
-      refuser: surLaFraiche((s) => ext.revertSuggestion(s.plage.debut, s.plage.fin)),
+      accepter: surLaFraiche((s) => decider(ext, 'accepter', s)),
+      refuser: surLaFraiche((s) => decider(ext, 'refuser', s)),
       montrer: surLaFraiche((s) => montrerPosition(editeur, s.debut)),
       // Le résultat d'une décision qui attend, dans le texte seulement ; sans argument, plus rien.
       apercu: (geste, s) => {

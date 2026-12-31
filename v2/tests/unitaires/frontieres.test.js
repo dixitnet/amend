@@ -59,7 +59,7 @@ test('règle 1 révisée : les extensions importent ce qu’exigent les points d
     /fondation importée/,
   )
   await refuse(
-    'adaptateurs/blocknote/x.js',
+    'application/client/x.js',
     "import { Decoration } from 'prosemirror-view'\nexport const x = Decoration",
     /fondation importée/,
   )
@@ -253,20 +253,21 @@ test('une extension n’en importe pas une autre', async () => {
   await accepte('extensions/exposant/index.js', imp('../../domaine/index.js'))
 })
 
-test('règle 1 : ProseMirror hors des extensions, Yjs hors des fichiers nommés de l’adaptateur BlockNote (audit du 16/11/2026)', async () => {
+test('règle 1 : l’éditeur est une fondation, à son adaptateur et aux extensions seulement (31/12/2026)', async () => {
   const importe = (paquet) => `import * as x from '${paquet}'\nexport const y = x`
-  await refuse('application/client/x.js', importe('prosemirror-state'), /fondation importée/)
-  await refuse('application/serveur/x.js', importe('prosemirror-transform'), /fondation importée/)
+  const editeur = ['@blocknote/core', '@y/prosemirror', 'prosemirror-state', 'prosemirror-transform', 'lib0/delta']
+  for (const paquet of editeur) {
+    await accepte('adaptateurs/blocknote/x.js', importe(paquet))
+    await refuse('application/client/x.js', importe(paquet), /fondation importée/)
+    await refuse('application/serveur/x.js', importe(paquet), /fondation importée/)
+  }
+  // Les extensions : les points d'extension, rien de plus.
+  await accepte('extensions/x/index.js', importe('prosemirror-state'))
+  for (const paquet of ['prosemirror-transform', '@y/y', 'lib0/delta'])
+    await refuse('extensions/x/index.js', importe(paquet), /fondation importée/)
   await refuse('adaptateurs/yjs/x.js', importe('prosemirror-state'), /fondation importée/)
-  await refuse('extensions/x/index.js', importe('prosemirror-transform'), /fondation importée/)
-  await refuse('adaptateurs/blocknote/x.js', importe('prosemirror-transform'), /fondation importée/)
-  await accepte('adaptateurs/blocknote/serveur.js', importe('prosemirror-transform'))
-  // Troisième exception : Yjs pour les suggestions, le correctif temporaire et la partie serveur seulement.
-  await refuse('adaptateurs/blocknote/x.js', importe('@y/y'), /fondation importée/)
-  await refuse('adaptateurs/blocknote/index.jsx', importe('@y/prosemirror'), /fondation importée/)
-  await accepte('adaptateurs/blocknote/suggestions.js', importe('@y/y'))
-  await accepte('adaptateurs/blocknote/correctif-forme.js', importe('@y/y'))
-  await accepte('adaptateurs/blocknote/serveur.js', importe('@y/y'))
+  // Le document se connecte dans l'adaptateur Yjs, nulle part ailleurs.
+  await refuse('adaptateurs/blocknote/x.js', importe('@y/websocket'), /fondation importée/)
 })
 
 test('garde-fous resserrés (audit du 27/12/2026)', async () => {

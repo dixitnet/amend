@@ -180,6 +180,64 @@ test('deux ajouts collés de deux personnes : une carte qui les nomme, et qui le
   }
 })
 
+/** Pose le curseur du correcteur avant `mot` (ou le sélectionne), dans son texte. */
+const viser = async (page, mot, longueur = 0) => {
+  await page.locator('.bn-editor').focus()
+  await page.evaluate(
+    ([m, n]) => {
+      const marche = document.createTreeWalker(document.querySelector('.bn-editor'), 4)
+      for (let x = marche.nextNode(); x; x = marche.nextNode()) {
+        const i = x.data.indexOf(m)
+        if (i >= 0) return getSelection().setBaseAndExtent(x, i, x, i + n)
+      }
+    },
+    [mot, longueur],
+  )
+  await attendre(300)
+}
+
+test('un paragraphe coupé en Corriger : une seule carte ; un mot déjà barré n’est pas recopié dessous (31/12/2026)', async () => {
+  for (const [geste, attendu] of [
+    ['Accepter', 'Il\npleuvait et soufflait.'],
+    ['Refuser', 'Il pleuvait et le vent soufflait.'],
+  ]) {
+    const { p, c, fermer } = await relecture(`coupe-${geste}`, 'Il pleuvait et le vent soufflait.')
+    await viser(c, 'le vent ', 8)
+    await c.keyboard.press('Delete')
+    await attendrePanneau(p, /supprime «\s?le vent\s?»/)
+    await viser(c, 'pleuvait')
+    await c.keyboard.press('Enter')
+    await attendrePanneau(p, /ajoute «\s?pleuvait et soufflait\.\s?»/)
+    const boutons = p.getByRole('button', { name: new RegExp(`^${geste}\\s*:`) })
+    assert.equal(await boutons.count(), 1, 'une seule décision')
+    await boutons.first().click()
+    await attendrePanneau(p, /Aucune correction/)
+    assert.equal((await texte(p)).replace(/ +\n/g, '\n').trim(), attendu)
+    await fermer()
+  }
+})
+
+test('une correction juste avant un passage en gras ne prend pas celle qui est dedans (yjs#842, 31/12/2026)', async () => {
+  const { p, c, fermer } = await relecture('avant-gras', 'Un mot important ici.')
+  await viser(p, 'important', 9)
+  await p.keyboard.press('ControlOrMeta+b')
+  await attendre(800)
+  await viser(c, 'mot ', 3)
+  await c.keyboard.type('point')
+  await attendre(400)
+  await viser(c, 'portant')
+  await c.keyboard.type('XX')
+  await attendrePanneau(p, /point[^]*XX/)
+  const boutons = p.getByRole('button', { name: /^Accepter\s*:/ })
+  assert.equal(await boutons.count(), 2)
+  await boutons.first().click()
+  for (let i = 0; i < 40 && (await boutons.count()) > 1; i++) await attendre(200)
+  await attendre(800)
+  assert.equal(await boutons.count(), 1, 'la seconde reste à décider')
+  assert.match(await panneau(p), /ajoute «\s?XX\s?»/)
+  await fermer()
+})
+
 test('suggestion : un nouveau paragraphe du correcteur reste intact chez les deux', async () => {
   // Fin puis Entrée : ProseMirror lit la sélection du navigateur de façon
   // asynchrone ; sans attente, la coupure tomberait où le clic a placé le curseur.

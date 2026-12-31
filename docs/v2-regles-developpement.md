@@ -76,7 +76,7 @@ v2/
 
 ### Couches et dépendances
 
-1. **Une fondation n'est importée que par son adaptateur.** L'application et les extensions passent par `adaptateurs/<fondation>/`. Exception assumée : les extensions BlockNote importent les API d'extension de BlockNote (c'est leur raison d'être), et les paquets qu'exigent ses points d'extension publics : `prosemirror-state`, `prosemirror-model` et `@handlewithcare/prosemirror-inputrules`, dans les versions que BlockNote embarque (dépendances exactes, une seule copie vérifiée par un contrat). Rien d'autre (révisée le 08/11/2026, étape 4). S'y ajoute `prosemirror-view`, pour les décorations seulement (Sylvain, 31/12/2026 : montrer une décision dans le texte avant de l'appliquer ; la surbrillance CSS ne sait pas cacher). Seconde exception (Sylvain, 09/11/2026, étape 5, pour l'ancre d'un commentaire posée par le serveur) : la partie serveur de l'adaptateur BlockNote (`adaptateurs/blocknote/serveur.js`) importe aussi `prosemirror-transform` et `lib0` (delta), et l'adaptateur y/hub importe `lib0` (l'encodage de ses requêtes), dans les versions qu'embarquent BlockNote et y/hub, une seule copie vérifiée par le même contrat. Troisième exception (Sylvain, 13/11/2026, audit partiel du même jour) : l'adaptateur BlockNote importe `@y/y` et `@y/prosemirror` pour l'affichage des corrections (`adaptateurs/blocknote/suggestions.js`, le correctif temporaire `correctif-forme.js` (24/11/2026, à valider par Sylvain ; `correctif-245.js` est retiré depuis le 04/12/2026) et la partie serveur `serveur.js`, qui pose les suggestions de Margo ; le lint ne le permet qu'à ces fichiers depuis l'audit du 16/11/2026), parce que l'afficheur de Yjs se monte avec l'éditeur ; l'adaptateur Yjs garde l'ouverture du document et sa connexion.
+1. **Une fondation n'est importée que par son adaptateur** (révisée le 31/12/2026, Sylvain : une liste de fondations, au lieu d'exceptions ajoutées une à une). Les fondations : **l'éditeur** (BlockNote, ProseMirror, `@y/prosemirror`, l'afficheur des corrections de Yjs et ce qu'ils embarquent, `lib0` compris), adaptateur `blocknote` ; **Yjs** (le document et sa connexion), adaptateur `yjs` ; **y/hub**, adaptateur `yhub` ; Typst, l'IA, PostgreSQL, le courrier et Word, chacun le sien. **Les extensions** se branchent sur l'éditeur par ses points d'extension : BlockNote, `prosemirror-state`, `prosemirror-model`, `@handlewithcare/prosemirror-inputrules`, et de `prosemirror-view` les décorations seulement. Les versions sont celles que BlockNote embarque, une seule copie de chaque (contrat).
 2. **Seulement l'API publique.**
    - Aucun import de chemins internes (`…/src/…`, `…/dist/…` non exportés), aucun membre privé (`_x`), aucune copie de code d'une fondation modifiée chez nous.
    - Si l'API publique ne suffit pas : on renonce, on contourne au niveau application, ou on contribue en amont (§ 4).
@@ -97,10 +97,9 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
 
 **Sobriété** : le plus petit changement qui règle la cause, au bon niveau ; pas de développement spécifique pour un cas isolé ; pas d'option « au cas où ». Une proposition qui ne passe pas ces vérifications devient une **question** ou une **note** dans le plan d'une étape, jamais un lot.
 
-### Un lot = une couche
+### Un lot, un besoin
 
-5. **Un lot de développement ne touche qu'une couche**, plus au besoin l'adaptateur qui la relie à une fondation. Si un besoin oblige à toucher trois couches, c'est qu'il est mal découpé ou mal placé : on le redécoupe.
-   Le design (couche 6) et la technique (couches 2 à 5) sont **toujours** dans des lots séparés (règle 20).
+5. **Un lot règle un seul besoin, au niveau le plus bas qui en règle la cause** (assouplie le 31/12/2026, Sylvain ; avant : « un lot ne touche qu'une couche »). Il peut toucher plusieurs couches techniques quand le besoin les traverse ; au-delà de deux, dire pourquoi. Deux choses restent séparées : le design (couche 6) et la technique, en commits distincts (règle 20) ; une montée de version, seule dans son lot.
 6. **Ordre de préférence pour réaliser un besoin** :
    1. ne pas le faire (renoncer) ;
    2. la configuration d'une fondation ;
@@ -142,7 +141,7 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
 19. **Les extensions** (couche 3) qui dessinent quelque chose, par exemple l'appel de note, posent des éléments et des attributs sémantiques (`<sup>`, `data-…`, rôles ARIA), jamais de classe ni de style ; leur apparence relève de `v2/design/` : par défaut aucune, et tout réglage est une décision de Sylvain (règle 18, ADR 0008).
 20. **Un lot de design ne touche que `v2/design/`** (et des catalogues de textes au besoin), **un lot technique ne touche pas à `v2/design/`**. Changer l'apparence d'amend.ink ne doit demander aucune modification de la logique, et inversement. C'est vérifié par le lint (frontières entre dossiers ; hors du design : ni `style`, ni `className`, ni feuille de style, ni valeur de couleur, de taille ou de variable CSS ; dans le design : ni `style`, ni feuille maison, ni prop de style de Mantine, ni valeur, hors de `reglages.js`) et par un contrat statique (chaque réglage a sa décision dans l'ADR 0008 ; aucune feuille de style maison).
 21. **Les rendus imprimés** (PDF Typst, Word, page publiée) ont aussi leur couche de design : les modèles de mise en page et les profils sont séparés du code qui parcourt le document.
-    21 bis. **Formats d'écran visés** (décision de Sylvain, 08/11/2026) : **L** (Mac) et **M** (iPad, en portrait et en paysage). Le format **S** (iPhone) fera l'objet d'un développement spécifique plus tard, avec des compromis fonctionnels forts ; on ne conçoit ni ne teste pour lui d'ici là.
+    21 bis. **Formats d'écran visés** : **L** (Mac), **M** (iPad) et, depuis le 09/11/2026, **S** (iPhone, vertical, sous 768 px ; `docs/v2-format-S.md`).
 22. **Accessibilité** : elle relève des deux couches. La présentation garantit contrastes, tailles et focus visibles ; la technique garantit sémantique, rôles ARIA et navigation au clavier.
 
 ### Traductions : anticipées dès le premier écran
@@ -170,7 +169,7 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
    - mettre à jour les fondations, puis les contrats, l'adaptateur et les tests ;
    - noter dans le journal ce qui change pour nous, en particulier les renoncements qui peuvent être levés.
 
-   C'est un lot à part, qui ne touche que les adaptateurs (règle 5).
+  C'est un lot à part (règle 5).
 
 3. **Veille de l'amont** : la liste des tickets et des demandes de fusion qui nous concernent (`docs/v2-veille.md`), relue lors de chaque montée de version :
    - mode suggestion de Docs ;
@@ -184,9 +183,9 @@ Ajouté le 08/11/2026, après une proposition précipitée (un lot de design pou
    - Toute prise de parole publique est décidée par Sylvain.
 5. **Correctif temporaire d'une fondation** (`patch-package`), en dernier recours seulement, et à quatre conditions :
    - le défaut est bloquant ;
-   - un ticket amont est ouvert ;
+   - un ticket amont est ouvert, ou prêt si Sylvain n'envoie pas ;
    - un test échoue sans le correctif ;
-   - le correctif a une date de réexamen.
+   - le correctif est réexaminé à chaque montée du paquet.
 
    Il est listé dans `docs/v2-veille.md` et retiré dès que l'amont corrige.
 
@@ -226,7 +225,7 @@ Entre deux étapes, chaque lot suit les contrôles ordinaires : `format:check`, 
 
 ### La grille
 
-1. **Couches** : une fondation importée hors de son adaptateur ? un lot qui touche plusieurs couches ? le domaine dépend-il de quelque chose ?
+1. **Couches** : une fondation importée hors de son adaptateur ? un lot qui mêle plusieurs besoins ? le domaine dépend-il de quelque chose ?
 2. **API publique** : un chemin interne, un membre privé, du code de fondation copié ?
 3. **Redondance avec l'amont** : refait-on ce qu'une fondation fait déjà, ou s'apprête à faire ?
 4. **Simplicité** : du code mort, une abstraction inutile, une option « au cas où », une fonction marginale (règle 4 de `CLAUDE.md`) ?
@@ -299,21 +298,11 @@ Chaque étape s'ouvre et se ferme par une revue d'architecture (§ 6). Les ancie
 | 8. IA                                                      | 2, 4, 5                                   | Margo comme auteur attribué dans les suggestions ; MCP ; limites en signes                                                                                                                                                                                                                                                                                | banc Margo rejoué                                                                         | multi-fournisseurs, IA dans l'éditeur (BlockNote AI)                       |
 | 9. Publication et back-office                              | 5, 6                                      | page publiée, journaux, administration                                                                                                                                                                                                                                                                                                                    | —                                                                                         | page publiée, back-office complet                                          |
 
-## 9. Ce qui change dans `CLAUDE.md`
-
-Fait le 07/11/2026, complété le même jour (design, traductions) :
-
-- une section « v2 » qui y renvoie, avec les règles essentielles en résumé (couches, séparation design / technique, traductions) ;
-- l'emplacement du code v2 ;
-- les commandes de contrôle de la v2 et la procédure de revue par l'autre IA.
-
-La v1 continue de tourner en production, sous ses propres règles, jusqu'à la bascule.
-
 ## Décisions de Sylvain (07/11/2026)
 
 1. **Emplacement** : un dossier `v2/` dans ce dépôt, à côté de la v1 (§ 2).
 2. **Licence** : AGPL-3.0 pour toute la v2 (`v2/LICENSE`). Les paquets `xl-` de BlockNote (GPL-3.0) sont donc utilisables.
-3. **Relecteur IA** : Mistral (§ 6).
+3. **Relecteur IA** : une autre famille de modèles que celle de Claude (§ 6).
 4. **Fréquence des revues** : aux étapes seulement, à l'ouverture et à la clôture de chacune (§ 6).
 5. **Connexion** : lien magique, géré par notre serveur comme dans la v1. Pas d'OIDC.
 6. **Développement et essais** : dans l'environnement en nuage de Claude (Valkey et PostgreSQL installés par le script de préparation de l'environnement). Pas de nouvelle machine pour l'instant ; un VPS à la taille mesurée viendra au moment de la mise en ligne.
