@@ -64,7 +64,7 @@ import { withCollaboration } from '@blocknote/core/y'
 import { CommentsExtension } from '@blocknote/core/comments'
 import { dictionnaire } from './dictionnaire.js'
 import { schemaLivre } from './schema.js'
-import { boutonsGardes, boutonsGardesEnSuggestion, partagerLaBarre } from './palette.js'
+import { boutonsGardes, boutonsGardesEnSuggestion, partagerLaBarre, partagerLesStyles } from './palette.js'
 import { MagasinFils, filsAncres } from './commentaires.js'
 import {
   creerAfficheur,
@@ -76,7 +76,7 @@ import {
   correctionsEnAttente,
 } from './suggestions.js'
 import { extensionHistorique } from './historique.js'
-import { titresDe, premierTitreDe, titreCourant, allerAuTitre } from './plan.js'
+import { titresDe, premierTitreDe, titreCourant, allerAuTitre, blocEnHaut, revenirAuBloc } from './plan.js'
 import { blocsDuTexte, versMarkdown, versTypst, compilerPdf, compterBlocs, textesDuDocument } from './export.js'
 import { TYPE_TABLE, EVENEMENT_REGLAGE } from '../../extensions/tableDesMatieres/index.js'
 import { TYPE_TITRE, TYPE_SOUS_TITRE, TYPE_LEGENDE, TYPE_BIBLIOGRAPHIE } from '../../extensions/titres/index.js'
@@ -98,6 +98,10 @@ const COMPTE_AU_REPOS = 30_000
 const LISTE_AU_REPOS = 300
 // Le compteur de signes se met à jour une demi-seconde après la dernière frappe.
 const SIGNES_AU_REPOS = 500
+/** La position de lecture, relevée une fois le défilement fini (ms). */
+const LECTURE_AU_REPOS = 300
+/** Dans le texte : une correction proposée, un passage commenté. */
+const MARQUES_A_MONTRER = '.bn-suggestion-mark, .bn-suggestion-node, .bn-thread-mark'
 
 /** Fait défiler le texte jusqu'à une position, au centre, comme BlockNote
  * pour un commentaire (`selectThread`). */
@@ -118,9 +122,6 @@ function selectionEnBlocs(editeur) {
   const blocs = (editeur.getSelection()?.blocks ?? []).filter(aDuTexte)
   return blocs.length ? { de: blocs[0].id, a: blocs[blocs.length - 1].id } : null
 }
-
-/** Ce qui, dans une carte de fil, reçoit son propre clic : boutons, champs de saisie, menus. */
-const CLIC_DE_CARTE_IGNORE = 'button, [contenteditable], input, textarea, [role=menu], [role=menuitem]'
 
 /** Le bouton « Corriger » de la palette, à la fin, comme le bouton IA de Docs
  * (`AIToolbarButton`) : seulement quand le texte se modifie et qu'un bloc à
@@ -247,7 +248,9 @@ const estCeType = (bloc, x) =>
 
 /** Les styles de paragraphe en boutons, pour le panneau « Aa » de la barre courte : les mêmes entrées que le
  * choix déroulant de la palette. */
-function StylesDeParagraphe({ types }) {
+function StylesDeParagraphe({ types, courte }) {
+  // Cinq styles d'abord, sous leur nom court ; les autres derrière « Plus » (Sylvain, 31/12/2026).
+  const [tous, setTous] = useState(false)
   const editeur = useBlockNoteEditor()
   const Components = useComponentsContext()
   const courant = useEditorState({
@@ -263,23 +266,32 @@ function StylesDeParagraphe({ types }) {
       for (const b of blocs) editeur.updateBlock(b, { type: x.type, props: x.props })
     })
   }
+  const { premiers, autres } = partagerLesStyles(types, courte.styles)
+  const bouton = ({ type: x, nom }) => (
+    <Components.FormattingToolbar.Button
+      key={x.name}
+      mainTooltip={nom}
+      isSelected={types[courant] === x}
+      onClick={() => appliquer(x)}
+    >
+      {nom}
+    </Components.FormattingToolbar.Button>
+  )
   return (
     <FormattingToolbar>
-      {types.map((x, i) => (
-        <Components.FormattingToolbar.Button
-          key={x.name}
-          mainTooltip={x.name}
-          isSelected={courant === i}
-          onClick={() => appliquer(x)}
-        >
-          {x.name}
-        </Components.FormattingToolbar.Button>
-      ))}
+      {premiers.map(bouton)}
+      {tous ? autres.map(bouton) : null}
+      <Components.FormattingToolbar.Button
+        mainTooltip={tous ? courte.moins : courte.plus}
+        onClick={() => setTous((v) => !v)}
+      >
+        {tous ? courte.moins : courte.plus}
+      </Components.FormattingToolbar.Button>
     </FormattingToolbar>
   )
 }
 
-function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote, titres, courte = null }) {
+function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote, titres, courte = null, surPanneau }) {
   const editeur = useBlockNoteEditor()
   const Components = useComponentsContext()
   const [ouvert, setOuvert] = useState(false)
@@ -310,7 +322,10 @@ function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote
               mainTooltip={courte.libelle}
               icon={courte.picto}
               isSelected={ouvert}
-              onClick={() => setOuvert((v) => !v)}
+              onClick={() => {
+                setOuvert(!ouvert)
+                surPanneau?.(!ouvert)
+              }}
             />
           )}
           {suggerer ? boutons : barre}
@@ -319,7 +334,7 @@ function Palette({ corriger, suggerer, exposant, surligne, note, surNouvelleNote
         </FormattingToolbar>
         {ouvert && !suggerer ? (
           <div data-amend-panneau-forme="">
-            {choixDuStyle ? <StylesDeParagraphe types={types} /> : null}
+            {choixDuStyle ? <StylesDeParagraphe types={types} courte={courte} /> : null}
             <FormattingToolbar>{panneau}</FormattingToolbar>
           </div>
         ) : null}
@@ -456,8 +471,6 @@ function curseurAuPoint(editeur, x, y) {
  *   correction : son rang dans la liste donnée à `surSuggestions` (l'application ouvre le volet sur sa carte)
  * @param {() => void} [p.surFilChoisi] rappelé quand un fil est choisi (un clic sur un
  *   passage commenté) : l'application ouvre l'onglet « Commentaires », où il se lit
- * @param {() => void} [p.surCarteDeFil] rappelé quand on clique une carte de la liste des fils (hors
- *   boutons et champs de saisie) : l'application ferme le tiroir qui la porte, au format S
  * @param {(n: number) => void} [p.surNombreFils] rappelé avec le nombre de fils
  *   de commentaires ouverts (non résolus) ; doit être stable
  *   rappelé avec les suggestions à chaque changement (pour qui les voit) ; la liste
@@ -507,6 +520,8 @@ function curseurAuPoint(editeur, x, y) {
  * @param {boolean} [p.barreDansLaPage]  format S : pas de palette flottante ; la barre de mise en forme, courte,
  *   se pose dans la page, à l'endroit donné (le bandeau lui fait une place pendant qu'on écrit)
  * @param {Element | null} [p.emplacementBarre]  cet endroit, ou rien
+ * @param {boolean} [p.panneauAuClavier]  l'appli : « Aa » cache le clavier et se déplie à sa place
+ * @param {(bloc: string) => void} [p.positionDeLecture]  le bloc en haut de l'écran, après chaque défilement
  * @param {(fichier: File) => Promise<string>} [p.televerser] envoie une image et rend son
  *   adresse (\`uploadFile\` de BlockNote, comme Docs) ; absent : pas d'envoi de fichier ; doit être stable
  */
@@ -523,7 +538,6 @@ export function EditeurCollaboratif({
   surNombreFils,
   surFilChoisi,
   surSuggestionChoisie,
-  surCarteDeFil,
   historique = false,
   cibleHistorique = null,
   zoneDeClic = null,
@@ -542,6 +556,8 @@ export function EditeurCollaboratif({
   textes = {},
   barreDansLaPage = false,
   emplacementBarre = null,
+  panneauAuClavier = false,
+  positionDeLecture,
   televerser,
   surNote,
   surNotes,
@@ -702,6 +718,8 @@ export function EditeurCollaboratif({
       montrer: surLaFraiche((s) => montrerPosition(editeur, s.debut)),
       toutAccepter: () => ext.applyAllSuggestions(),
       toutRefuser: () => ext.revertAllSuggestions(),
+      // Une suggestion d'une liste d'avant, dans celle du moment (`null` : traitée entre-temps).
+      retrouver: (s) => (donnee.includes(s) ? s : retrouverSuggestion(donnee, s, -1)),
     }
     const affichees = mode !== 'lire'
     // En Lire, le nombre est compté à part, rarement (compterSuggestions).
@@ -942,6 +960,24 @@ export function EditeurCollaboratif({
     }
   }, [editeur, surPlan, lectureAuDepart])
 
+  // Où en est la lecture, une fois le défilement fini, pour la reprendre à la prochaine ouverture (31/12/2026).
+  useEffect(() => {
+    if (!positionDeLecture || historique) return
+    let attente
+    const auDefilement = () => {
+      clearTimeout(attente)
+      attente = setTimeout(() => {
+        const bloc = blocEnHaut(editeur.domElement)
+        if (bloc) positionDeLecture(bloc)
+      }, LECTURE_AU_REPOS)
+    }
+    document.addEventListener('scroll', auDefilement, { passive: true, capture: true })
+    return () => {
+      clearTimeout(attente)
+      document.removeEventListener('scroll', auDefilement, { capture: true })
+    }
+  }, [editeur, positionDeLecture, historique])
+
   // Format S : lecture à l'ouverture, modification d'un appui sur le texte.
   // Tout se fait dans le geste même (sinon le téléphone n'ouvre pas le
   // clavier) ; la propriété `editable` de BlockNoteView reste à `false` et l'on
@@ -960,8 +996,22 @@ export function EditeurCollaboratif({
     }, 0)
     return () => clearTimeout(minuterie)
   }, [editeur, editeur.domElement, mode, historique, enModification])
+  // Dans l'appli, « Aa » prend la place du clavier (31/12/2026) : le texte garde le foyer et le curseur, mais ne
+  // demande plus de clavier (`inputmode`). Le navigateur ne relit cet attribut qu'à la prise du foyer.
+  const clavierCache = useRef(false)
+  const cacherLeClavier = (cache) => {
+    const dom = editeur.prosemirrorView?.dom
+    clavierCache.current = cache
+    if (!dom) return
+    if (cache) dom.setAttribute('inputmode', 'none')
+    else dom.removeAttribute('inputmode')
+    dom.blur()
+    dom.focus({ preventScroll: true })
+  }
   const terminer = () => {
     if (!editeur.isEditable) return
+    clavierCache.current = false
+    editeur.prosemirrorView?.dom.removeAttribute('inputmode')
     editeur.isEditable = false
     editeur.prosemirrorView?.dom.blur()
     setEnModification(false)
@@ -1044,6 +1094,7 @@ export function EditeurCollaboratif({
         terminer,
         exporter,
         allerAuBloc,
+        revenirAuBloc: (id) => revenirAuBloc(editeur.domElement, id),
         allerAuCurseur,
         compter,
         // Rechercher et remplacer : surEtat, selection, chercher, aller, remplacer, toutRemplacer, fermer.
@@ -1192,6 +1243,7 @@ export function EditeurCollaboratif({
               surNouvelleNote={surNote ? nouvelleNote : null}
               titres={textes}
               courte={textes.forme}
+              surPanneau={panneauAuClavier ? cacherLeClavier : undefined}
             />
           </UIModeContext.Provider>,
           emplacementBarre,
@@ -1205,11 +1257,21 @@ export function EditeurCollaboratif({
       ),
     [editeur, textes, surNote, nouvelleNote],
   )
+  const marqueMontree = useRef(null)
   const commencer = (evenement) => {
     if (!appui || editeur.isEditable) return
+    // Un clic de React remonte aussi de ce que l'éditeur pose ailleurs (la liste des fils, dans la feuille).
+    if (!evenement.currentTarget.contains(evenement.target)) return
     // Un appel de note, un lien, un bouton ou un champ gardent leur geste, sans ouvrir le clavier. Pas
     // INTERACTIFS : il contient `[contenteditable]`, donc tout le texte.
     if (evenement.target.closest?.('[data-amend-note], a, button, input, select')) return
+    // Une correction ou un passage commenté : un premier appui le fait montrer par l'application, un second au
+    // même endroit ouvre l'écriture, comme partout ailleurs dans le texte (31/12/2026).
+    const marque = evenement.target.closest?.(MARQUES_A_MONTRER)
+    const montree = marque ? `${marque.closest('[data-id]')?.dataset.id} ${marque.textContent}` : null
+    const dejaMontree = montree === marqueMontree.current
+    marqueMontree.current = montree
+    if (marque && !dejaMontree) return
     editeur.isEditable = true
     editeur.prosemirrorView?.focus()
     curseurAuPoint(editeur, evenement.clientX, evenement.clientY)
@@ -1246,8 +1308,12 @@ export function EditeurCollaboratif({
     if (!zone || !enModification) return
     let clavierOuvert = false
     const surRedimension = () => {
-      if (zone.height < window.innerHeight * 0.8) clavierOuvert = true
-      else if (clavierOuvert) terminer()
+      if (zone.height < window.innerHeight * 0.8) {
+        clavierOuvert = true
+        // La page s'est raccourcie : la ligne touchée peut être passée sous le clavier.
+        const vue = editeur.prosemirrorView
+        requestAnimationFrame(() => vue && !vue.isDestroyed && vue.dispatch(vue.state.tr.scrollIntoView()))
+      } else if (clavierOuvert && !clavierCache.current) terminer()
     }
     zone.addEventListener('resize', surRedimension)
     return () => zone.removeEventListener('resize', surRedimension)
@@ -1290,15 +1356,7 @@ export function EditeurCollaboratif({
           Docs) : rendue dans l'éditeur (elle en a besoin), placée dans l'onglet. */}
       {magasin && fils?.element ? (
         <RenderInPortalElement target={fils.element}>
-          {/* Un clic sur une carte (hors boutons et champs de saisie) : BlockNote amène déjà
-              le texte au passage ; l'application peut fermer le tiroir qui la porte. */}
-          <div
-            onClick={(e) => {
-              if (e.target.closest('.bn-thread') && !e.target.closest(CLIC_DE_CARTE_IGNORE)) surCarteDeFil?.()
-            }}
-          >
-            <ThreadsSidebar filter={fils.filtre} sort="position" />
-          </div>
+          <ThreadsSidebar filter={fils.filtre} sort="position" />
         </RenderInPortalElement>
       ) : null}
       {/* La liste des versions, placée dans le volet droit comme la liste des fils (Sylvain, 09/12/2026 :
