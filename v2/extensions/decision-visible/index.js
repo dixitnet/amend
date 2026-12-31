@@ -10,8 +10,8 @@ import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 
 const CLE = new PluginKey('amendDecisionVisible')
-const RESTE = { class: 'amend-decision-reste' }
-const PART = { class: 'amend-decision-part' }
+const RESTE = { 'data-amend-decision': 'reste' }
+const PART = { 'data-amend-decision': 'part' }
 
 /** Ce que devient un nœud marqué, une fois la décision appliquée ; `null` : rien à montrer. */
 function devenir(noeud, geste) {

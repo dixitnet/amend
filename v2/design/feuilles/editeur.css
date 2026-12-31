@@ -177,10 +177,10 @@ nav[data-amend-bloc='tableDesMatieres'] select {
 /* réglage : css.editeur.decision */
 /* Format S : une décision qui attend (« Annuler ») montre tout de suite son résultat (Sylvain, 31/12/2026) :
    ce qui part est caché, ce qui reste se lit comme le texte autour. */
-.bn-container .bn-editor .amend-decision-part {
+.bn-container .bn-editor [data-amend-decision='part'] {
   display: none;
 }
-.bn-container .bn-editor .bn-suggestion-mark:has(.amend-decision-reste) {
+.bn-container .bn-editor .bn-suggestion-mark:has([data-amend-decision='reste']) {
   background-color: transparent;
   border-bottom: none;
   text-decoration: none;

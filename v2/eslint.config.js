@@ -222,7 +222,14 @@ const OPTIONS_EXTENSIONS = {
   css: true,
   // Une extension tient dans son dossier (`extensions/<nom>/`) : `../autre/…`
   // atteindrait une autre extension, `../../domaine/…` reste permis.
-  extra: [{ regex: '^(\\./)*\\.\\./(\\./)*[^./]', message: 'une extension n’en importe pas une autre (règle 2)' }],
+  extra: [
+    { regex: '^(\\./)*\\.\\./(\\./)*[^./]', message: 'une extension n’en importe pas une autre (règle 2)' },
+    {
+      regex: '^prosemirror-view$',
+      allowImportNames: ['Decoration', 'DecorationSet'],
+      message: 'fondation importée : de prosemirror-view, les décorations seulement (règle 1)',
+    },
+  ],
 }
 const OPTIONS_APPLICATION = { css: true }
 const OPTIONS_DESIGN = {

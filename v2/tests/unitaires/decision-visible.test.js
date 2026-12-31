@@ -19,7 +19,7 @@ const p = (contenu, ...m) => schema.node('paragraph', null, contenu, m)
 const vues = (doc, geste, debut, fin) =>
   decorationsDe(doc, { geste, debut, fin }).map((d) => [
     doc.textBetween(d.from, d.to),
-    (d.type.attrs.class ?? '').replace('amend-decision-', ''),
+    d.type.attrs['data-amend-decision'],
   ])
 
 test('un remplacement : accepté, l’ancien part ; refusé, le nouveau part ; la correction voisine garde ses marques', () => {

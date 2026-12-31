@@ -691,7 +691,9 @@ test('format S : les corrections une par une : la suivante arrive seule, « Annu
   // Le résultat se voit tout de suite dans le texte, chez qui décide seulement (31/12/2026).
   const passage = (i) => e.locator('.bn-suggestion-mark', { hasText: `ajout${i}` }).first()
   const fond = (i) => passage(i).evaluate((el) => getComputedStyle(el).backgroundColor)
+  const trait = (i) => passage(i).evaluate((el) => getComputedStyle(el).borderBottomStyle)
   assert.equal(await fond(1), 'rgba(0, 0, 0, 0)', 'acceptée : un texte ordinaire')
+  assert.deepEqual([await trait(1), await trait(2)], ['none', 'solid'], 'sans le trait')
   assert.notEqual(await fond(2), 'rgba(0, 0, 0, 0)', 'la suivante reste marquée')
   await f.getByRole('button', { name: 'Annuler', exact: true }).click()
   await carte(1).waitFor()
