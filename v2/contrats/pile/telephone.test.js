@@ -482,6 +482,23 @@ test('format S : dans l’appli (sans barres de navigateur), la barre de mise en
   assert.equal(await clavier(), null, 'le clavier revient')
   await p.keyboard.type(' Neuve')
   await attendrePassage(p, 'Neuve')
+  // Le clavier s'ouvre (zone visible simulée) sur une ligne du bas de l'écran : elle reste visible.
+  for (let i = 0; i < 12; i++) {
+    await p.keyboard.press('Enter')
+    await p.keyboard.type(`Ligne ${i}`)
+  }
+  await p.locator('main').evaluate((m) => (m.scrollTop = 0))
+  await p.evaluate(() => {
+    const zone = window.visualViewport
+    Object.defineProperty(zone, 'height', { get: () => 420, configurable: true })
+    zone.dispatchEvent(new Event('resize'))
+  })
+  await attendre(400)
+  const [ligne, bas] = await Promise.all([p.getByText('Ligne 11', { exact: true }).boundingBox(), barre.boundingBox()])
+  assert.ok(
+    ligne.y + ligne.height <= bas.y + 1,
+    `la ligne qu’on écrit (${ligne.y} px) est au-dessus de la barre (${bas.y} px)`,
+  )
   await barre.getByRole('button', { name: 'Terminer' }).click()
   await barre.waitFor({ state: 'detached' })
   assert.equal(await modifiable(p), false)
