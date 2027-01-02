@@ -978,6 +978,8 @@ test('zone du zoom et nouveaux pictos (11/11/2026)', () => {
   assert.match(rendre(h(design.ZoneZoom, { zoom: 150 }, 'texte')), /data-amend-zoom="150"/)
   assert.doesNotMatch(rendre(h(design.ZoneZoom, { zoom: 100 }, 'texte')), /data-amend-lecture/)
   assert.match(rendre(h(design.ZoneZoom, { zoom: 100, lecture: true }, 'texte')), /data-amend-lecture=""/)
+  assert.doesNotMatch(rendre(h(design.ZoneZoom, { zoom: 100 }, 'texte')), /data-amend-numeros/)
+  assert.match(rendre(h(design.ZoneZoom, { zoom: 100, numeros: true }, 'texte')), /data-amend-numeros=""/)
   for (const role of ['exposant', 'tableDesMatieres', 'zoom', 'choisi'])
     assert.match(rendre(h(design.PictoDe, { role })), /<svg/, role)
 })

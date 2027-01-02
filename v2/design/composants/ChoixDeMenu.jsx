@@ -7,11 +7,13 @@ import { Menu } from '@mantine/core'
 import { PictoDe } from '../pictos.jsx'
 
 const BoutonChoix = (props) => <button {...props} role="menuitemradio" />
+// Un réglage qui s'allume ou s'éteint seul (`bascule`) : une case, pas un choix parmi plusieurs (02/01/2027).
+const BoutonBascule = (props) => <button {...props} role="menuitemcheckbox" />
 
-/** @param {{ coche: boolean, surClic: () => void, children: import('react').ReactNode }} p */
-export const ChoixDeMenu = ({ coche, surClic, children }) => (
+/** @param {{ coche: boolean, bascule?: boolean, surClic: () => void, children: import('react').ReactNode }} p */
+export const ChoixDeMenu = ({ coche, bascule = false, surClic, children }) => (
   <Menu.Item
-    component={BoutonChoix}
+    component={bascule ? BoutonBascule : BoutonChoix}
     type="button"
     leftSection={<PictoDe role="choisi" />}
     aria-checked={coche}

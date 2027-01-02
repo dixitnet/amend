@@ -51,6 +51,7 @@
     "signesSelection": "Sélection\u00A0: {signes, plural, one {# signe} other {# signes}}",
     "zoom": "Taille du texte",
     "zoomPalier": "{zoom}\u202F%",
+    "numeros": "Numéros de paragraphes",
     "exposant": "Exposant",
     "surligner": "Surligner",
     "tableDesMatieres": "Table des matières",
