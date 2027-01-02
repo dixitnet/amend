@@ -60,7 +60,9 @@ import { useLecture } from './lecture.js'
 import { annoncer, retirer, garder, useAlertes } from './ligneAlertes.js'
 import { equipeDesModelesOuverts } from './Modeles.jsx'
 import {
+  lireNumeros,
   lireZoom,
+  noterNumeros,
   noterZoom,
   palierLePlusProche,
   useEnLigne,
@@ -87,6 +89,8 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   const [modeChoisi, setModeChoisi] = useState(null)
   const [zoom, setZoom] = useState(lireZoom)
   const choisirZoom = (z) => (setZoom(z), noterZoom(z))
+  const [numeros, setNumeros] = useState(lireNumeros)
+  const basculerNumeros = () => (setNumeros(!numeros), noterNumeros(!numeros))
   // Le compteur du menu « … », calculé à son ouverture, comme le menu de Docs.
   const [compteur, setCompteur] = useState(null)
   const compterAuMenu = () => setCompteur(controle.current?.compter?.() ?? null)
@@ -449,6 +453,19 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
       surClic: () => voletDocs.dupliquer(docId),
     },
     ...elementsZoom,
+    // Les numéros de paragraphes, ceux que cite Margo (Sylvain, 02/01/2027) : formats L et M, la marge de S étant trop étroite.
+    ...(formatS
+      ? []
+      : [
+          {
+            cle: 'numeros',
+            libelle: t('document.numeros'),
+            coche: numeros,
+            bascule: true,
+            separe: true,
+            surClic: basculerNumeros,
+          },
+        ]),
     ...(caps.includes('supprimer')
       ? [{ cle: 'supprimer', libelle: t('document.supprimer'), picto: 'supprimer', separe: true, surClic: supprimer }]
       : []),
@@ -753,7 +770,7 @@ export function Edition({ config, personne, docId, droits, surDroitsChanges }) {
   // suggestions (Éditer ou Corriger) : repli en Lire, qui ne les affiche pas.
   const [essaiEditeur, setEssaiEditeur] = useState(0)
   const editeur = (
-    <ZoneZoom zoom={zoomAffiche} lecture={mode === 'lire'}>
+    <ZoneZoom zoom={zoomAffiche} lecture={mode === 'lire'} numeros={numeros && !formatS}>
       <FiletDeLEditeur
         key={essaiEditeur}
         repli={<TexteDeVolet texte={t('suivi.panne')} />}

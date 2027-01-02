@@ -68,6 +68,23 @@ export function noterZoom(z) {
   }
 }
 
+/** Les numéros de paragraphes dans la marge (Sylvain, 02/01/2027) : éteints au départ, propres à ce navigateur. */
+const CLE_NUMEROS = 'amend.numeros'
+export function lireNumeros() {
+  try {
+    return localStorage.getItem(CLE_NUMEROS) === '1'
+  } catch {
+    return false
+  }
+}
+export function noterNumeros(affiches) {
+  try {
+    localStorage.setItem(CLE_NUMEROS, affiches ? '1' : '0')
+  } catch {
+    // stockage refusé : le choix vaut pour cette page seulement
+  }
+}
+
 /** Les libellés et pictos des ajouts de l'éditeur (exposant, table des matières, titre et sous-titre). */
 export const TEXTES_EDITEUR = {
   exposant: { libelle: t('document.exposant'), picto: <PictoDe role="exposant" /> },
