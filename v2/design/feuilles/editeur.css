@@ -149,9 +149,14 @@ nav[data-amend-bloc='tableDesMatieres'] select {
    compte, dans l'ordre (`blocsATexte`, adaptateurs/blocknote/serveur.js) : titres, paragraphes, éléments de liste,
    lignes vides, cellules d'un tableau (seule la première montre son numéro) ; pas un bloc proposé à la suppression.
    Un compteur CSS : rien n'entre dans le document, rien à recalculer à la frappe. */
+/* La police de l'interface est lue ici : l'éditeur a son propre thème. */
+[data-amend-numeros] {
+  --amend-police-numeros: var(--mantine-font-family);
+}
 [data-amend-numeros] .bn-editor {
   counter-reset: amend-note amend-bloc;
-  /* La marge de BlockNote, et le retrait de chaque niveau de bloc imbriqué (sa boîte est positionnée). */
+  /* La marge de BlockNote, et le retrait de chaque niveau de bloc imbriqué (sa boîte est positionnée) : ses mesures,
+     recopiées parce qu'il n'en fait pas des variables. Au-delà de quatre niveaux, le numéro suit le retrait du texte. */
   --amend-marge: 54px;
   --amend-retrait: 0px;
 }
@@ -165,7 +170,7 @@ nav[data-amend-bloc='tableDesMatieres'] select {
   --amend-retrait: calc(var(--amend-marge) + 72px);
 }
 [data-amend-numeros] .bn-inline-content::before,
-[data-amend-numeros] td:not(tr:first-child > :first-child) > p::before,
+[data-amend-numeros] :is(td, th) > p:where(:not(tr:first-child > :first-child > :first-child))::before,
 [data-amend-numeros] .bn-block-content[data-content-type='table']::before {
   counter-increment: amend-bloc;
 }
@@ -185,7 +190,7 @@ nav[data-amend-bloc='tableDesMatieres'] select {
   text-align: end;
   text-indent: 0;
   white-space: nowrap;
-  font-family: var(--mantine-font-family);
+  font-family: var(--amend-police-numeros);
   font-size: var(--mantine-font-size-xs);
   font-style: normal;
   font-weight: normal;
@@ -200,7 +205,7 @@ nav[data-amend-bloc='tableDesMatieres'] select {
   color: var(--mantine-color-dark-1);
 }
 [data-amend-numeros] .bn-suggestion-node--delete .bn-inline-content::before,
-[data-amend-numeros] .bn-suggestion-node--delete td > p::before,
+[data-amend-numeros] .bn-suggestion-node--delete :is(td, th) > p::before,
 [data-amend-numeros] .bn-suggestion-node--delete .bn-block-content[data-content-type='table']::before {
   counter-increment: none;
   content: none;
