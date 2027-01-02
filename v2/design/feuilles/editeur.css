@@ -144,6 +144,72 @@ nav[data-amend-bloc='tableDesMatieres'] select {
   content: counter(amend-note);
 }
 
+/* réglage : css.editeur.numeros */
+/* Les numéros de paragraphes dans la marge (Sylvain, 02/01/2027) : ceux que Margo cite. Tout ce qui porte du texte
+   compte, dans l'ordre (`blocsATexte`, adaptateurs/blocknote/serveur.js) : titres, paragraphes, éléments de liste,
+   lignes vides, cellules d'un tableau (seule la première montre son numéro) ; pas un bloc proposé à la suppression.
+   Un compteur CSS : rien n'entre dans le document, rien à recalculer à la frappe. */
+[data-amend-numeros] .bn-editor {
+  counter-reset: amend-note amend-bloc;
+  /* La marge de BlockNote, et le retrait de chaque niveau de bloc imbriqué (sa boîte est positionnée). */
+  --amend-marge: 54px;
+  --amend-retrait: 0px;
+}
+[data-amend-numeros] .bn-block-group .bn-block-group .bn-block-outer {
+  --amend-retrait: calc(var(--amend-marge) + 24px);
+}
+[data-amend-numeros] .bn-block-group .bn-block-group .bn-block-group .bn-block-outer {
+  --amend-retrait: calc(var(--amend-marge) + 48px);
+}
+[data-amend-numeros] .bn-block-group .bn-block-group .bn-block-group .bn-block-group .bn-block-outer {
+  --amend-retrait: calc(var(--amend-marge) + 72px);
+}
+[data-amend-numeros] .bn-inline-content::before,
+[data-amend-numeros] td:not(tr:first-child > :first-child) > p::before,
+[data-amend-numeros] .bn-block-content[data-content-type='table']::before {
+  counter-increment: amend-bloc;
+}
+[data-amend-numeros] .bn-inline-content::before,
+[data-amend-numeros] .bn-block-content[data-content-type='table']::before {
+  /* Lu « 12 » à l'écran, tu par un lecteur d'écran. */
+  content: counter(amend-bloc);
+  content: counter(amend-bloc) / '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--amend-retrait));
+  box-sizing: border-box;
+  inline-size: var(--amend-marge);
+  block-size: auto;
+  padding-inline-end: var(--mantine-spacing-xs);
+  /* Au milieu de la première ligne du bloc, quelle que soit sa taille (`1lh` : l'interligne du bloc). */
+  line-height: 1lh;
+  text-align: end;
+  text-indent: 0;
+  white-space: nowrap;
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-xs);
+  font-style: normal;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-gray-7);
+  transition: none;
+  user-select: none;
+  pointer-events: none;
+}
+[data-mantine-color-scheme='dark'] [data-amend-numeros] .bn-inline-content::before,
+[data-mantine-color-scheme='dark'] [data-amend-numeros] .bn-block-content[data-content-type='table']::before {
+  color: var(--mantine-color-dark-1);
+}
+[data-amend-numeros] .bn-suggestion-node--delete .bn-inline-content::before,
+[data-amend-numeros] .bn-suggestion-node--delete td > p::before,
+[data-amend-numeros] .bn-suggestion-node--delete .bn-block-content[data-content-type='table']::before {
+  counter-increment: none;
+  content: none;
+}
+/* Au survol, les poignées prennent la place du numéro. */
+[data-amend-numeros] .bn-mantine .bn-side-menu {
+  background-color: var(--mantine-color-body);
+}
+
 /* réglage : css.editeur.suggestions */
 /* Les éléments `ins` et `del` de BlockNote portent la couleur de l'auteur :
    le texte reprend la couleur normale. */

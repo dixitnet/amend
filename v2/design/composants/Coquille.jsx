@@ -131,9 +131,15 @@ export const ColonneTexte = ({ children }) => <Container data-amend-colonne="">{
  * en pour cent (REGLAGES.zoom), que la feuille de l'éditeur applique au texte
  * seul (réglage css.editeur.zoom). Dans tous les formats. `lecture` : le mode
  * Lire, où les commentaires ne se voient pas (réglage css.editeur.lecture).
+ * `numeros` : les numéros de paragraphes dans la marge (réglage css.editeur.numeros).
  */
-export const ZoneZoom = ({ zoom, lecture = false, children }) => (
-  <div className="amend-texte" data-amend-zoom={zoom} data-amend-lecture={lecture ? '' : undefined}>
+export const ZoneZoom = ({ zoom, lecture = false, numeros = false, children }) => (
+  <div
+    className="amend-texte"
+    data-amend-zoom={zoom}
+    data-amend-lecture={lecture ? '' : undefined}
+    data-amend-numeros={numeros ? '' : undefined}
+  >
     {children}
   </div>
 )
@@ -141,7 +147,7 @@ export const ZoneZoom = ({ zoom, lecture = false, children }) => (
 /**
  * Les éléments d'un menu « … » : une action ; un titre de groupe (`titre`) ;
  * un choix parmi plusieurs (`coche` : vrai pour celui retenu ; la coche garde sa place, invisible, devant les
- * autres : réglage css.coquille.coches).
+ * autres : réglage css.coquille.coches) ; un réglage à allumer ou éteindre (`coche` et `bascule`).
  * `pied` : un texte en bas du menu, comme le nombre de mots du menu de Docs.
  */
 export function ElementsDeMenu({ elements, pied, champPicto = 'picto' }) {
@@ -152,7 +158,7 @@ export function ElementsDeMenu({ elements, pied, champPicto = 'picto' }) {
         a.titre ? (
           <Menu.Label key={a.cle}>{a.libelle}</Menu.Label>
         ) : a.coche !== undefined ? (
-          <ChoixDeMenu key={a.cle} coche={a.coche} surClic={a.surClic}>
+          <ChoixDeMenu key={a.cle} coche={a.coche} bascule={a.bascule} surClic={a.surClic}>
             {a.libelle}
           </ChoixDeMenu>
         ) : (
