@@ -36,11 +36,11 @@ const numerotes = (page) =>
   page.evaluate(() =>
     [
       ...document.querySelectorAll(
-        '.bn-editor .bn-inline-content, .bn-editor [data-content-type=table], .bn-editor td > p',
+        '.bn-editor .bn-inline-content, .bn-editor [data-content-type=table], .bn-editor :is(td, th) > p',
       ),
     ]
       .filter((e) => getComputedStyle(e, '::before').counterIncrement === 'amend-bloc 1')
-      .map((e) => (e.matches('[data-content-type=table]') ? e.querySelector('td > p') : e).textContent),
+      .map((e) => (e.matches('[data-content-type=table]') ? e.querySelector(':is(td, th) > p') : e).textContent),
   )
 const deMargo = async (doc) =>
   blocsATexteDe(await interne.lireTexte(doc), await interne.lireSuggestions(doc)).map((b) => b.texte)
@@ -53,6 +53,18 @@ async function memesNumeros(page, doc, dernier) {
   }
   assert.deepEqual(await numerotes(page), margo)
   return margo
+}
+
+/** Le bloc de premier niveau `rang` (parmi ceux qui restent), supprimé dans les suggestions seulement. */
+async function proposerSuppression(doc, rang) {
+  const d = new Y.Doc({ isSuggestionDoc: true })
+  const suggestions = await interne.lireSuggestions(doc)
+  if (suggestions?.length) Y.applyUpdate(d, suggestions)
+  Y.applyUpdate(d, await interne.lireTexte(doc))
+  const etat = Y.encodeStateVector(d)
+  d.get('doc').get(0).delete(rang, 1)
+  await interne.ecrireSuggestions(doc, Y.encodeStateAsUpdate(d, etat))
+  d.destroy()
 }
 
 test('numéros de paragraphes : éteints au départ, allumés au menu, ceux de Margo, mémorisés ; absents au format S', async () => {
@@ -73,7 +85,7 @@ test('numéros de paragraphes : éteints au départ, allumés au menu, ceux de M
     for (const t of touches) await k.press(t)
   }
   await k.type('/tableau')
-  await attendre(700)
+  await p.waitForSelector('.bn-suggestion-menu [role=option], .bn-suggestion-menu-item')
   await k.press('Enter')
   await p.waitForSelector('.bn-editor td')
   await k.type('cellule')
@@ -84,17 +96,16 @@ test('numéros de paragraphes : éteints au départ, allumés au menu, ceux de M
   await ligne(p).click()
   await p.locator('[data-amend-numeros]').waitFor()
   const avant = await memesNumeros(p, doc, 'cellule')
-  assert.ok(avant.includes('') && avant.includes('au fond'), 'ligne vide et liste imbriquée comptées')
+  const LISTE = ['une puce', 'dedans', 'au fond', 'numérotée', 'cellule']
+  assert.deepEqual(avant.slice(0, 9), ['Un titre', 'Un paragraphe.', '', 'À supprimer.', ...LISTE])
+  assert.match(
+    await p.locator('.bn-editor').evaluate((e) => getComputedStyle(e).counterReset),
+    /amend-bloc 0/,
+    'on compte depuis 1',
+  )
 
   // Un paragraphe proposé à la suppression : Margo ne le voit plus, il perd son numéro et les suivants remontent.
-  const d = new Y.Doc({ isSuggestionDoc: true })
-  const suggestions = await interne.lireSuggestions(doc)
-  if (suggestions?.length) Y.applyUpdate(d, suggestions)
-  Y.applyUpdate(d, await interne.lireTexte(doc))
-  const etat = Y.encodeStateVector(d)
-  d.get('doc').get(0).delete(avant.indexOf('À supprimer.'), 1)
-  await interne.ecrireSuggestions(doc, Y.encodeStateAsUpdate(d, etat))
-  d.destroy()
+  await proposerSuppression(doc, avant.indexOf('À supprimer.'))
   await p.locator('.bn-suggestion-node--delete').first().waitFor()
   const apres = await memesNumeros(p, doc, 'cellule')
   assert.deepEqual(
@@ -102,6 +113,11 @@ test('numéros de paragraphes : éteints au départ, allumés au menu, ceux de M
     avant.filter((x) => x !== 'À supprimer.'),
   )
   if (process.env.CAPTURES) await p.screenshot({ path: `${process.env.CAPTURES}/L.png` })
+  // Un tableau entier de même (audit de Mistral, 02/01/2027) : aucune de ses cellules ne compte plus. Rang 5 :
+  // le sixième bloc du premier niveau parmi ceux qui restent, la liste imbriquée n'en faisant qu'un.
+  await proposerSuppression(doc, 5)
+  await p.locator('.bn-suggestion-node--delete table').waitFor()
+  assert.deepEqual(await memesNumeros(p, doc, 'numérotée'), apres.slice(0, apres.indexOf('cellule')))
 
   // Au survol, la poignée couvre le numéro.
   await p.hover('.bn-editor p:text("Un paragraphe.")')
